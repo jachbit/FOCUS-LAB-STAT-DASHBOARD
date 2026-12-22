@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page may not contact any server: health data cannot leave the browser. Keep this line. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>F.O.C.U.S.© Human Body Lab</title>
+<!--
+  F.O.C.U.S.(c) Human Body Lab - Jachbit 2026. One file, no server, no account, no network requests.
+  Data is kept in this browser (localStorage). Educational only, not a diagnosis.
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --navy: #002b5c; --orange: #E65C00; --yellow: #fbbf24;
+    --bg: #06171f; --card: #0c2833; --card2: #123745; --line: #2b6778; --ink: #ffffff; --head: #8fe3f5; --accent: #5fd3ec;
+    --l0: #4ade80; --l1: #fbbf24; --l2: #ff9152; --l3: #ff7b7b; --ln: #cfeaf2;
+    --b0: #16a34a; --b1: #eab308; --b2: #f97316; --b3: #dc2626;
+    --skin1: #1d5f72; --skin2: #0d3443; --edge: #6fd9ee; --organ: #d9786c; --organ2: #3f9fb5; --bone: #b9dbe4; --art: #f0716a; --vein: #5a9bea; --grid: #0f313d;
+  }
+  :root[data-theme=light] {
+    color-scheme: light;
+    --bg: #f3f8fb; --card: #ffffff; --card2: #e8f1f6; --line: #8fb0c0; --ink: #10222e; --head: #003a6b; --accent: #00567f;
+    --l0: #126b34; --l1: #755a00; --l2: #b84700; --l3: #b41414; --ln: #29414e;
+    --skin1: #d3ebf6; --skin2: #a4cfe3; --edge: #4b8aa8; --organ: #d8685d; --organ2: #4a8fae; --bone: #ffffff; --art: #d6453d; --vein: #2f6fc0; --grid: #dfebf1;
+  }
+  * { box-sizing: border-box; margin: 0; min-width: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.45 'Segoe UI', Roboto, Arial, sans-serif; overflow-x: clip; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+  .header { background: var(--navy); color: #fff; border-bottom: 3px solid var(--orange); padding: 10px 20px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; }
+  .brand { font-size: 21px; font-weight: 800; }
+  .brand sup { font-size: .55em; }
+  .sub { font-size: 13px; font-weight: 700; color: var(--yellow); }
+  .header a, .footer a { color: #ff9a57; font-weight: 700; text-decoration: none; }
+  .small { font-size: 12px; }
+  .disc { text-align: center; color: var(--yellow); font-size: 13px; }
+  .hright { text-align: right; }
+  .hright b { color: #ff9a57; font-size: 13px; }
+  #clock { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #today { font-size: 13px; font-weight: 700; color: #bfdbfe; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px; align-items: center; }
+  .btn { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-weight: 700; min-height: 42px; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.main { background: #b84a00; border-color: #b84a00; color: #fff; }
+  .btn.danger { color: var(--l3); border-color: var(--l3); }
+  .bar select, .field input, .field select { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 42px; font-size: 16px; }
+  .bar select { font-weight: 700; max-width: 210px; }
+  .push { margin-left: auto; }
+  #warn { display: none; margin: 0 20px 12px; padding: 10px 14px; border: 2px solid var(--l3); border-radius: 8px; font-weight: 700; }
+
+  #summary { margin: 0 20px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #summary h2 { font-size: 20px; margin-right: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 14px; min-height: 36px; }
+  .chip i { font-style: normal; }
+
+  #today-strip { margin: 0 20px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #today-strip:empty { display: none; } #today-strip b { font-size: 15px; }
+  #soundnote { display: none; margin: 0 20px 12px; padding: 9px 14px; border: 2px solid var(--l1); border-radius: 8px; background: var(--card); font-weight: 700; width: calc(100% - 40px); text-align: left; }
+  .med { display: grid; gap: 6px; } .med .t { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .med .t b { font-size: 16px; }
+  .slot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); } .slot > span:first-child { flex: 1 1 210px; }
+  .days { display: flex; flex-wrap: wrap; gap: 4px 12px; } .days label { display: flex; gap: 6px; align-items: center; min-height: 38px; font-weight: 700; } .days input { width: 20px; height: 20px; }
+  #times { display: flex; flex-wrap: wrap; gap: 8px; }
+  #ring { border: 3px solid var(--yellow); width: min(560px, calc(100vw - 20px)); } #ring .big { text-align: center; } #ring .btn { min-height: 50px; font-size: 16px; }
+
+  .stage { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(300px,410px) minmax(0,1fr); gap: 48px; padding: 0 20px 20px; max-width: 1680px; margin: auto;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 44px 44px; }
+  .col { display: flex; flex-direction: column; gap: 10px; justify-content: space-between; position: relative; z-index: 2; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px 11px; }
+  .card h3 { font-size: 15px; display: flex; gap: 8px; }
+  .card h3 span { color: var(--accent); }
+  .row { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 5px 4px; }
+  .row:hover { background: var(--card2); }
+  .row .top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .row .nm { font-weight: 700; font-size: 13px; }
+  .row .val { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .row .when { font-size: 12px; font-weight: 600; }
+  .pill { font-weight: 800; font-size: 13px; white-space: nowrap; }
+  .top .pill { margin-left: auto; }
+  .c0 { color: var(--l0); } .c1 { color: var(--l1); } .c2 { color: var(--l2); } .c3 { color: var(--l3); } .cn { color: var(--ln); }
+  .gauge { display: flex; gap: 2px; height: 8px; margin-top: 7px; position: relative; }
+  .gauge s { flex: 1; border-radius: 2px; opacity: .45; }
+  .gauge s.on { opacity: 1; }
+  .g0 { background: var(--b0); } .g1 { background: var(--b1); } .g2 { background: var(--b2); } .g3 { background: var(--b3); }
+  .gauge u { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+
+  .mid { position: relative; z-index: 1; }
+  #body { width: 100%; display: block; }
+  #wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  #wires path { fill: none; stroke: var(--accent); stroke-width: 1.3; opacity: .75; }
+  #wires circle { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
+  .org { cursor: pointer; outline-offset: 0; }
+  .org .f { fill: var(--c, var(--fill)); stroke: var(--edge); stroke-width: 1; }
+  .org .s { fill: none; stroke: var(--c, var(--fill)); stroke-linecap: round; stroke-linejoin: round; }
+  .org:hover .f { stroke: var(--ink); stroke-width: 2.5; }
+  .org .ring { fill: none; stroke: var(--c); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .o1 { --c: var(--b1); } .o2 { --c: var(--b2); } .o3 { --c: var(--b3); }
+  .o1 .ring, .o2 .ring, .o3 .ring { opacity: .9; }
+  .flow { fill: none; stroke: #fff; stroke-width: 1.6; stroke-dasharray: 3 21; stroke-linecap: round; opacity: .75; pointer-events: none; }
+  [data-motion=on] .o1 .ring { animation: ring 2.6s ease-out infinite; }
+  [data-motion=on] .o2 .ring { animation: ring 1.7s ease-out infinite; }
+  [data-motion=on] .o3 .ring { animation: ring .95s ease-out infinite; }
+  [data-motion=on] .beat { transform-box: fill-box; transform-origin: center; animation: beat var(--beat, .86s) ease-in-out infinite; }
+  [data-motion=on] .breathe { transform-box: fill-box; transform-origin: 50% 0; animation: breathe 4s ease-in-out infinite; }
+  [data-motion=on] .flow { animation: flow calc(var(--beat, .86s) * 1.9) linear infinite; }
+  @keyframes ring { from { transform: scale(.45); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+  @keyframes beat { 0%, 45%, 100% { transform: scale(1); } 15% { transform: scale(1.09); } 30% { transform: scale(1.02); } }
+  @keyframes breathe { 50% { transform: scale(1.04, 1.03); } }
+  @keyframes flow { to { stroke-dashoffset: -24; } }
+  #motion { display: block; margin: 8px auto 0; } #orgh { text-align: center; font-size: 15px; margin-top: 8px; }
+  #organs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+  #organs .chip { padding: 4px 10px; font-size: 13px; }
+
+  #calcs { padding: 0 20px 20px; max-width: 1680px; margin: auto; } #calcs:empty { display: none; } #calcs h2 { font-size: 20px; margin-bottom: 8px; }
+  #more { padding: 0 20px 20px; max-width: 1680px; margin: auto; } #more h2 { font-size: 20px; margin-bottom: 8px; }
+  .close { display: block; width: 100%; height: clamp(170px, 34vh, 270px); background: var(--card); border: 1px solid var(--line); border-radius: 10px; } .close .org { cursor: default; } .close text { fill: var(--ink); font-weight: 700; }
+  #entry details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; } #entry summary { font-weight: 700; min-height: 32px; cursor: pointer; } #entry details .two { margin-top: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; }
+  .calc .val { font-size: 24px; font-weight: 800; } .calc p { font-size: 14px; margin-top: 3px; } .calc .t { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .calc .pill { margin-left: auto; }
+  .chart { position: relative; } .chart svg { display: block; width: 100%; touch-action: pan-y; } .chart text { fill: var(--ink); font-size: 12px; font-weight: 600; }
+  .chart .tip { position: absolute; top: 0; display: none; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; font-size: 13px; white-space: nowrap; z-index: 2; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; } .seg .on { border: 2px solid var(--accent); }
+  textarea { font: inherit; font-size: 16px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+  :root { --s1: #1f9fc4; --s2: #e0701c; } :root[data-theme=light] { --s1: #00779e; --s2: #c2570c; }
+
+  dialog { margin: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); width: min(760px, calc(100vw - 20px)); max-height: calc(100dvh - 24px); padding: 0; overflow: auto; }
+  dialog::backdrop { background: rgba(0,10,18,.72); }
+  .dh { position: sticky; top: 0; z-index: 3; background: var(--navy); color: #fff; padding: 12px 18px; display: flex; align-items: center; gap: 12px; border-bottom: 3px solid var(--orange); }
+  .dh h2 { font-size: 19px; flex: 1; }
+  .dh .btn { background: transparent; color: #fff; border-color: #fff; }
+  .db { padding: 16px 18px 20px; display: grid; gap: 14px; }
+  .db h3 { font-size: 16px; color: var(--head); margin-bottom: 4px; }
+  .db ul { padding-left: 20px; } .db li { margin: 3px 0; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .field { display: grid; gap: 4px; align-content: start; }
+  .field label, .lbl { font-weight: 700; font-size: 14px; }
+  .field .hint { font-size: 13px; }
+  .pair { display: flex; gap: 6px; align-items: center; } .pair input { width: 100%; }
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px; }
+  .checks label { display: flex; gap: 8px; align-items: center; min-height: 38px; font-weight: 600; }
+  .checks input { width: 20px; height: 20px; }
+  .big { font-size: 34px; font-weight: 800; line-height: 1.1; }
+  .box { border: 2px solid var(--line); border-radius: 10px; padding: 11px 14px; background: var(--card); }
+  .box.b3 { border-color: var(--l3); } .box.b2 { border-color: var(--l2); } .box.b1 { border-color: var(--l1); } .box.b0 { border-color: var(--l0); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { text-align: left; color: var(--head); } th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.on td { background: var(--card2); font-weight: 800; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .err { color: var(--l3); font-weight: 700; } .err:empty { display: none; }
+  .footer { background: var(--navy); color: #fff; padding: 12px 20px; text-align: center; font-size: 13px; }
+
+  @media (max-width: 1060px) {
+    .stage { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
+    .mid { grid-column: 1 / -1; order: -1; max-width: 400px; width: 100%; margin: auto; }
+    #wires { display: none; }
+    .col { justify-content: flex-start; }
+  }
+  @media (max-width: 680px) {
+    .header { grid-template-columns: 1fr; text-align: center; gap: 6px; padding: 10px 16px; } .hright { text-align: center; }
+    .bar, .stage, #calcs, #more { padding-inline: 16px; } #summary, #warn, #today-strip, #soundnote { margin-inline: 16px; } #soundnote { width: calc(100% - 32px); }
+    .stage { grid-template-columns: minmax(0,1fr); } .push { margin-left: 0; }
+    .bar .btn, .bar select { flex: 1 1 44%; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<header class="header">
+  <div>
+    <div class="brand">F.O.C.U.S.<sup>&copy;</sup> Human Body Lab</div>
+    <div class="sub">Lab results and vitals, shown on the body &middot; <span id="ver"></span></div>
+    <div class="small">&copy; 2026 Jachbit. All rights reserved. <a href="https://linktr.ee/jachbit" target="_blank" rel="noopener noreferrer">linktr.ee/jachbit</a></div>
+  </div>
+  <div class="disc"><b>&#9888; Educational only. Not a diagnosis.</b><br>Always check results with your doctor. Emergency: call 911.</div>
+  <div class="hright"><b>Jachbit 2026</b><div id="clock"></div><div id="today"></div></div>
+</header>
+
+<nav class="bar" aria-label="Main">
+  <select id="who" aria-label="Profile"></select>
+  <button class="btn main" data-act="lab">+ Lab results</button>
+  <button class="btn main" data-act="daily">+ Daily log</button>
+  <button class="btn" data-act="trends">Trends</button>
+  <button class="btn" data-act="meds">Medicines</button>
+  <button class="btn" data-act="alarms">Alarms</button>
+  <button class="btn" data-act="history">History</button>
+  <button class="btn" data-act="doctor">Doctor PDF</button>
+  <button class="btn push" data-act="profile">Profile</button>
+  <button class="btn" data-act="newprofile">+ Person</button>
+  <button class="btn" data-act="data">Backup</button>
+  <button class="btn" data-act="theme" id="themebtn"></button>
+</nav>
+<div id="warn" role="alert"></div>
+<button id="soundnote">Click here once so alarms can make sound. Browsers block sound until you click.</button>
+<section id="summary" aria-live="polite"></section>
+<section id="today-strip" aria-label="Today"></section>
+<main class="stage" id="stage">
+  <svg id="wires" aria-hidden="true"></svg>
+  <div class="col" id="left"></div>
+  <div class="mid"><svg id="body" viewBox="0 0 440 800" role="group" aria-label="Human body. Select an organ."></svg><button class="btn" id="motion" data-act="motion"></button><h3 id="orgh">Body parts linked to your results</h3><div id="organs"></div></div>
+  <div class="col" id="right"></div>
+</main>
+<section id="more"></section>
+<section id="calcs"></section>
+<footer class="footer">&copy; 2026 Jachbit. All rights reserved. F.O.C.U.S.&copy; &middot; Adult ranges; they vary by laboratory. &middot; Your data stays in this browser. &middot; <a href="https://linktr.ee/jachbit" target="_blank" rel="noopener noreferrer">linktr.ee/jachbit</a></footer>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<dialog id="ring" aria-labelledby="ringt"></dialog>
+
+<script id="engine">
+'use strict';
+const VERSION = '1.3.0';
+const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
+const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
+
+/* Ranges. Low side: a level applies BELOW hL / cL. High side: a level applies AT OR ABOVE hH / cH.
+   lo..hi is normal (hiEx: hi itself is already borderline). Everything between is Borderline, so no value can fall in a gap.
+   Sources are listed in README.md; cutoffs marked there as "ours" are the project's own middle steps. */
+const TESTS = {
+  gluF: { name: 'Fasting sugar', full: 'Glucose, fasting', unit: 'mg/dL', dec: 0, lo: 70, hi: 100, hiEx: 1, hL: 70, cL: 54, hH: 126, cH: 400, min: 10, max: 1500, g: 'glu' },
+  gluR: { name: 'After meal / random', full: 'Glucose, after a meal or random', unit: 'mg/dL', dec: 0, lo: 70, hi: 140, hiEx: 1, hL: 70, cL: 54, hH: 200, cH: 400, min: 10, max: 1500, g: 'glu' },
+  a1c:  { name: 'HbA1c', full: 'Hemoglobin A1C', unit: '%', dec: 1, hi: 5.7, hiEx: 1, hH: 6.5, cH: 10, min: 3, max: 20 },
+  k:    { name: 'Potassium', full: 'Potassium (K+)', unit: 'mEq/L', dec: 1, lo: 3.5, hi: 5.0, hL: 3.0, cL: 2.8, hH: 5.5, cH: 6.0, min: 1, max: 12 },
+  mg:   { name: 'Magnesium', full: 'Magnesium (Mg)', unit: 'mg/dL', dec: 1, lo: 1.7, hi: 2.2, hL: 1.5, cL: 1.0, hH: 3.0, cH: 4.5, min: 0.2, max: 15 },
+  na:   { name: 'Sodium', full: 'Sodium (Na+)', unit: 'mEq/L', dec: 0, lo: 135, hi: 145, hL: 130, cL: 125, hH: 150, cH: 155, min: 90, max: 200 },
+  wbc:  { name: 'WBC', full: 'White blood cells (WBC)', unit: '\u00d710\u00b3/\u00b5L', dec: 1, lo: 4.5, hi: 11.0, hL: 3.0, cL: 2.0, hH: 20, cH: 30, min: 0.1, max: 500 },
+  bp:   { name: 'Blood pressure', full: 'Blood pressure', unit: 'mmHg', bp: 1 },
+  pulse:{ name: 'Pulse', full: 'Resting pulse', unit: 'bpm', dec: 0, lo: 60, hi: 100, hL: 50, cL: 40, hH: 120, cH: 150, min: 20, max: 250 },
+  bnp:  { name: 'BNP', full: 'BNP (B-type natriuretic peptide)', unit: 'pg/mL', dec: 0, hi: 100, hiEx: 1, hH: 400, min: 0, max: 40000 },
+  cr:   { name: 'Creatinine', full: 'Creatinine', unit: 'mg/dL', dec: 2, sex: { M: { lo: 0.7, hi: 1.3 }, F: { lo: 0.6, hi: 1.1 } }, hH: 2.0, cH: 4.0, min: 0.1, max: 30 },
+  phos: { name: 'Phosphorus', full: 'Phosphorus (PO4)', unit: 'mg/dL', dec: 1, lo: 2.5, hi: 4.5, hL: 2.0, cL: 1.0, hH: 5.5, cH: 9.0, min: 0.2, max: 25 },
+  ca:   { name: 'Calcium', full: 'Calcium, total', unit: 'mg/dL', dec: 1, lo: 8.5, hi: 10.2, hL: 7.5, cL: 6.6, hH: 12, cH: 13, min: 3, max: 22 },
+  bun:  { name: 'BUN', full: 'Blood urea nitrogen (BUN)', unit: 'mg/dL', dec: 0, lo: 7, hi: 20, hH: 40, cH: 100, min: 1, max: 300 },
+  hgb:  { name: 'Hemoglobin', full: 'Hemoglobin (Hgb)', unit: 'g/dL', dec: 1, sex: { M: { lo: 13.5, hi: 17.5, hH: 18.5 }, F: { lo: 12.0, hi: 15.5, hH: 16.5 } }, hL: 11, cL: 7, cH: 22, min: 2, max: 28 },
+  spo2: { name: 'Oxygen (SpO\u2082)', full: 'Oxygen saturation (SpO\u2082)', unit: '%', dec: 0, lo: 95, hi: 100, hL: 93, cL: 90, min: 40, max: 100 },
+  chol: { name: 'Total cholesterol', full: 'Total cholesterol', unit: 'mg/dL', dec: 0, hi: 200, hiEx: 1, hH: 240, min: 40, max: 1500 },
+  ldl:  { name: 'LDL', full: 'LDL ("bad") cholesterol', unit: 'mg/dL', dec: 0, hi: 100, hiEx: 1, hH: 160, min: 5, max: 1000 },
+  hdl:  { name: 'HDL', full: 'HDL ("good") cholesterol', unit: 'mg/dL', dec: 0, sex: { M: { lo: 40 }, F: { lo: 50 } }, min: 5, max: 200 },
+  tg:   { name: 'Triglycerides', full: 'Triglycerides', unit: 'mg/dL', dec: 0, hi: 150, hiEx: 1, hH: 200, cH: 1000, min: 10, max: 15000 },
+  alt:  { name: 'ALT', full: 'ALT (liver enzyme)', unit: 'U/L', dec: 0, hi: 40, hH: 120, cH: 400, min: 1, max: 20000 },
+  ast:  { name: 'AST', full: 'AST (liver enzyme)', unit: 'U/L', dec: 0, hi: 40, hH: 120, cH: 400, min: 1, max: 20000 },
+  bili: { name: 'Bilirubin', full: 'Bilirubin, total', unit: 'mg/dL', dec: 1, hi: 1.0, hH: 3, cH: 10, min: 0, max: 60 },
+  alb:  { name: 'Albumin', full: 'Albumin, blood', unit: 'g/dL', dec: 1, lo: 3.5, hi: 5.5, hL: 3.0, min: 0.5, max: 8 },
+  tsh:  { name: 'TSH', full: 'TSH (thyroid-stimulating hormone)', unit: 'mIU/L', dec: 2, lo: 0.5, hi: 4.0, hL: 0.1, hH: 10, min: 0, max: 500 },
+  ft4:  { name: 'Free T4', full: 'Free T4 (thyroid hormone)', unit: 'ng/dL', dec: 1, lo: 0.8, hi: 1.8, hL: 0.5, hH: 2.5, min: 0, max: 15 },
+  vitd: { name: 'Vitamin D', full: 'Vitamin D (25-hydroxy)', unit: 'ng/mL', dec: 0, lo: 20, hi: 60, hL: 12, hH: 100, min: 1, max: 400 },
+  b12:  { name: 'Vitamin B12', full: 'Vitamin B12', unit: 'pg/mL', dec: 0, lo: 350, hi: 800, hL: 180, min: 20, max: 10000 },
+  ferr: { name: 'Ferritin', full: 'Ferritin (iron stores)', unit: 'ng/mL', dec: 0, sex: { M: { lo: 30, hi: 336 }, F: { lo: 30, hi: 307 } }, hL: 15, hH: 1000, min: 0, max: 50000 },
+  uric: { name: 'Uric acid', full: 'Uric acid', unit: 'mg/dL', dec: 1, lo: 3.0, hi: 7.0, hH: 10, min: 0.2, max: 40 },
+  uacr: { name: 'Urine albumin ratio', full: 'Urine albumin-creatinine ratio (uACR)', unit: 'mg/g', dec: 0, hi: 30, hiEx: 1, hH: 300, min: 0, max: 20000 },
+};
+const CARDS = [
+  ['Glucose', ['gluF', 'gluR'], 'pancreas'], ['Hemoglobin A1C', ['a1c'], 'vessels'], ['Potassium', ['k'], 'muscles'],
+  ['Magnesium', ['mg'], 'nerves'], ['Sodium', ['na'], 'brain'], ['White blood cells', ['wbc'], 'marrow'],
+  ['Blood pressure', ['bp', 'pulse'], 'heart'], ['BNP', ['bnp'], 'heart'], ['Creatinine', ['cr'], 'kidneys'],
+  ['Phosphorus', ['phos'], 'bones'], ['Calcium and BUN', ['ca', 'bun'], 'kidneys'], ['Hemoglobin and oxygen', ['hgb', 'spo2'], 'lungs'],
+];
+const MORE = [['Cholesterol', ['chol', 'ldl', 'hdl', 'tg']], ['Liver', ['alt', 'ast', 'bili', 'alb']], ['Thyroid', ['tsh', 'ft4']],
+  ['Vitamins', ['vitd', 'b12']], ['Iron stores', ['ferr']], ['Uric acid and urine protein', ['uric', 'uacr']]];
+const FLAGS = { diab: 'Diabetes', htn: 'High blood pressure', ckd: 'Kidney disease', hf: 'Heart failure', copd: 'COPD or other lung disease',
+  kmed: 'Takes a BP pill that raises potassium (ACE inhibitor, ARB, spironolactone)', cvd: 'Heart disease or past stroke', stat: 'Takes a statin or other cholesterol medicine', thy: 'Takes thyroid medicine', war: 'Takes warfarin', glumed: 'Takes insulin or a sugar-lowering pill', preg: 'Pregnant' };
+
+const fmt = (v, d) => (+v).toFixed(d);
+const trim = v => String(+(+v).toFixed(2));
+
+/* The limits used for one person: sex-specific, then their own lab's range on top. */
+function limits(key, p) {
+  let t = { ...TESTS[key] };
+  if (t.sex) {
+    const { M, F } = t.sex;
+    const s = p.sex === 'M' ? M : p.sex === 'F' ? F : { lo: Math.min(M.lo, F.lo), hi: M.hi != null ? Math.max(M.hi, F.hi) : undefined, hH: M.hH };
+    for (const [k, v] of Object.entries(s)) if (v !== undefined) t[k] = v;
+  }
+  const o = p.ranges && p.ranges[key];
+  if (o) {   // only sides this test really has, and never past a Critical cutoff
+    if (o.lo != null && t.lo != null) { t.own = true; t.lo = t.cL != null ? Math.max(o.lo, t.cL) : o.lo; }
+    if (o.hi != null && t.hi != null && key !== 'spo2') { t.own = true; t.hiEx = t.cH != null && o.hi >= t.cH ? 1 : 0; t.hi = t.hiEx ? t.cH : o.hi; }
+  }
+  return t;
+}
+
+/* -> { level 0-3, side 'low' | 'high' | '', why } */
+function rate(key, v, p) {
+  if (key === 'bp') return rateBP(v, p);
+  const t = limits(key, p), u = ' ' + t.unit, d = t.dec;
+  if (t.cL != null && v < t.cL) return out(3, 'low');
+  if (t.cH != null && v >= t.cH) return out(3, 'high');
+  const low = t.lo != null && v < t.lo, high = t.hi != null && (t.hiEx ? v >= t.hi : v > t.hi);
+  if (low) return out(t.hL != null && v < t.hL ? 2 : 1, 'low');
+  if (high) return out(t.hH != null && v >= t.hH ? 2 : 1, 'high');
+  return out(0, '');
+  function out(level, side) {
+    const src = t.own ? 'your lab\u2019s' : 'the', x = fmt(v, d);
+    let why;
+    if (!side) why = `${x} is inside ${src} normal range, ${rangeText(t)}${u}.`;
+    else {
+      const lim = side === 'low' ? t.lo : t.hi, diff = trim(Math.abs(v - lim));
+      const past = side === 'low' ? v < lim : v > lim;
+      why = past ? `${x} ${side === 'low' ? 'is below' : 'is above'} ${src} normal limit of ${trim(lim)}: ${side === 'low' ? `${trim(lim)} - ${x}` : `${x} - ${trim(lim)}`} = ${diff}${u} ${side === 'low' ? 'under' : 'over'}.`
+        : `${x} is ${v === lim ? 'exactly at' : 'inside'} ${src} normal limit of ${trim(lim)}, but past a safety cutoff.`;
+      const h = side === 'low' ? t.hL : t.hH, c = side === 'low' ? t.cL : t.cH, w = side === 'low' ? 'below' : 'at';
+      const steps = [h != null && `High Risk starts ${w} ${trim(h)}`, c != null && `Critical starts ${w} ${trim(c)}`].filter(Boolean);
+      if (steps.length) why += ` ${steps.join('; ')}. Result: ${LEVEL[level]}.`;
+    }
+    return { level, side, why };
+  }
+}
+function rateBP({ sys, dia }, p) {
+  const preg = (p.flags || []).includes('preg');
+  // 2025 AHA/ACC adult categories; the higher category wins when the two numbers differ. Pregnancy: 160/110 is already severe.
+  const cs = preg ? sys >= 160 : sys > 180, cd = preg ? dia >= 110 : dia > 120;
+  const cat = cs || cd ? ['Severe / crisis', 3, 'high', preg ? '160 or higher, or 110 or higher (pregnancy)' : 'over 180, or over 120']
+    : sys >= 140 || dia >= 90 ? ['Stage 2', 2, 'high', '140 or higher, or 90 or higher']
+    : sys < 80 || dia < 50 ? ['Very low', 2, 'low', 'under 80, or under 50']
+    : sys >= 130 || dia >= 80 ? ['Stage 1', 1, 'high', '130-139, or 80-89']
+    : sys < 90 || dia < 60 ? ['Low', 1, 'low', 'under 90, or under 60']
+    : sys >= 120 ? ['Elevated', 1, 'high', '120-129 with the lower number under 80'] : ['Normal', 0, '', 'under 120 and under 80'];
+  return { level: cat[1], side: cat[2], cat: cat[0], why: `${sys}/${dia} is ${cat[0]}: ${cat[3]}. Upper number ${sys}, lower number ${dia}; the more serious one decides. Result: ${LEVEL[cat[1]]}.` };
+}
+const BPROWS = [['Very low', 2, 'Under 80, or under 50'], ['Low', 1, 'Under 90, or under 60'], ['Normal', 0, 'Under 120 and under 80'], ['Elevated', 1, '120-129 and under 80'],
+  ['Stage 1', 1, '130-139, or 80-89'], ['Stage 2', 2, '140 or higher, or 90 or higher'], ['Severe / crisis', 3, 'Over 180, or over 120']];
+
+function rangeText(t) {
+  if (t.lo != null && t.hi != null) return t.hiEx ? `${trim(t.lo)} to under ${trim(t.hi)}` : `${trim(t.lo)} - ${trim(t.hi)}`;
+  return t.hi != null ? `under ${trim(t.hi)}` : `${trim(t.lo)} or higher`;
+}
+/* The same limits as an ordered list: [level, side, from, to, text] */
+function bands(key, p) {
+  const t = limits(key, p), r = [], n = trim;
+  if (t.lo != null) {
+    if (t.cL != null) r.push([3, 'low', null, t.cL, `Below ${n(t.cL)}`]);
+    const top = t.hL != null ? Math.min(t.hL, t.lo) : null, base = t.cL;
+    if (top != null && (base == null || top > base)) r.push([2, 'low', base, top, `${base != null ? n(base) + ' to ' : ''}under ${n(top)}`]);
+    const from = top != null ? Math.max(top, base ?? top) : base;
+    if (from == null || t.lo > from) r.push([1, 'low', from ?? null, t.lo, `${from != null ? n(from) + ' to ' : ''}under ${n(t.lo)}`]);
+  }
+  r.push([0, '', t.lo ?? null, t.hi, rangeText(t)]);
+  if (t.hi != null && !(key === 'spo2')) {
+    const a = t.hiEx ? '' : 'Over ', h = t.hH != null ? Math.max(t.hH, t.hi) : null, c = t.cH;
+    const stop = h ?? c;
+    if (stop == null || stop > t.hi) r.push([1, 'high', t.hi, stop ?? null, stop != null ? `${a}${n(t.hi)} to under ${n(stop)}` : `${a}${n(t.hi)}`]);
+    if (h != null && (c == null || c > h)) r.push([2, 'high', h, c ?? null, c != null ? `${n(h)} to under ${n(c)}` : `${n(h)} or higher`]);
+    if (c != null) r.push([3, 'high', c, null, `${n(c)} or higher`]);
+  }
+  return r;
+}
+
+const ORGANS = {
+  brain: ['Brain', 'Controls thinking, mood, balance and movement. It needs steady sugar, oxygen and sodium.'],
+  eyes: ['Eyes', 'Tiny blood vessels feed the retina, so high sugar and high blood pressure can harm sight.'],
+  heart: ['Heart', 'Pumps blood to the whole body. Potassium, magnesium and calcium keep its rhythm steady.'],
+  lungs: ['Lungs', 'Move oxygen into the blood and carbon dioxide out.'],
+  vessels: ['Blood vessels', 'Carry blood everywhere. High pressure and high sugar slowly damage their walls.'],
+  liver: ['Liver', 'Stores and releases sugar, makes proteins and clears waste and medicines.'],
+  gut: ['Stomach and gut', 'Digests food and absorbs water, vitamins and minerals.'],
+  pancreas: ['Pancreas', 'Makes insulin, which moves sugar out of the blood and into cells.'],
+  kidneys: ['Kidneys', 'Filter waste, balance water and minerals, and help control blood pressure.'],
+  muscles: ['Muscles', 'Move the body. They need potassium, magnesium, calcium and phosphorus to work.'],
+  bones: ['Bones and joints', 'Hold the body up and store calcium and phosphorus. Uric acid crystals can settle in the joints.'],
+  thyroid: ['Thyroid', 'A small gland in the neck that sets how fast the body uses energy.'],
+  nerves: ['Spine and nerves', 'Carry signals between the brain and the body.'],
+  marrow: ['Bone marrow', 'Makes red cells that carry oxygen and white cells that fight infection.'],
+};
+
+/* Per test and side: org = body parts, fx = possible effects, todo / avoid, sos = warning signs, now = what to do when Critical.
+   A tip may be [text, flags]: it is hidden for a person who has one of those flags. */
+const GUIDE = {
+  glu: {
+    low: { org: ['brain', 'heart', 'nerves', 'liver'], fx: 'The brain runs short of fuel. You may feel shaky, sweaty, hungry, confused or have a fast heartbeat.',
+      todo: ['If awake and able to swallow: take 15 g of fast sugar (4 oz juice or 3-4 glucose tablets), recheck in 15 minutes, and repeat if still under 70.', 'Once above 70, eat a snack with protein if the next meal is not soon.', 'Tell your doctor about any low, especially if you take insulin or a sugar-lowering pill.'],
+      avoid: ['Driving or using machines until it is back to normal.', 'Skipping meals.', 'Alcohol on an empty stomach.'],
+      sos: 'cannot swallow, passing out, a seizure, or no improvement after treatment', now: 'Treat it right now with 15 g of fast sugar if awake and able to swallow. Recheck in 15 minutes.' },
+    high: { org: ['pancreas', 'vessels', 'eyes', 'kidneys', 'nerves', 'heart'], fx: 'Over time high sugar damages small blood vessels in the eyes, kidneys, nerves and heart. Very high sugar causes thirst, frequent urination and dehydration.',
+      todo: ['Repeat the test and ask your doctor about an A1C.', 'Choose vegetables, beans, whole grains and lean protein.', 'A 10-15 minute walk after meals helps lower sugar.', ['Drink water through the day.', ['hf', 'ckd']]],
+      avoid: ['Soda, juice, sweets and large portions of white rice or bread.', 'Stopping or changing diabetes medicine on your own.', 'Hard exercise when sugar is very high and you feel ill.'],
+      sos: 'vomiting, belly pain, fast breathing, fruity breath, confusion or extreme sleepiness', now: 'Call your doctor or go to urgent care now, even if you feel well.' } },
+  a1c: { high: { org: ['pancreas', 'vessels', 'eyes', 'kidneys', 'nerves', 'heart', 'liver'], fx: 'Average sugar has been high for about 3 months. This raises the risk of heart, kidney, eye and nerve damage.',
+      todo: ['Ask your doctor to confirm it and set your personal target.', 'Losing 5-7% of body weight, if overweight, lowers diabetes risk.', 'Aim for 150 minutes of activity a week.', 'Ask about a yearly eye exam and kidney test.'],
+      avoid: ['Sugary drinks and late-night snacking.', 'Smoking, which adds to vessel damage.'],
+      sos: 'vomiting, confusion, fast breathing or extreme sleepiness', now: 'Call your doctor this week for a treatment plan. Check your sugar today; if it is over 400 or you feel ill, get care now.' } },
+  k: {
+    low: { org: ['heart', 'muscles', 'gut'], fx: 'Can cause muscle weakness, cramps, constipation and an uneven heartbeat.',
+      todo: ['Call your doctor: vomiting, diarrhea and water pills are common causes.', ['Potassium foods: banana, potato, beans, spinach, orange.', ['ckd', 'kmed']], 'Ask whether magnesium should be checked too.'],
+      avoid: ['Potassium pills unless your doctor prescribes them.', 'Laxative overuse and heavy alcohol.'], sos: 'a pounding or uneven heartbeat, fainting, severe weakness or trouble breathing', now: 'This can affect the heart rhythm. Get medical care now, even if you feel fine.' },
+    high: { org: ['heart', 'muscles', 'kidneys'], fx: 'Can slow or upset the heart rhythm, often without any warning. Kidney problems and some BP pills are common causes.',
+      todo: ['Call your doctor today and ask about repeating the test; a damaged blood sample can read falsely high.', 'Review all medicines and supplements with your doctor or pharmacist.', 'Ask whether you need a low-potassium diet.'],
+      avoid: ['Salt substitutes: most are made of potassium.', 'Potassium supplements.', 'Ibuprofen and naproxen unless your doctor agrees.', 'Stopping a prescribed medicine without calling first.'], sos: 'chest pain, an uneven or very slow heartbeat, fainting or severe weakness', now: 'This can stop the heart. Go to an emergency room now, even if you feel fine.' } },
+  mg: {
+    low: { org: ['nerves', 'muscles', 'heart'], fx: 'Can cause cramps, tremor, twitching and an uneven heartbeat. It also pulls potassium and calcium down.',
+      todo: ['Ask your doctor about the cause; water pills, acid reducers and alcohol can lower it.', ['Magnesium foods: nuts, seeds, beans, leafy greens, whole grains.', ['ckd']], 'Ask whether potassium and calcium should be checked.'],
+      avoid: ['Heavy alcohol.', ['High-dose supplements without advice; they can cause diarrhea.', []]], sos: 'a seizure, fainting or an uneven heartbeat', now: 'Get medical care now. Low magnesium can upset the heart rhythm.' },
+    high: { org: ['nerves', 'heart', 'muscles', 'kidneys'], fx: 'Can cause drowsiness, weakness, low blood pressure and slow breathing. It is usually linked to kidney problems or supplements.',
+      todo: ['Call your doctor and list every supplement, antacid and laxative you take.', 'Ask for a kidney function test.'], avoid: ['Magnesium supplements, milk of magnesia, some antacids and Epsom salt taken by mouth.'],
+      sos: 'slow breathing, extreme sleepiness, fainting or severe weakness', now: 'Get emergency care now.' } },
+  na: {
+    low: { org: ['brain', 'muscles', 'nerves'], fx: 'Water moves into brain cells. This can cause headache, nausea, confusion and poor balance.',
+      todo: ['Call your doctor; water pills, some antidepressants and heart, liver or kidney problems are common causes.', 'Ask how much fluid you should drink each day.'], avoid: ['Drinking large amounts of plain water.', 'Salt tablets unless prescribed: raising sodium too fast is dangerous.'],
+      sos: 'confusion, a seizure, severe headache, repeated vomiting or passing out', now: 'Get emergency care now. It must be corrected slowly by a medical team.' },
+    high: { org: ['brain', 'kidneys', 'muscles'], fx: 'Usually means the body is short of water. It can cause thirst, weakness, irritability and confusion.',
+      todo: ['Call your doctor and mention any vomiting, diarrhea, fever or heavy urination.', ['Sip water regularly.', ['hf', 'ckd']]], avoid: ['Salty foods and sports drinks.', 'Heat and heavy exercise until corrected.'],
+      sos: 'confusion, a seizure, extreme sleepiness or being unable to drink', now: 'Get emergency care now. It must be corrected slowly by a medical team.' } },
+  wbc: {
+    low: { org: ['marrow', 'lungs'], fx: 'Fewer cells to fight infection. Causes include viruses, some medicines and marrow problems.',
+      todo: ['Ask your doctor about a repeat test with a differential count.', 'Wash hands often and cook food well.', 'Take your temperature if you feel unwell.'], avoid: ['Close contact with sick people.', 'Raw or undercooked meat, eggs and seafood.'],
+      sos: 'a fever of 100.4 F (38 C) or higher, chills or trouble breathing', now: 'Call your doctor now. A fever of 100.4 F or higher with this result is an emergency.' },
+    high: { org: ['marrow', 'lungs'], fx: 'Often a sign of infection, inflammation, stress or steroid medicine. Very high counts can point to a marrow disease.',
+      todo: ['Tell your doctor about fever, cough, pain when urinating or recent steroids.', 'Ask when to repeat the test.'], avoid: ['Taking leftover antibiotics.', 'Smoking, which can raise the count.'],
+      sos: 'high fever, confusion, fast breathing or trouble breathing', now: 'Call your doctor today for urgent testing.' } },
+  bp: {
+    low: { org: ['brain', 'heart', 'kidneys'], fx: 'Less blood may reach the brain. You may feel dizzy or faint. Some healthy people run low without symptoms.',
+      todo: ['Sit or lie down and recheck in 5 minutes.', 'Stand up slowly.', ['Drink water.', ['hf', 'ckd']], 'If you take BP medicine, call your doctor before the next dose.'], avoid: ['Standing up fast, hot showers and alcohol.', 'Driving while dizzy.'],
+      sos: 'fainting, chest pain, confusion, cold clammy skin or bleeding', now: 'Get emergency care now.' },
+    high: { org: ['heart', 'vessels', 'brain', 'kidneys', 'eyes'], fx: 'Strains the heart and vessels. Over time it raises the risk of stroke, heart attack, kidney disease and vision loss.',
+      todo: ['Rest 5 minutes, then recheck with feet flat and arm at heart level. Log it twice a day.', 'Cut sodium: aim for under 1,500 mg a day, or as your doctor advises.', 'Eat more vegetables, fruit, beans and low-fat dairy (DASH style).', 'Move 150 minutes a week and limit alcohol.', 'Take BP medicine as prescribed.'],
+      avoid: ['Caffeine, smoking or exercise in the 30 minutes before a reading.', 'Decongestants and frequent ibuprofen or naproxen.', ['Salt substitutes with potassium.', []], 'Stopping BP medicine suddenly.'],
+      sos: 'chest pain, back pain, shortness of breath, numbness, weakness, vision change or trouble speaking', now: 'With any warning sign below, call 911 now. With no signs, rest, recheck after a few minutes, and if it is still this high contact your doctor immediately.' } },
+  pulse: {
+    low: { org: ['heart', 'brain'], fx: 'Normal for many fit people and during sleep. It can also come from medicines or a heart rhythm problem.', todo: ['Recheck after 5 minutes at rest, counting a full 60 seconds.', 'Ask your doctor if this is new or you take a beta blocker.'], avoid: ['Changing heart medicine on your own.'],
+      sos: 'fainting, chest pain, confusion or trouble breathing', now: 'Recheck. If it is still this low, get medical care now.' },
+    high: { org: ['heart', 'vessels'], fx: 'Can follow stress, fever, dehydration, caffeine, anemia, thyroid problems or a rhythm problem.', todo: ['Rest quietly 10 minutes and recheck.', 'Check your temperature.', 'Call your doctor if it stays high at rest.'], avoid: ['Caffeine, energy drinks, nicotine and decongestants.'],
+      sos: 'chest pain, fainting, trouble breathing or a racing uneven heartbeat', now: 'If it stays this high at rest, get emergency care now.' } },
+  bnp: { high: { org: ['heart', 'lungs', 'kidneys'], fx: 'The heart wall is under stretch. It can point to heart failure, but age, kidney disease and rhythm problems raise it too.',
+      todo: ['See your doctor soon; an echocardiogram is often the next test.', 'Weigh yourself every morning and log it.', 'Limit sodium.'], avoid: ['Salty and processed foods.', 'Ibuprofen and naproxen, which hold water.'], sos: 'trouble breathing at rest or lying flat, chest pain, or gaining over 3 lb in a day or 5 lb in a week' } },
+  cr: {
+    low: { org: ['muscles'], fx: 'Usually harmless. It is common with low muscle mass or pregnancy.', todo: ['Mention it at your next visit.', ['Eat enough protein and do strength exercise.', ['ckd']]], avoid: ['Crash dieting.'], sos: 'none from this result alone' },
+    high: { org: ['kidneys', 'heart', 'vessels'], fx: 'The kidneys may be filtering less. Dehydration, some medicines and high muscle mass can also raise it.',
+      todo: ['Ask your doctor for your eGFR, a urine albumin test and a repeat test.', 'Control blood pressure and sugar.', 'Tell every doctor and pharmacist about this result.'], avoid: ['Ibuprofen and naproxen.', 'Creatine and high-protein supplements.', 'Contrast dye scans without telling staff.'],
+      sos: 'very little urine, swelling, confusion or trouble breathing', now: 'Get medical care now, unless your kidney doctor already knows this is your usual level.' } },
+  phos: {
+    low: { org: ['muscles', 'bones', 'lungs'], fx: 'Can cause weakness and bone pain. Very low levels can weaken the breathing muscles.', todo: ['Ask your doctor about the cause and vitamin D.', ['Phosphorus foods: dairy, fish, eggs, beans, nuts.', ['ckd']]], avoid: ['Heavy alcohol.', 'Long-term antacid use without advice.'], sos: 'trouble breathing, severe weakness or confusion', now: 'Get medical care now.' },
+    high: { org: ['bones', 'vessels', 'kidneys'], fx: 'Often linked to kidney disease. Over time it weakens bone and hardens blood vessels.', todo: ['Ask your doctor for kidney and calcium tests.', 'Read labels for ingredients containing "phos".'], avoid: ['Dark cola, processed meat and packaged foods with phosphate additives.', 'Phosphate laxatives or enemas.'], sos: 'muscle spasms, a seizure or an uneven heartbeat', now: 'Call your doctor or get urgent care now.' } },
+  ca: {
+    low: { org: ['nerves', 'muscles', 'heart', 'bones'], fx: 'Can cause tingling around the mouth and fingers, cramps and spasms.', todo: ['Ask your doctor about albumin, vitamin D and magnesium; low albumin can make total calcium look low.', ['Calcium foods: dairy, fortified milk, tofu, leafy greens.', ['ckd']]], avoid: ['High-dose calcium pills without advice.'], sos: 'spasms, a seizure, throat tightness or an uneven heartbeat', now: 'Get emergency care now.' },
+    high: { org: ['bones', 'kidneys', 'gut', 'brain', 'heart'], fx: 'Can cause thirst, constipation, kidney stones, tiredness and confusion. An overactive parathyroid gland is a common cause.', todo: ['Ask your doctor for a repeat test and a parathyroid hormone (PTH) test.', ['Drink plenty of water.', ['hf', 'ckd']]], avoid: ['Calcium, vitamin D and calcium antacids until your doctor advises.', 'Long bed rest.'], sos: 'confusion, extreme sleepiness, repeated vomiting or an uneven heartbeat', now: 'Get emergency care now.' } },
+  bun: {
+    low: { org: ['liver'], fx: 'Usually harmless. Seen with low protein intake, extra fluid or liver problems.', todo: ['Mention it at your next visit.'], avoid: ['Very low protein diets without advice.'], sos: 'none from this result alone' },
+    high: { org: ['kidneys', 'brain'], fx: 'Can mean dehydration, a high-protein diet, stomach bleeding or reduced kidney function.', todo: ['Compare it with creatinine.', ['Drink enough water.', ['hf', 'ckd']], 'Ask your doctor about a repeat test.'], avoid: ['Ibuprofen and naproxen.', 'Protein supplements.'], sos: 'black stools, confusion, very little urine or repeated vomiting', now: 'Get medical care now, unless your kidney doctor already knows this is your usual level.' } },
+  hgb: {
+    low: { org: ['marrow', 'heart', 'lungs', 'brain', 'muscles'], fx: 'The blood carries less oxygen (anemia). You may feel tired, pale, dizzy or short of breath.', todo: ['Ask your doctor to find the cause: iron, B12, folate, kidney tests and a check for bleeding.', 'Iron foods: lean red meat, beans, lentils, fortified cereal, with vitamin C.', ['Leafy greens add folate.', ['war']]], avoid: ['Iron pills before testing; too much is harmful.', 'Tea or coffee with iron-rich meals.'], sos: 'chest pain, fainting, trouble breathing, black stools or heavy bleeding', now: 'Get emergency care now. You may need a transfusion.' },
+    high: { org: ['vessels', 'heart', 'brain'], fx: 'Thicker blood raises clot risk. Causes include dehydration, smoking, sleep apnea, lung disease and high altitude.', todo: ['Ask your doctor for a repeat test.', 'Ask about sleep apnea if you snore.'], avoid: ['Smoking.', 'Iron supplements.', 'Testosterone without monitoring.'], sos: 'chest pain, one-sided weakness, trouble speaking, vision loss or a swollen painful leg', now: 'Get medical care now.' } },
+  spo2: { low: { org: ['lungs', 'heart', 'brain'], fx: 'Less oxygen is reaching the body. Cold fingers, nail polish and movement can also give a false low reading; darker skin can give a false high one.', todo: ['Warm your hands, remove nail polish, sit upright and recheck.', 'Call your doctor if it stays at 92 or lower.', 'If you have oxygen at home, use it exactly as prescribed.'], avoid: ['Smoking and smoky air.', 'Lying flat if it is hard to breathe.', 'Turning home oxygen up on your own.'], sos: 'trouble breathing, blue lips, chest pain or confusion', now: 'Recheck right away. If it is still this low, call 911 unless your doctor has given you a lower personal target.' } },
+  chol: { high: { org: ['vessels', 'heart', 'brain', 'liver'], fx: 'Extra cholesterol can build up in artery walls and slowly narrow them. This raises the risk of heart attack and stroke.',
+    todo: ['Look at LDL, HDL and triglycerides together; the total alone does not tell the whole story.', 'Ask your doctor for your 10-year heart risk.', 'Eat oats, beans, vegetables, nuts and fish.', 'Move 150 minutes a week.'], avoid: ['Fried food, fatty meat, butter and pastries.', 'Smoking.', 'Stopping a cholesterol medicine on your own.'], sos: 'chest pain, one-sided weakness, face drooping or trouble speaking' } },
+  ldl: { high: { org: ['vessels', 'heart', 'brain'], fx: 'LDL carries cholesterol into artery walls, where it forms plaque. The higher it is and the longer it lasts, the higher the risk.',
+    todo: ['Ask your doctor what LDL goal fits your risk and whether you need medicine.', 'Swap butter and fatty meat for olive oil, fish and beans.', 'Eat more soluble fiber: oats, beans, apples.', 'At 190 or higher, ask about inherited high cholesterol; close family may need testing.'], avoid: ['Saturated and trans fats.', 'Smoking.', 'Stopping a cholesterol medicine on your own.'], sos: 'chest pain, one-sided weakness, face drooping or trouble speaking' } },
+  hdl: { low: { org: ['vessels', 'heart'], fx: 'HDL helps carry cholesterol away. A low level goes with a higher heart risk.', todo: ['Be active most days.', 'Lose extra weight and stop smoking.', 'Focus on LDL and triglycerides too; medicines that only raise HDL have not been shown to help much.'], avoid: ['Smoking.', 'Sugary drinks and refined carbs.', 'Drinking alcohol to raise HDL.'], sos: 'chest pain, one-sided weakness, face drooping or trouble speaking' } },
+  tg: { high: { org: ['pancreas', 'vessels', 'liver', 'heart'], fx: 'Extra fat in the blood adds to heart risk. Very high levels, above about 1,000, can inflame the pancreas.',
+    todo: ['Ask whether the test was fasting; a recent meal raises it.', 'Cut sugar, sweet drinks and white bread or rice.', 'Check your blood sugar and thyroid.', 'At 500 or higher, see your doctor soon about treatment.'], avoid: ['Alcohol.', 'Sweet drinks and juice.', 'High-dose fish oil without advice.'], sos: 'severe belly pain that goes to the back, with vomiting or fever', now: 'Call your doctor today. Go to an emergency room for severe belly pain or vomiting.' } },
+  alt: { high: { org: ['liver'], fx: 'Liver cells are leaking this enzyme. Fatty liver, alcohol, medicines and hepatitis are common causes.',
+    todo: ['Tell your doctor about every medicine, supplement and herb you take.', 'Ask about hepatitis tests and a liver ultrasound.', 'Lose extra weight slowly.'], avoid: ['Alcohol.', 'More acetaminophen (Tylenol) than your doctor allows.', 'Herbal and bodybuilding supplements.'], sos: 'confusion, vomiting blood, black stools or extreme sleepiness', now: 'Call your doctor today or go to urgent care. Do not drink alcohol, and ask before taking any acetaminophen.' } },
+  ast: { high: { org: ['liver', 'muscles', 'heart'], fx: 'This enzyme comes from the liver but also from muscle. Hard exercise or a muscle injury can raise it.',
+    todo: ['Compare it with ALT.', 'Tell your doctor about hard exercise, alcohol and all medicines and supplements.', 'Ask when to repeat the test.'], avoid: ['Alcohol.', 'Hard exercise for a few days before the repeat test.', 'More acetaminophen (Tylenol) than your doctor allows.'], sos: 'chest pain, confusion, vomiting blood or dark brown urine with severe muscle pain', now: 'Call your doctor today or go to urgent care. Do not drink alcohol, and ask before taking any acetaminophen.' } },
+  bili: { high: { org: ['liver', 'gut', 'marrow'], fx: 'Bilirubin is a yellow waste product. High levels can turn skin and eyes yellow. Causes include a harmless inherited trait (Gilbert), gallstones, liver disease and red cell breakdown.',
+    todo: ['Ask your doctor for direct and indirect bilirubin.', 'Look for yellow eyes, dark urine or pale stools and report them.'], avoid: ['Alcohol.', 'Long fasting, which can raise it in Gilbert syndrome.'], sos: 'yellow skin with fever, confusion or severe belly pain', now: 'Get medical care today.' } },
+  alb: { low: { org: ['liver', 'kidneys', 'gut'], fx: 'This protein keeps fluid inside the blood vessels. Low levels can cause swelling. Causes include illness, liver disease, kidney protein loss and poor nutrition.',
+    todo: ['Ask your doctor for liver tests and a urine protein test.', ['Eat protein at each meal: eggs, fish, chicken, beans.', ['ckd']], 'Watch for swelling in the legs or belly.'], avoid: ['Alcohol.', 'Salty food if you have swelling.'], sos: 'trouble breathing or fast swelling' },
+    high: { org: ['kidneys'], fx: 'Usually a sign of dehydration.', todo: [['Drink enough water.', ['hf', 'ckd']], 'Ask your doctor about a repeat test.'], avoid: ['Heavy sweating without replacing fluids.'], sos: 'confusion, fainting or being unable to drink' } },
+  tsh: { low: { org: ['thyroid', 'heart', 'bones'], fx: 'A low TSH usually means too much thyroid hormone. It can cause a fast heartbeat, weight loss, shaking and, over time, bone loss.',
+    todo: ['Ask your doctor for free T4 and T3, and a repeat test.', 'Tell the lab if you take biotin; it can make the result falsely low. Many labs ask you to stop it 2 days before.', 'If you take thyroid medicine, ask whether the dose is too high.'], avoid: ['Changing thyroid medicine on your own.', 'Kelp and iodine supplements.', 'Too much caffeine.'], sos: 'a racing uneven heartbeat, chest pain, high fever or confusion' },
+    high: { org: ['thyroid', 'heart', 'brain'], fx: 'A high TSH usually means the thyroid is underactive. It can cause tiredness, weight gain, feeling cold, dry skin and higher cholesterol.',
+    todo: ['Ask your doctor for free T4 and thyroid antibodies.', 'If you take thyroid medicine, take it on an empty stomach the same way each day.', 'Ask when to repeat the test; doctors often recheck before treating.'], avoid: ['Taking calcium or iron within 4 hours of thyroid medicine.', 'Kelp and iodine supplements.', 'Changing thyroid medicine on your own.'], sos: 'extreme sleepiness, confusion, very low body temperature or slow breathing' } },
+  ft4: { low: { org: ['thyroid', 'heart', 'brain'], fx: 'The body has too little thyroid hormone, so it runs slowly.', todo: ['See your doctor soon with your TSH result.', 'Take thyroid medicine exactly as prescribed.'], avoid: ['Taking calcium or iron within 4 hours of thyroid medicine.', 'Changing thyroid medicine on your own.'], sos: 'extreme sleepiness, confusion, very low body temperature or slow breathing' },
+    high: { org: ['thyroid', 'heart', 'muscles'], fx: 'The body has too much thyroid hormone, so it runs too fast.', todo: ['See your doctor soon with your TSH result.', 'Tell the lab if you take biotin; it can change the result.', 'Check your pulse at rest and log it.'], avoid: ['Changing thyroid medicine on your own.', 'Kelp and iodine supplements.', 'Caffeine and decongestants.'], sos: 'a racing uneven heartbeat, chest pain, high fever or confusion' } },
+  vitd: { low: { org: ['bones', 'muscles'], fx: 'The body absorbs less calcium. Over time bones can weaken and muscles may ache.', todo: ['Ask your doctor what dose to take and when to recheck.', ['Vitamin D foods: salmon, sardines, egg yolk, fortified milk.', ['ckd']], 'Get short, safe time in the sun.'], avoid: ['High-dose vitamin D without a blood test.', 'Sunburn.'], sos: 'none from this result alone' },
+    high: { org: ['kidneys', 'bones', 'gut'], fx: 'Too much vitamin D raises calcium, which can cause nausea, thirst and kidney stones. It nearly always comes from supplements.', todo: ['Ask your doctor whether to stop vitamin D, and for a calcium test.', 'Bring all your supplement bottles to the visit.'], avoid: ['Vitamin D, cod liver oil and calcium pills until your doctor advises.'], sos: 'confusion, repeated vomiting or an uneven heartbeat' } },
+  b12: { low: { org: ['nerves', 'marrow', 'brain'], fx: 'Nerves and red blood cells need B12. Low levels can cause numb hands or feet, tiredness, poor balance and memory trouble. Nerve damage can become permanent.', todo: ['Ask your doctor about a methylmalonic acid (MMA) test and treatment.', 'B12 foods: fish, meat, eggs, dairy, fortified cereal.', 'If you are vegan, ask about a daily supplement.'], avoid: ['Taking folic acid alone; it can hide low B12.', 'Long-term acid reducers without review.', 'Heavy alcohol.'], sos: 'sudden weakness, trouble walking or confusion' },
+    high: { org: ['liver', 'marrow'], fx: 'Most often from supplements or B12 shots. Without them, doctors may check the liver and blood.', todo: ['Tell your doctor about all supplements.', 'If you take none, ask whether more tests are needed.'], avoid: ['Extra B12 you do not need.'], sos: 'none from this result alone' } },
+  ferr: { low: { org: ['marrow', 'heart', 'muscles', 'brain'], fx: 'Iron stores are low, often before anemia shows. You may feel tired, get short of breath or have restless legs.', todo: ['Ask your doctor why; in adults, bleeding in the gut must be ruled out.', 'Iron foods: lean red meat, beans, lentils, fortified cereal, with vitamin C.', 'Ask about iron pills and when to recheck.'], avoid: ['Tea or coffee with iron-rich meals.', 'Frequent ibuprofen or naproxen, which can cause bleeding.', 'Keeping iron pills where children can reach them.'], sos: 'black stools, vomiting blood, chest pain or fainting' },
+    high: { org: ['liver', 'heart', 'pancreas', 'bones'], fx: 'Often from inflammation, fatty liver or alcohol. It can also mean iron overload, which can harm the liver, heart and joints.', todo: ['Ask your doctor for transferrin saturation, a repeat test and liver tests.', 'Mention any family history of hemochromatosis.'], avoid: ['Iron pills and multivitamins with iron.', 'Vitamin C pills until checked.', 'Alcohol.', 'Raw shellfish if iron overload is suspected.'], sos: 'chest pain, trouble breathing or confusion' } },
+  uric: { low: { org: ['kidneys'], fx: 'Usually harmless.', todo: ['Mention it at your next visit.'], avoid: ['Changing gout medicine on your own.'], sos: 'none from this result alone' },
+    high: { org: ['bones', 'kidneys'], fx: 'Crystals can form in joints (gout) and kidneys (stones). Many people with a high level never have symptoms.', todo: ['Ask your doctor whether it needs treatment; without symptoms it often does not.', ['Drink water through the day.', ['hf', 'ckd']], 'Lose extra weight slowly.'], avoid: ['Beer and spirits.', 'Organ meats, sardines and large portions of red meat.', 'Sweet drinks with fructose.', 'Low-dose aspirin changes on your own; it can raise uric acid but may protect your heart.'], sos: 'fever with a hot swollen joint, or severe side pain with vomiting' } },
+  uacr: { high: { org: ['kidneys', 'vessels', 'heart'], fx: 'The kidney filters are letting protein through. It is an early sign of kidney damage and also raises heart risk.', todo: ['Repeat the test; exercise, fever or a urine infection can raise it for a short time.', 'Ask your doctor for your eGFR and whether a kidney-protecting medicine would help.', 'Keep blood pressure and sugar on target.'], avoid: ['Ibuprofen and naproxen.', 'Smoking.', 'High-protein supplements.'], sos: 'very little urine, sudden swelling or trouble breathing' } },
+};
+const guide = (key, side) => (GUIDE[TESTS[key].g || key] || {})[side];
+
+/* Notes that depend on the person */
+function notes(key, r, p) {
+  const f = new Set(p.flags || []), n = [], age = ageOf(p);
+  if (age != null && age < 18) n.push('These are adult ranges. Do not use them for anyone under 18; ask the pediatrician.');
+  if (f.has('preg')) n.push('Pregnancy changes many normal ranges. Use the range on your lab report and check with your OB.');
+  if (f.has('diab') && key === 'gluF') n.push('Many adults with diabetes aim for 80-130 before meals. If your doctor gave you a target, enter it as your own range in Profile.');
+  if (f.has('diab') && key === 'a1c') n.push('Many adults with diabetes aim for an A1C under 7%. Use the target your doctor set.');
+  if (f.has('glumed') && TESTS[key].g === 'glu' && r.side === 'low') n.push('Your sugar-lowering medicine may be the cause. Call your doctor before the next dose.');
+  if (f.has('ckd') && ['k', 'phos', 'mg', 'na', 'ca', 'bun'].includes(key)) n.push('With kidney disease, food and fluid advice is different for you. Some general tips are hidden; follow your kidney team.');
+  else if (f.has('kmed') && key === 'k') n.push('Your BP pill can raise potassium, so the advice to eat more potassium is hidden. Ask your doctor.');
+  if (f.has('hf') && ['na', 'bp', 'bnp', 'ca', 'bun'].includes(key)) n.push('With heart failure, follow the fluid limit your doctor gave you.');
+  if ((f.has('cvd') || f.has('diab')) && key === 'ldl') n.push('With heart disease, a past stroke or diabetes, doctors often aim for an LDL under 70. Ask for your own goal.');
+  if (f.has('stat') && ['alt', 'ast'].includes(key) && r.level) n.push('Cholesterol medicine can raise liver enzymes a little. Do not stop it on your own; call the doctor who prescribed it.');
+  if (f.has('thy') && ['tsh', 'ft4'].includes(key) && r.level) n.push('This may mean your thyroid medicine dose needs a change. Only your doctor should change it.');
+  if (f.has('glumed') && key === 'b12') n.push('Metformin, a common diabetes pill, can lower B12 over time. Ask about regular checks.');
+  if (key === 'b12' && r.level === 1 && r.side === 'low') n.push('Many labs call 200 and up normal. Doctors often look closer between 180 and 350, so this is marked Borderline.');
+  if (key === 'vitd') n.push('Experts differ: some doctors aim for 30 or higher.');
+  if (key === 'ferr' && r.side !== 'low') n.push('Illness or inflammation can raise ferritin and hide low iron.');
+  if (f.has('preg') && ['chol', 'ldl', 'tg', 'tsh', 'ft4'].includes(key)) n.push('Cholesterol and thyroid levels change a lot in pregnancy.');
+  if (f.has('copd') && key === 'spo2') n.push('With lung disease your normal may be lower. Ask your doctor for your own target.');
+  return n;
+}
+const tips = (list, p) => list.map(x => Array.isArray(x) ? x : [x, []]).filter(([, no]) => !no.some(k => (p.flags || []).includes(k))).map(([x]) => x);
+function ageOf(p, now = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.birth || '')) return null;
+  const [y, m, d] = p.birth.split('-').map(Number);
+  return now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0);
+}
+
+/* Data */
+const valueOf = (key, vals) => key === 'bp' ? (vals.sys != null && vals.dia != null ? { sys: vals.sys, dia: vals.dia } : null) : vals[key] ?? null;
+const live = p => p.entries.filter(e => !e.del).sort((a, b) => a.t < b.t ? 1 : a.t > b.t ? -1 : (b.m || 0) - (a.m || 0));
+function latest(key, p) {
+  for (const e of live(p)) { const v = valueOf(key, e.vals); if (v != null) return { v, t: e.t, r: rate(key, v, p) }; }
+  return null;
+}
+function organLevels(p) {
+  const o = Object.fromEntries(Object.keys(ORGANS).map(k => [k, { level: 0, from: [], seen: 0 }]));
+  for (const key of Object.keys(TESTS)) {
+    const L = latest(key, p); if (!L) continue;
+    const parts = new Set(['low', 'high'].flatMap(s => guide(key, s)?.org || []));
+    for (const x of parts) o[x].seen++;
+    if (L.r.level) for (const x of guide(key, L.r.side)?.org || []) { o[x].from.push(key); o[x].level = Math.max(o[x].level, L.r.level); }
+  }
+  return o;
+}
+const NUMKEYS = { ...Object.fromEntries(Object.entries(TESTS).filter(([, t]) => !t.bp).map(([k, t]) => [k, [t.min, t.max]])), sys: [40, 300], dia: [20, 200], wt: [20, 1000] };
+
+/* ---- schedules (medicines and alarms share them) ----
+   item = { id, on, del, times: ['08:00'], days: [0-6], since: local start; nothing before it counts }. Times are this device's local time. */
+const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MIN = 60000, DAY = 864e5;
+const ALARMS = { bp: ['Check blood pressure', 'sys'], sugar: ['Check blood sugar', 'gluF'], weight: ['Weigh in', 'wt'], oxygen: ['Check oxygen', 'spo2'], meal: ['Meal time', ''], other: ['Reminder', ''] };
+const p2 = n => String(n).padStart(2, '0');
+const dayStr = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const clock12 = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${p2(m)} ${h < 12 ? 'AM' : 'PM'}`; };
+const slotKey = (id, d, time) => `${id}-${d.replaceAll('-', '')}-${time.replace(':', '')}`;
+function slots(item, from, to) {
+  const out = []; if (item.del || !item.on || !item.times.length) return out;
+  const since = item.since ? new Date(item.since).getTime() : 0, a = new Date(Math.max(from, since));
+  for (let d = new Date(a.getFullYear(), a.getMonth(), a.getDate()); d.getTime() <= to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    if (!item.days.includes(d.getDay())) continue;
+    for (const time of item.times) {
+      const [h, m] = time.split(':').map(Number), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
+      if (at >= from && at >= since && at <= to) out.push({ item, d: dayStr(d), time, at, key: slotKey(item.id, dayStr(d), time) });
+    }
+  }
+  return out.sort((x, y) => x.at - y.at);
+}
+const doseMap = p => new Map(p.doses.filter(x => !x.del).map(x => [x.id, x]));
+const RING_FOR = 60 * MIN, SNOOZE_LIMIT = 6 * 60 * MIN;
+/* What should be ringing now. state[key] = 0 when handled, or the time a snooze ends. An alarm missed by up to an hour
+   (computer asleep, page closed) still rings; a logged dose never does. */
+function ringing(people, now, state) {
+  const out = [];
+  for (const p of people) {
+    if (p.del) continue; const logged = doseMap(p);
+    for (const [kind, list] of [['med', p.meds], ['alarm', p.alarms]]) for (const it of list) for (const x of slots(it, now - SNOOZE_LIMIT, now)) {
+      const st = state[x.key]; if (kind === 'med' && logged.has(x.key)) continue;
+      if (st === undefined ? now - x.at < RING_FOR : st > 0 && st <= now) out.push({ ...x, p, kind });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+function nextAlarm(people, now, state = {}) {
+  let best = null;
+  for (const p of people) { if (p.del) continue; const logged = doseMap(p);
+    for (const [kind, list] of [['med', p.meds], ['alarm', p.alarms]]) for (const it of list) {
+      const x = slots(it, now + 1, now + 8 * DAY).find(q => !logged.has(q.key)); if (x && (!best || x.at < best.at)) best = { ...x, p, kind };
+      for (const q of slots(it, now - SNOOZE_LIMIT, now)) if (state[q.key] > now && !logged.has(q.key) && (!best || state[q.key] < best.at)) best = { ...q, at: state[q.key], p, kind, snoozed: true };
+    } }
+  return best;
+}
+/* Last 30 days, or since the schedule started. A dose not logged within an hour counts as missed. */
+function adherence(p, med, now) {
+  const log = doseMap(p), c = { taken: 0, skipped: 0, missed: 0 };
+  for (const x of slots(med, now - 30 * DAY, now)) { const e = log.get(x.key); if (e) c[e.s]++; else if (now - x.at >= RING_FOR) c.missed++; }
+  const total = c.taken + c.skipped + c.missed;
+  return { ...c, total, pct: total ? Math.round(c.taken / total * 100) : null };
+}
+/* Pills left = last count - pills per dose x doses logged as taken since that count */
+function supply(p, med) {
+  if (med.left == null) return null;
+  const taken = p.doses.filter(x => !x.del && x.med === med.id && x.s === 'taken' && x.at > med.countAt).length;
+  const left = Math.max(0, +(med.left - med.per * taken).toFixed(2)), perDay = med.per * med.times.length * med.days.length / 7;
+  const days = perDay ? Math.floor(left / perDay + 1e-9) : null;
+  return { left, taken, perDay, days, low: days != null ? days <= 7 : left <= med.per * 5,
+    why: `${trim(med.left)} counted - ${trim(med.per)} x ${taken} taken = ${trim(left)} left${days != null ? `; ${trim(left)} / ${trim(perDay)} a day = ${days} ${days === 1 ? 'day' : 'days'}` : ''}` };
+}
+/* Phone calendar file: repeating events in local time, each with its own alert. Medicine names only when asked for. */
+function calendar(p, withNames, now) {
+  const e = t => t.replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, ' '), flat = t => t.replace(/[-:]/g, '');
+  const fold = l => { const o = []; let cur = '', n = 0; for (const ch of l) { const b = new TextEncoder().encode(ch).length; if (n + b > 73) { o.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } o.push(cur); return o.join('\r\n'); };
+  const stamp = new Date(now).toISOString().replace(/[-:]|\.\d+/g, ''), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Jachbit//FOCUS Human Body Lab//EN', 'CALSCALE:GREGORIAN'];
+  let n = 0;
+  for (const [kind, list] of [['med', p.meds], ['alarm', p.alarms]]) for (const it of list) for (const time of it.del || !it.on ? [] : it.times) {
+    const first = slots({ ...it, times: [time] }, now, now + 8 * DAY)[0]; if (!first) continue; n++;
+    const title = `${p.name}: ${kind === 'med' ? (withNames ? `Take ${it.name}${it.dose ? ' ' + it.dose : ''}` : 'Medicine time') : it.label || ALARMS[it.type][0]}`;
+    L.push('BEGIN:VEVENT', `UID:${it.id}-${flat(time)}@focus-body-lab`, `DTSTAMP:${stamp}`, `DTSTART:${flat(first.d)}T${flat(time)}00`, 'DURATION:PT10M',
+      it.days.length === 7 ? 'RRULE:FREQ=DAILY' : `RRULE:FREQ=WEEKLY;BYDAY=${it.days.map(d => DAYN[d].slice(0, 2).toUpperCase()).join(',')}`,
+      `SUMMARY:${e(title)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+  }
+  return { count: n, text: [...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n' };
+}
+
+/* ---- calculated numbers: each shows its own math; level null = information only; need = what is missing ---- */
+const LB = 2.20462, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+function egfr(cr, age, sex) {                          // CKD-EPI 2021, creatinine, no race term
+  const k = sex === 'F' ? 0.7 : 0.9, a = sex === 'F' ? -0.241 : -0.302, q = cr / k;
+  const A = Math.min(q, 1) ** a, B = Math.max(q, 1) ** -1.2, C = 0.9938 ** age, S = sex === 'F' ? 1.012 : 1;
+  return { v: Math.round(142 * A * B * C * S), why: `Creatinine ${trim(cr)} / ${k} = ${q.toFixed(2)}; 142 x ${A.toFixed(3)} x ${B.toFixed(3)} x ${C.toFixed(3)} (age ${age})${S > 1 ? ' x 1.012' : ''} = ${Math.round(142 * A * B * C * S)}` };
+}
+function calcs(p, now) {
+  const out = [], preg = (p.flags || []).includes('preg'), has = k => latest(k, p), add = (key, name, unit, x) => out.push({ key, name, unit, level: null, side: '', ...x });
+  const cr = has('cr');
+  if (cr) {
+    const age = ageOf(p, new Date(cr.t)), nm = ['egfr', 'Kidney filter rate (eGFR)', 'mL/min/1.73 m\u00b2'];
+    if (!p.sex || age == null) add(...nm, { need: 'Add birth date and sex in Profile.' });
+    else if (age < 18 || preg) add(...nm, { need: age < 18 ? 'This formula is for adults 18 and over.' : 'This formula is not valid in pregnancy.' });
+    else { const e = egfr(cr.v, age, p.sex), L = e.v < 15 ? 3 : e.v < 45 ? 2 : e.v < 60 ? 1 : 0;
+      add(...nm, { v: e.v, t: cr.t, level: L, side: L ? 'low' : '', why: e.why + '. Normal here is 60 or higher.', note: L === 3 ? 'Get medical care now, unless your kidney doctor already knows this is your usual level.' : L ? 'One low result is not proof of kidney disease. It must last 3 months or more; ask your doctor about a repeat and a urine albumin test.' : e.v < 90 ? '60-89 is mildly reduced. It is common with age and fine if urine tests are normal.' : '' }); }
+  }
+  const w = live(p).find(e => e.vals.wt != null);
+  if (w) {
+    const age = ageOf(p, new Date(w.t)), lb = w.vals.wt, kg = p.wu === 'kg';
+    if (!p.ht) add('bmi', 'Body mass index (BMI)', '', { need: 'Add height in Profile.' });
+    else if (preg || (age != null && age < 20)) add('bmi', 'Body mass index (BMI)', '', { need: preg ? 'BMI ranges do not apply in pregnancy.' : 'These ranges are for adults 20 and over.' });
+    else { const inch = +(p.ht / 2.54).toFixed(1), m = +(p.ht / 100).toFixed(2), W = +(kg ? lb / LB : lb).toFixed(1), v = +(kg ? W / (m * m) : W * 703 / (inch * inch)).toFixed(1);
+      const L = v < 18.5 ? 1 : v < 25 ? 0 : v < 30 ? 1 : 2, cat = v < 18.5 ? 'Underweight' : v < 25 ? 'Healthy weight' : v < 30 ? 'Overweight' : 'Obesity';
+      add('bmi', 'Body mass index (BMI)', '', { v, t: w.t, level: L, side: L ? v < 18.5 ? 'low' : 'high' : '', why: `${kg ? `${W} kg / (${m} m x ${m} m)` : `${W} lb x 703 / (${inch} in x ${inch} in)`} = ${v}: ${cat}. Healthy is 18.5 to under 25.`, note: 'BMI cannot tell muscle from fat, and some groups have risk at lower numbers.' }); }
+  }
+  const lp = live(p).find(e => e.vals.chol != null && e.vals.hdl != null);
+  if (lp) { const v = Math.round(lp.vals.chol - lp.vals.hdl), L = v < 130 ? 0 : v < 190 ? 1 : 2; add('nonhdl', 'Non-HDL cholesterol', 'mg/dL', { v, t: lp.t, level: L, side: L ? 'high' : '', why: `Total ${trim(lp.vals.chol)} - HDL ${trim(lp.vals.hdl)} = ${v}. Normal here is under 130.`, note: 'All the cholesterol that can clog arteries, in one number.' }); }
+  const ca = live(p).find(e => e.vals.ca != null && e.vals.alb != null);
+  if (ca && ca.vals.alb < 3.5) { const nm = ['cca', 'Corrected calcium', 'mg/dL'];
+    if ((p.flags || []).includes('ckd')) add(...nm, { need: 'Not reliable with kidney disease. Ask about an ionized calcium test.' });
+    else { const v = +(ca.vals.ca + 0.8 * (4 - ca.vals.alb)).toFixed(1), R = rate('ca', v, p); add(...nm, { v, t: ca.t, level: R.level, side: R.side, why: `${trim(ca.vals.ca)} + 0.8 x (4 - ${trim(ca.vals.alb)} albumin) = ${v}`, note: 'Low albumin makes total calcium look low. This is an estimate; an ionized calcium test is better.' }); } }
+  const from = localStamp(now - 7 * DAY), bp = live(p).filter(e => e.t >= from && e.vals.sys != null && e.vals.dia != null).map(e => e.vals);
+  if (bp.length) {
+    if (bp.length < 3) add('avgbp', 'Average BP, last 7 days', 'mmHg', { need: `${bp.length} of 3 readings needed. Best: 2 each morning and evening.` });
+    else { const v = { sys: Math.round(mean(bp.map(x => x.sys))), dia: Math.round(mean(bp.map(x => x.dia))) }, R = rateBP(v, p), sum = k => bp.reduce((x, y) => x + y[k], 0);
+      add('avgbp', 'Average BP, last 7 days', 'mmHg', { v, text: `${v.sys}/${v.dia}`, level: R.level, side: R.side, why: `Upper ${sum('sys')} / ${bp.length} readings = ${v.sys}; lower ${sum('dia')} / ${bp.length} = ${v.dia}: ${R.cat}.`, note: 'Doctors often use a 7-day home average, not a single reading.' }); }
+  }
+  const a = has('a1c');
+  if (a) { const v = Math.round(28.7 * a.v - 46.7); add('eag', 'Average sugar from A1C', 'mg/dL', { v, t: a.t, why: `28.7 x ${trim(a.v)} - 46.7 = ${v}`, note: 'Your meter average can differ, because it only sees the times you test.' }); }
+  const f90 = localStamp(now - 90 * DAY), g = live(p).filter(e => e.t >= f90).flatMap(e => [e.vals.gluF, e.vals.gluR]).filter(x => x != null);
+  if (g.length >= 14) { const av = Math.round(mean(g)), v = +((av + 46.7) / 28.7).toFixed(1); add('ea1c', 'Rough A1C from your sugar log', '%', { v, why: `Average of ${g.length} readings in 90 days = ${av}; (${av} + 46.7) / 28.7 = ${v}`, note: 'An estimate only. Mostly fasting readings make it too low. It never replaces the lab test.' }); }
+  return out;
+}
+const localStamp = ms => { const d = new Date(ms); return `${dayStr(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+
+/* ---- trends ---- */
+function series(key, p, days, now) {                   // oldest first
+  const from = days ? localStamp(now - days * DAY) : '';
+  return live(p).filter(e => e.t >= from).map(e => { let v = key === 'wt' ? e.vals.wt ?? null : valueOf(key, e.vals); if (v != null && key === 'wt' && p.wu === 'kg') v /= LB; return { t: e.t, ms: new Date(e.t).getTime(), v: key === 'wt' && v != null ? +v.toFixed(1) : v }; }).filter(x => x.v != null).reverse();
+}
+const lines = (key, pts) => key === 'bp' ? [['Upper', pts.map(x => x.v.sys)], ['Lower', pts.map(x => x.v.dia)]] : [['', pts.map(x => x.v)]];
+function yScale(key, pts, p) {
+  const t = key === 'wt' ? {} : key === 'bp' ? { marks: [120, 80] } : limits(key, p), vals = [...lines(key, pts).flatMap(l => l[1]), ...(t.marks || [t.lo, t.hi].filter(x => x != null && x !== 100 || key !== 'spo2' && x != null))];
+  let a = Math.min(...vals), b = Math.max(...vals); const pad = (b - a || Math.abs(b) * .1 || 1) * .12; a = Math.max(0, a - pad); b += pad; if (key === 'spo2') b = Math.min(100, b);
+  const raw = (b - a) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= raw), ticks = [];
+  for (let i = Math.ceil(a / step); i * step <= b + 1e-9; i++) ticks.push(+(i * step).toFixed(6));
+  return { a, b, ticks, marks: t.marks || [], band: t.marks || key === 'wt' ? null : [Math.max(a, t.lo ?? a), Math.min(b, t.hi ?? b)] };
+}
+const showV = (key, v) => key === 'bp' ? `${v.sys}/${v.dia}` : key === 'wt' ? trim(v) : fmt(v, TESTS[key].dec);
+const day3 = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }).replace(/, (\d\d)$/, " '$1");
+const signed = (x, d) => { const n = +x.toFixed(d ?? 1); return (n > 0 ? '+' : n < 0 ? '-' : '') + trim(Math.abs(n)); };
+function change(key, pts) {
+  if (pts.length < 2) return ''; const [a, b] = pts.slice(-2), d = key === 'wt' ? 1 : TESTS[key].dec;
+  return key === 'bp' ? `${signed(b.v.sys - a.v.sys)} / ${signed(b.v.dia - a.v.dia)} since ${day3(a.t)}` : `${showV(key, b.v)} - ${showV(key, a.v)} = ${signed(b.v - a.v, d) || '0'} since ${day3(a.t)}`;
+}
+
+/* ---- one-page doctor PDF (letter). Follows _TEMPLATES/jachbit_cheatsheet_template.py: grey section bars, no colour fills, 3-line footer.
+   Written by hand because the page may not load a library. Helvetica widths, codes 32-255 (WinAnsi). ---- */
+const HW = [[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500], [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,0,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556], [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500]];
+const WIN = { '\u2013': 150, '\u2014': 151, '\u2018': 145, '\u2019': 146, '\u201c': 147, '\u201d': 148, '\u2022': 149, '\u2026': 133, '\u20ac': 128 };
+const codes = str => [...String(str).replace(/\u2082/g, '2').replace(/[\r\n\t]+/g, ' ')].flatMap(ch => {
+  const one = c => { const n = c.codePointAt(0); return (n >= 32 && n < 127) || (n >= 160 && n < 256) ? n : WIN[c]; };
+  return one(ch) ?? [...ch.normalize('NFD')].map(one).filter(x => x)[0] ?? 63; });
+const textW = (str, size, font = 0) => codes(str).reduce((w, c) => w + HW[font][c - 32], 0) * size / 1000;
+function wrapText(str, size, font, w, max = 9) {
+  const out = []; let cur = '';
+  for (let word of String(str).split(/\s+/)) {
+    while (textW(word, size, font) > w) { let n = word.length; while (n > 1 && textW(word.slice(0, n), size, font) > w) n--; if (cur) { out.push(cur); cur = ''; } out.push(word.slice(0, n)); word = word.slice(n); }
+    if (cur && textW(cur + ' ' + word, size, font) > w) { out.push(cur); cur = word; } else cur = cur ? cur + ' ' + word : word;
+  }
+  if (cur) out.push(cur);
+  if (out.length > max) { out.length = max; let l = out[max - 1]; while (l && textW(l + '...', size, font) > w) l = l.slice(0, -1); out[max - 1] = l + '...'; }
+  return out;
+}
+const CAP = { results: 16, questions: 5 };
+function doctorPDF(p, questions, now) {
+  const H = 792, L = 40, R = 572, CW = R - L, NAVY = [0, .1686, .3608], GREY = [.2667, .2667, .2667], BLACK = [0, 0, 0], LIGHT = [.94, .94, .94], MID = [.82, .82, .82], ALT = [.97, .97, .97];
+  const LV = [[.05, .38, .15], [.5, .28, .02], [.55, .1, .02], [.55, .1, .02]], ops = [], n = x => +x.toFixed(2), hex = str => codes(str).map(c => c.toString(16).padStart(2, '0')).join('');
+  const rect = (x, y, w, h, c) => ops.push(`${c.join(' ')} rg ${n(x)} ${n(H - y - h)} ${n(w)} ${n(h)} re f`);
+  const line = (x1, y1, x2, y2, c, w = .4) => ops.push(`${c.join(' ')} RG ${w} w ${n(x1)} ${n(H - y1)} m ${n(x2)} ${n(H - y2)} l S`);
+  const text = (x, y, str, size = 8.5, font = 0, c = BLACK, al = 0) => { const X = al ? x - textW(str, size, font) * (al === 1 ? .5 : 1) : x; ops.push(`BT /F${font + 1} ${size} Tf ${c.join(' ')} rg ${n(X)} ${n(H - y)} Td <${hex(str)}> Tj ET`); };
+  let y = 0; const d = new Date(now), stamp = d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ');
+  const bar = t => { rect(L, y, CW, 14, LIGHT); for (const q of [[L, y, R, y], [R, y, R, y + 14]]) line(...q, MID); line(L + 1.5, y, L + 1.5, y + 14, NAVY, 3); line(L, y + 14, R, y + 14, NAVY, .8); text(L + 7, y + 10, t, 8.5, 1, NAVY); y += 17; };
+  /* table: cols = [title, width]; cell = text or [text, font, colour]; long cells wrap up to two lines */
+  const table = (cols, rows) => { let x = L; rect(L, y, CW, 12, LIGHT); cols.forEach(([t, w]) => { text(x + 4, y + 8.6, t, 7.5, 1, NAVY); x += w; }); line(L, y + 12, R, y + 12, MID, .5); const top = y; y += 12;
+    rows.forEach((row, i) => { const cells = row.map((c, j) => { const [t, fo = 0, co = BLACK] = Array.isArray(c) ? c : [c]; return [wrapText(t, 8, fo, cols[j][1] - 8, 2), fo, co]; }), h = Math.max(...cells.map(c => c[0].length)) * 9.4 + 3; if (i % 2) rect(L, y, CW, h, ALT);
+      x = L; cells.forEach(([ls, fo, co], j) => { ls.forEach((t, k) => text(x + 4, y + 8.6 + k * 9.4, t, 8, fo, co)); x += cols[j][1]; }); y += h; line(L, y, R, y, MID, .3); });
+    line(L, top, L, y, MID); line(R, top, R, y, MID); y += 6; };
+  const all = Object.keys(TESTS).map(k => [k, latest(k, p)]).filter(x => x[1]), bad = all.filter(x => x[1].r.level).sort((a, b) => b[1].r.level - a[1].r.level), ok = all.filter(x => !x[1].r.level);
+  const meds = p.meds.filter(m => !m.del && m.on), C = calcs(p, now).filter(c => c.v != null), age = ageOf(p, d);
+  const who = [p.name + (p.sample ? ' (sample person)' : ''), age != null && `age ${age}`, { M: 'male', F: 'female' }[p.sex], ...p.flags.map(k => FLAGS[k].replace(/ \(.*/, ''))].filter(Boolean).join(', ');
+  text(L, 17, 'F.O.C.U.S.\u00a9  Human Body Lab', 8, 1, NAVY); text(R, 17, `Jachbit 2026  |  ${stamp}`, 7, 0, GREY, 2); line(L, 21, R, 21, MID, .5);
+  text(306, 40, `Doctor Visit Summary: ${p.name}`, 16, 1, NAVY, 1); y = 52;
+  wrapText(`Jachbit 2026 \u00b7 ${stamp} \u00b7 ${bad.length + C.length + meds.length} rows \u00b7 ${who}`, 8, 0, CW, 3).forEach(t => { text(306, y, t, 8, 0, GREY, 1); y += 10; });
+  text(306, y, 'Self-entered data. Levels are educational, not a diagnosis.', 7.5, 2, GREY, 1); y += 8;
+
+  bar(`RESULTS OUTSIDE NORMAL (${bad.length} of ${all.length} latest)`);
+  if (bad.length) table([['Test', 112], ['Result', 86], ['Level', 92], ['Normal', 84], ['Taken', 52], ['Change', 106]], bad.slice(0, CAP.results).map(([k, x]) => { const t = TESTS[k], c = LV[x.r.level]; return [[t.full, 1], [`${showV(k, x.v)} ${t.unit}`, 1], [`${LEVEL[x.r.level]}${x.r.cat ? `, ${x.r.cat}` : ` (${x.r.side})`}`, 1, c], k === 'bp' ? 'under 120/80' : rangeText(limits(k, p)) + (limits(k, p).own ? ' (own)' : ''), day3(x.t), change(k, series(k, p, 0, now)).replace(/^.* = /, '') || 'first result']; }));
+  if (bad.length > CAP.results) { wrapText(`${bad.length - CAP.results} more not in the table: ` + bad.slice(CAP.results).map(([k, x]) => `${TESTS[k].name} ${showV(k, x.v)} (${LEVEL[x.r.level]}, ${x.r.side})`).join('; ') + '.', 8, 1, CW - 8, 4).forEach(t => { text(L + 4, y + 2, t, 8, 1, LV[2]); y += 9.6; }); y += 4; }
+  if (!bad.length) { text(L + 4, y + 7, all.length ? 'None.' : 'No results entered.', 8.5); y += 14; }
+  if (ok.length) { wrapText('Within normal: ' + ok.map(([k, x]) => `${TESTS[k].name} ${showV(k, x.v)} (${day3(x.t)})`).join('; ') + '.', 8, 0, CW - 8, 5).forEach(t => { text(L + 4, y + 5, t, 8, 0, GREY); y += 9.6; }); y += 6; }
+  if (C.length) { bar('CALCULATED NUMBERS'); table([['Number', 132], ['Value', 62], ['Level', 78], ['How it was worked out', 260]], C.map(c => [[c.name, 1], [`${c.text || c.v}${c.unit.length < 8 && c.unit ? ' ' + c.unit : ''}`, 1], c.level == null ? 'information' : [LEVEL[c.level], 1, LV[c.level]], c.why])); }
+
+  const qs = questions.map(q => q.trim()).filter(Boolean), Q = qs.slice(0, CAP.questions).map(q => wrapText(q, 8.5, 0, CW - 20, 2)), qh = Q.length ? 17 + Q.flat().length * 10.5 + Q.length * 2 + 6 : 0, bottom = 748;
+  const tr = [...bad.map(x => x[0]), 'bp', 'wt', ...ok.map(x => x[0])].filter((k, i, a) => a.indexOf(k) === i).map(k => [k, series(k, p, 365, now)]).filter(x => x[1].length > 1).slice(0, 4);
+  const medNeed = meds.length ? 47 + Math.min(meds.length, 8) * 21.8 : 0;          // medicines and questions come before charts when space is short
+  if (tr.length && y + 98 + medNeed + qh > bottom) { text(L + 4, y + 2, 'Trend charts left out so everything else fits on one page.', 8, 2, GREY); y += 12; }
+  else if (tr.length) { bar('TRENDS, LAST 12 MONTHS (grey area = normal; dashed = 120 and 80)'); const w = CW / 4, h = 52;
+    tr.forEach(([k, pts], i) => { const x0 = L + i * w + 22, x1 = L + (i + 1) * w - 10, y0 = y + 14, S = yScale(k, pts, p), Y = v => y0 + h - (v - S.a) / (S.b - S.a) * h, a = pts[0].ms, b = pts.at(-1).ms, X = m => b === a ? x1 : x0 + (m - a) / (b - a) * (x1 - x0);
+      text(L + i * w + 2, y + 8, `${k === 'wt' ? 'Weight' : TESTS[k].name}: ${showV(k, pts.at(-1).v)} ${k === 'wt' ? p.wu : TESTS[k].unit}`, 7.5, 1, NAVY);
+      if (S.band && S.band[1] > S.band[0]) rect(x0, Y(S.band[1]), x1 - x0, Y(S.band[0]) - Y(S.band[1]), LIGHT);
+      ops.push('[2 2] 0 d'); S.marks.forEach(m => line(x0, Y(m), x1, Y(m), GREY, .4)); ops.push('[] 0 d');
+      S.ticks.filter((_, j, q) => q.length < 4 || j % 2 === 0).forEach(t => text(x0 - 3, Y(t) + 2.2, trim(t), 6.5, 0, GREY, 2)); line(x0, y0 + h, x1, y0 + h, MID, .5);
+      lines(k, pts).forEach(([, vs]) => { ops.push(`${NAVY.join(' ')} RG 1.2 w ${vs.map((v, j) => `${n(X(pts[j].ms))} ${n(H - Y(v))} ${j ? 'l' : 'm'}`).join(' ')} S`); rect(X(pts.at(-1).ms) - 1.8, Y(vs.at(-1)) - 1.8, 3.6, 3.6, NAVY); });
+      text(x0, y0 + h + 7.5, day3(pts[0].t), 6.5, 0, GREY); text(x1, y0 + h + 7.5, day3(pts.at(-1).t), 6.5, 0, GREY, 2); }); y += 14 + h + 15; }
+
+  if (meds.length) { const room = Math.max(1, Math.floor((bottom - qh - y - 17 - 12 - 18) / 21.8)), some = meds.length > room ? meds.slice(0, room) : meds;
+    bar(`MEDICINES (${meds.length})`); table([['Medicine', 140], ['Dose', 90], ['When', 170], ['Taken, last 30 days', 132]], some.map(m => { const a = adherence(p, m, now); return [[m.name, 1], m.dose || '-', m.times.length ? `${m.times.map(clock12).join(', ')}, ${m.days.length === 7 ? 'every day' : m.days.map(x => DAYN[x]).join(' ')}` : 'As needed', a.total ? `${a.taken} of ${a.total} due = ${a.pct}%` : '-']; }));
+    if (some.length < meds.length) { text(L + 4, y + 2, `${meds.length - some.length} more not shown here: ${wrapText(meds.slice(room).map(m => m.name).join(', '), 8, 1, 380, 1)[0]}`, 8, 1, LV[2]); y += 12; } }
+  if (Q.length) { bar('QUESTIONS FOR MY DOCTOR'); Q.forEach((ls, i) => { ls.forEach((t, j) => { if (!j) text(L + 4, y + 7, `${i + 1}.`, 8.5, 1, NAVY); text(L + 18, y + 7, t, 8.5); y += 10.5; }); y += 2; }); y += 4; }
+  const end = y;
+  if (bottom - y > 45) { bar('NOTES FROM THE VISIT'); for (let q = y + 16; q < bottom; q += 18) line(L, q, R, q, MID, .5); }
+
+  line(L, 760, R, 760, MID, .4); text(306, 769, 'F.O.C.U.S.\u00a9  |  Educational only, not a diagnosis. Ranges vary by laboratory.', 6, 0, GREY, 1); text(R, 769, 'Page 1', 6, 1, NAVY, 2);
+  text(306, 779, 'John 3:16 | 1 John 3:16 | Matt 6:33 | Jer 33:3 | Prov 3:5-6 | Prov 27:17', 5.5, 1, BLACK, 1);
+  text(306, 788, '\u00a9 2026 Jachbit. All rights reserved. May not be copied or shared without express written consent.  linktr.ee/jachbit', 5, 0, GREY, 1);
+  const body = ops.join('\n'), font = b => `<</Type/Font/Subtype/Type1/BaseFont/${b}/Encoding/WinAnsiEncoding>>`;
+  const obj = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 5 0 R/F2 6 0 R/F3 7 0 R>>>>/Contents 4 0 R>>', `<</Length ${body.length}>>\nstream\n${body}\nendstream`,
+    font('Helvetica'), font('Helvetica-Bold'), font('Helvetica-Oblique'), `<</Title<${hex('F.O.C.U.S.\u00a9 Human Body Lab - Doctor Visit Summary')}>/Author<${hex('Jachbit 2026')}>>>`];
+  let out = '%PDF-1.4\n'; const at = obj.map((o, i) => { const k = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return k; }), x = out.length;
+  out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n${at.map(k => String(k).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${obj.length + 1}/Root 1 0 R/Info 8 0 R>>\nstartxref\n${x}\n%%EOF\n`;
+  return { text: out, end, bottom };
+}
+function askIdeas(p) {
+  return Object.keys(TESTS).map(k => [k, latest(k, p)]).filter(x => x[1]?.r.level).sort((a, b) => b[1].r.level - a[1].r.level).slice(0, 3)
+    .map(([k, x]) => `My ${TESTS[k].full} was ${showV(k, x.v)} on ${day3(x.t)} (${LEVEL[x.r.level]}, ${x.r.side}). What could be causing it, and when should we recheck?`);
+}
+
+/* Accept only the shapes this app writes (a backup file is outside data) */
+function cleanProfiles(list) {
+  if (!Array.isArray(list)) throw new Error('No profiles in this file.');
+  const id = x => /^[a-z0-9-]{3,60}$/i.test(x || ''), num = x => typeof x === 'number' && isFinite(x);
+  const arr = x => Array.isArray(x) ? x : [], stamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, hm = /^([01]\d|2[0-3]):[0-5]\d$/, str = (x, n) => String(x || '').slice(0, n);
+  const plan = x => ({ id: x.id, m: num(x.m) ? x.m : 0, del: !!x.del, on: x.on !== false, since: stamp.test(x.since || '') ? x.since : '',
+    times: [...new Set(arr(x.times).filter(t => hm.test(t)))].sort().slice(0, 8), days: [...new Set(arr(x.days).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort() });
+  return list.filter(p => p && id(p.id)).map(p => ({
+    meds: arr(p.meds).filter(x => x && id(x.id)).map(x => ({ ...plan(x), name: str(x.name, 60), dose: str(x.dose, 60), note: str(x.note, 200), per: num(x.per) && x.per > 0 ? x.per : 1, left: num(x.left) && x.left >= 0 ? x.left : null, countAt: num(x.countAt) ? x.countAt : 0 })),
+    alarms: arr(p.alarms).filter(x => x && id(x.id)).map(x => ({ ...plan(x), type: Object.hasOwn(ALARMS, x.type) ? x.type : 'other', label: str(x.label, 60) })),
+    doses: arr(p.doses).filter(x => x && id(x.id) && id(x.med) && stamp.test(x.t || '') && ['taken', 'skipped'].includes(x.s)).map(x => ({ id: x.id, m: num(x.m) ? x.m : 0, del: !!x.del, med: x.med, t: x.t, s: x.s, at: num(x.at) ? x.at : 0 })),
+    id: p.id, m: num(p.m) ? p.m : 0, del: !!p.del, sample: !!p.sample, name: String(p.name || 'No name').slice(0, 40), sex: ['M', 'F'].includes(p.sex) ? p.sex : '',
+    birth: /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '', wu: p.wu === 'kg' ? 'kg' : 'lb', ht: num(p.ht) && p.ht >= 90 && p.ht <= 250 ? p.ht : null, ask: str(p.ask, 1500), flags: (Array.isArray(p.flags) ? p.flags : []).filter(f => Object.hasOwn(FLAGS, f)),
+    ranges: Object.fromEntries(Object.entries(p.ranges || {}).filter(([k, r]) => Object.hasOwn(TESTS, k) && r).map(([k, r]) => [k, { lo: num(r.lo) ? r.lo : null, hi: num(r.hi) ? r.hi : null }])),
+    entries: (Array.isArray(p.entries) ? p.entries : []).filter(e => e && id(e.id) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(e.t || '')).map(e => ({
+      id: e.id, t: e.t, m: num(e.m) ? e.m : 0, del: !!e.del, kind: e.kind === 'daily' ? 'daily' : 'lab', note: String(e.note || '').slice(0, 300),
+      vals: Object.fromEntries(Object.entries(e.vals || {}).filter(([k, v]) => Object.hasOwn(NUMKEYS, k) && num(v) && v >= NUMKEYS[k][0] && v <= NUMKEYS[k][1])) })) }));
+}
+/* Join two copies: newest edit of each profile and entry wins, so PC and phone can be brought together in either order */
+function merge(a, b) {
+  const by = new Map(a.map(p => [p.id, p]));
+  for (const p of b) {
+    const q = by.get(p.id); if (!q) { by.set(p.id, p); continue; }
+    const top = p.m > q.m ? p : q, join = k => {
+      const es = new Map((q[k] || []).map(e => [e.id, e]));
+      for (const e of p[k] || []) { const x = es.get(e.id); if (!x || e.m > x.m) es.set(e.id, e); }
+      return [...es.values()];
+    };
+    by.set(p.id, top.del ? { ...top } : { ...top, entries: join('entries'), meds: join('meds'), alarms: join('alarms'), doses: join('doses') });
+  }
+  return [...by.values()];
+}
+</script>
+
+<script id="app">
+{
+const $ = id => document.getElementById(id), KEY = 'focus_body_lab_v1';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const uid = () => crypto.randomUUID();
+const pad = p2;
+const localNow = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const when = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const ago = t => { const d = Math.round((new Date(localNow().slice(0, 10)) - new Date(t.slice(0, 10))) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
+const pill = (l, extra = '') => `<span class="pill c${l}">${ICON[l]} ${LEVEL[l]}${extra}</span>`;
+const show = (key, v) => key === 'bp' ? `${v.sys}/${v.dia}` : fmt(v, TESTS[key].dec);
+
+let ac;                                             // one sound engine for alerts and alarms
+let D = { v: 1, theme: '', cur: '', backup: 0, profiles: [] }, loadFailed = false;
+const load = () => { const raw = localStorage.getItem(KEY); if (raw) { const x = JSON.parse(raw); D = { ...D, ...x, profiles: cleanProfiles(x.profiles) }; } };
+try { load(); } catch (e) { loadFailed = true; }
+function save() {
+  if (loadFailed) { warn('Your saved data could not be read, so nothing is being saved over it. Restore a backup file, or contact Jachbit.'); return false; }
+  try { localStorage.setItem(KEY, JSON.stringify(D)); $('warn').style.display = 'none'; return true; }
+  catch (e) { warn('This browser did not save your data (private window or storage full). Save a backup file now.'); return false; }
+}
+const warn = m => { $('warn').textContent = m; $('warn').style.display = 'block'; };
+const people = () => D.profiles.filter(p => !p.del);
+const me = () => people().find(p => p.id === D.cur) || people()[0] || null;
+const blank = { flags: [], ranges: {}, entries: [], meds: [], alarms: [], doses: [], sex: '' };
+
+/* ---- drawing the body ---- */
+const X = 220;
+function curve(pts, close = true) {           // smooth line through points
+  const n = pts.length, at = i => close ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+  let d = `M${pts[0]}`;
+  for (let i = 0; i < (close ? n : n - 1); i++) {
+    const [a, b, c, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    d += `C${b[0] + (c[0] - a[0]) / 6},${b[1] + (c[1] - a[1]) / 6} ${c[0] - (e[0] - b[0]) / 6},${c[1] - (e[1] - b[1]) / 6} ${c}`;
+  }
+  return d + (close ? 'Z' : '');
+}
+const side = (pts, s) => pts.map(([x, y]) => [X + s * x, y]);
+const both = f => f(1) + f(-1);
+function drawBody() {
+  const headR = [[26, 26], [41, 52], [42, 84], [35, 116], [18, 140]];
+  const head = curve([[X, 18], ...side(headR, 1), [X, 146], ...side(headR, -1).reverse()]);
+  const tr = [[21, 128], [22, 158], [42, 176], [78, 186], [94, 206], [90, 250], [83, 300], [74, 360], [71, 410], [79, 460], [88, 515], [90, 580], [84, 660], [74, 740], [68, 830]];
+  const inR = [[14, 830], [12, 740], [8, 640], [4, 575]];
+  const torso = curve([...side(tr, 1), ...side(inR, 1), [X, 562], ...side(inR, -1).reverse(), ...side(tr, -1).reverse()]);
+  const arm = s => curve(side([[66, 184], [98, 190], [120, 214], [127, 260], [132, 310], [145, 362], [158, 420], [168, 474], [180, 505], [180, 535], [166, 542], [154, 522], [149, 482], [135, 430], [119, 380], [108, 325], [97, 280], [80, 240]], s));
+  const fingers = s => [[[178, 530], [188, 556], [190, 584]], [[172, 536], [180, 564], [180, 594]], [[165, 538], [170, 566], [169, 594]], [[158, 534], [160, 560], [158, 584]], [[154, 510], [142, 530], [139, 550]]].map(q => curve(side(q, s), false));
+  const shapes = [head, arm(1), arm(-1), torso], fing = [...fingers(1), ...fingers(-1)];
+  const silhouette = (fill, sw, fw) => shapes.map(d => `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="${sw}"/>`).join('') + fing.map(d => `<path d="${d}" fill="none" stroke="${fill}" stroke-width="${fw}" stroke-linecap="round"/>`).join('');
+
+  const org = (k, fill, inner, cx, cy, r) => `<g class="org" data-org="${k}" tabindex="0" role="button" style="--fill:var(${fill})"><title></title>${inner}${[].concat(cx).map(x => `<circle class="ring" cx="${x}" cy="${cy}" r="${r}"/>`).join('')}</g>`;
+  const f = (pts, s = 1) => `<path class="f" d="${curve(side(pts, s))}"/>`;
+  const st = (pts, w, s = 1) => `<path class="s" stroke-width="${w}" d="${curve(side(pts, s), false)}"/>`;
+  const armV = [[4, 252], [40, 208], [92, 214], [112, 270], [122, 330], [140, 390], [160, 470], [166, 520]];
+  const legV = [[4, 300], [4, 400], [5, 470], [26, 530], [44, 610], [46, 710], [42, 830]];
+  const neckV = [[4, 250], [9, 200], [13, 150], [16, 110]];
+  const shift = (pts, dx, dy = 0) => pts.map(([x, y]) => [x + dx, y + dy]);
+  const heart = [[-6, 268], [6, 258], [22, 262], [38, 276], [44, 298], [34, 322], [22, 336], [6, 326], [-8, 306], [-13, 284]];
+  $('body').innerHTML = `
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--skin1)"/><stop offset=".5" stop-color="var(--skin2)"/><stop offset="1" stop-color="var(--skin1)"/></linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+    <mask id="m"><rect width="440" height="800" fill="url(#fade)"/></mask>
+  </defs>
+  <g mask="url(#m)">
+    ${both(s => `<ellipse cx="${X + s * 43}" cy="86" rx="6" ry="13" fill="var(--skin1)" stroke="var(--edge)" stroke-width="1.5"/>`)}
+    ${silhouette('var(--edge)', 3.5, 16)}${silhouette('url(#skin)', 0, 12.5).replaceAll('stroke="url(#skin)" stroke-width="12.5"', 'stroke="var(--skin1)" stroke-width="12.5"')}
+    <g fill="none" stroke="var(--edge)" stroke-width="1.2" opacity=".55">
+      ${both(s => `<path d="${curve(side([[4, 178], [30, 186], [74, 190]], s), false)}"/><path d="${curve(side([[14, 340], [44, 336], [70, 312]], s), false)}"/><path d="${curve(side([[70, 500], [40, 530], [14, 556]], s), false)}"/>`)}
+      <path d="M214 98 Q220 116 226 98 M206 122 Q220 130 234 122"/>
+    </g>
+    ${org('muscles', '--organ2', both(s => f([[100, 226], [112, 240], [116, 280], [112, 312], [102, 290], [98, 250]], s) + f([[52, 590], [74, 600], [78, 660], [68, 726], [54, 720], [50, 650]], s)), [X - 106, X + 106], 270, 30)}
+    ${org('bones', '--bone', both(s => st([[24, 545], [34, 600], [34, 700], [32, 830]], 10, s) + `<circle class="f" cx="${X + s * 27}" cy="540" r="9"/>` + st([[86, 214], [106, 300], [118, 352]], 6, s) + [205, 232, 259, 286, 313, 338].map((y, i) => `<path class="s" stroke-width="3" opacity=".65" d="${curve(side([[5, y], [40, y + 2], [62 + i * 1.5, y + 20], [50, y + 30]], s), false)}"/>`).join('')), [X - 34, X + 34], 660, 32)}
+    ${org('nerves', '--bone', `<path class="s" stroke-width="9" stroke-dasharray="9 4" stroke-linecap="butt" style="stroke-linecap:butt" d="M220 140V520"/>`, X, 505, 26)}
+    ${org('marrow', '--organ', both(s => f([[6, 500], [30, 474], [62, 470], [66, 492], [48, 520], [24, 532]], s)), [X - 42, X + 42], 498, 34)}
+    ${org('lungs', '--organ2', `<g class="breathe">` + both(s => f(s > 0 ? [[18, 206], [40, 208], [58, 246], [68, 300], [68, 340], [46, 340], [40, 300], [24, 268], [13, 240]] : [[18, 206], [40, 208], [58, 246], [68, 300], [69, 344], [40, 340], [16, 338], [13, 290], [12, 240]], s)) + `<path class="s" style="stroke:var(--edge)" stroke-width="4" d="M220 160V216M220 214L200 238M220 214L240 236"/></g>`, [X - 44, X + 50], 270, 42)}
+    ${org('vessels', '--art', both(s => st(armV, 3.6, s) + st(legV, 5, s) + st(neckV, 4, s)) + `<g opacity=".95">` + both(s => `<path d="${curve(side(shift(armV, 6, 5), s), false)}" fill="none" stroke="var(--vein)" stroke-width="2.6"/><path d="${curve(side(shift(legV, 6), s), false)}" fill="none" stroke="var(--vein)" stroke-width="3.4"/><path d="${curve(side(shift(neckV, 5), s), false)}" fill="none" stroke="var(--vein)" stroke-width="2.8"/>`) + '</g>', [X - 132, X + 132], 370, 26)}
+    ${org('thyroid', '--organ2', both(s => f([[2, 156], [8, 146], [14, 148], [14, 162], [8, 171], [2, 164]], s)), X, 159, 22)}
+    <path class="flow" d="M220 80V500"/>
+    ${both(s => `<path class="flow" d="${curve(side(armV, s), false)}"/><path class="flow" d="${curve(side(legV, s), false)}"/>`)}
+    ${org('liver', '--organ', f([[-66, 358], [-40, 348], [0, 350], [26, 358], [6, 374], [-22, 392], [-52, 402], [-68, 386]]), X - 34, 374, 36)}
+    ${org('gut', '--organ2', f([[22, 356], [42, 352], [58, 368], [54, 394], [32, 408], [12, 404], [24, 390], [32, 374]]) + `<path class="s" stroke-width="9" d="M172 520V452Q172 446 180 446H260Q268 446 268 452V516M190 470H250Q258 478 250 486H192Q184 494 192 502H248"/>`, X, 480, 44)}
+    ${org('pancreas', '--yellow', f([[-20, 420], [-8, 412], [14, 414], [46, 404], [54, 410], [40, 420], [10, 426], [-10, 432]]), X + 14, 417, 34)}
+    ${org('kidneys', '--organ', both(s => f([[40, 414], [54, 418], [60, 436], [54, 456], [40, 460], [36, 448], [42, 437], [36, 426]], s)), [X - 48, X + 48], 437, 30)}
+    ${org('heart', '--art', `<g class="beat">` + f(heart) + `<path d="M222 262Q220 240 232 238Q246 240 244 262" fill="none" stroke="var(--art)" stroke-width="8"/><path d="M214 270V240" stroke="var(--vein)" stroke-width="8"/><path d="M236 274Q240 300 250 322M238 292Q250 296 258 292" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/></g>`, X + 16, 296, 40)}
+    ${org('brain', '--organ', f([[-30, 62], [-28, 44], [-12, 32], [10, 31], [27, 42], [32, 60], [24, 74], [6, 78], [-14, 78], [-26, 74]]) + `<path d="M220 33V77M196 50Q206 44 212 54T206 70M244 48Q234 44 229 54T236 70M192 62Q200 60 203 66" fill="none" stroke="var(--bg)" stroke-width="1.8" opacity=".8"/>`, X, 55, 38)}
+    ${org('eyes', '--bone', both(s => `<ellipse class="f" cx="${X + s * 17}" cy="93" rx="8" ry="4.6"/><circle cx="${X + s * 17}" cy="93" r="2.8" fill="var(--navy)"/>`), [X - 17, X + 17], 93, 13)}
+  </g>`;
+}
+/* Where a card's line lands, in body coordinates [left card, right card] */
+const ANCHOR = { pancreas: [208, 419], vessels: [88, 368], muscles: [112, 278], nerves: [220, 505], brain: [194, 56], marrow: [176, 494], heart: [250, 292], kidneys: [272, 437], bones: [254, 650], lungs: [276, 262] };
+function wires() {
+  const S = $('stage').getBoundingClientRect(), ctm = $('body').getScreenCTM(); let h = '';
+  if (!ctm) return;
+  document.querySelectorAll('.col .card').forEach((c, i) => {
+    const r = c.getBoundingClientRect(), L = i < 6, [ax, ay] = ANCHOR[CARDS[i][2]];
+    const x = ax * ctm.a + ctm.e - S.left, y = (ay + (i === 6 ? -14 : i === 7 ? 8 : i === 10 ? 12 : 0)) * ctm.d + ctm.f - S.top, x0 = (L ? r.right : r.left) - S.left, y0 = r.top - S.top + 20;
+    h += `<path d="M${x0} ${y0}H${x0 + (L ? 28 : -28)}L${x} ${y}"/><circle cx="${x}" cy="${y}" r="3.5"/>`;
+  });
+  $('wires').innerHTML = h;
+}
+
+/* ---- main screen ---- */
+function gauge(key, L, p) {
+  const segs = key === 'bp' ? BPROWS.map(r => [r[1], '', null, null, r[0]]) : bands(key, p);
+  let on = -1, pos = 50;
+  if (L) {
+    on = key === 'bp' ? BPROWS.findIndex(r => r[0] === L.r.cat) : segs.findIndex(b => b[0] === L.r.level && b[1] === L.r.side);
+    const b = segs[on]; if (b && b[2] != null && b[3] != null) pos = Math.max(6, Math.min(94, (L.v - b[2]) / (b[3] - b[2]) * 100));
+  }
+  return `<div class="gauge" aria-hidden="true">${segs.map((b, i) => `<s class="g${b[0]}${i === on ? ' on' : ''}"></s>`).join('')}${on >= 0 ? `<u style="left:${(on + pos / 100) / segs.length * 100}%"></u>` : ''}</div>`;
+}
+function rowHtml(key, p) {
+  const t = TESTS[key], L = latest(key, p), normal = key === 'bp' ? 'under 120/80' : rangeText(limits(key, p));
+  return `<button class="row" data-test="${key}"><div class="top"><span class="nm">${t.name}</span>${L ? `<span class="val">${show(key, L.v)}</span><span class="when">${t.unit} &middot; ${ago(L.t)}</span>${pill(L.r.level, L.r.side && key !== 'bp' ? ` (${L.r.side})` : '')}`
+    : `<span class="when">Normal ${normal} ${t.unit}</span><span class="pill cn">No result yet</span>`}</div>${gauge(key, L, p)}</button>`;
+}
+function render() {
+  const p = me() || blank, has = !!me();
+  document.documentElement.dataset.theme = theme();
+  $('themebtn').textContent = theme() === 'dark' ? 'Light theme' : 'Dark theme';
+  $('who').innerHTML = has ? people().map(q => `<option value="${esc(q.id)}" ${q === me() ? 'selected' : ''}>${esc(q.name)}${q.sample ? ' (sample)' : ''}</option>`).join('') : '<option>No profile yet</option>';
+  const cards = CARDS.map(([n, keys], i) => `<section class="card"><h3><span>${pad(i + 1)}</span>${n}</h3>${keys.map(k => rowHtml(k, p)).join('')}</section>`);
+  $('more').innerHTML = `<h2>More tests</h2><div class="grid">${MORE.map(([n, keys], i) => `<section class="card"><h3><span>${CARDS.length + i + 1}</span>${n}</h3>${keys.map(k => rowHtml(k, p)).join('')}</section>`).join('')}</div>`;
+  document.documentElement.dataset.motion = motion() ? 'on' : 'off'; $('motion').textContent = motion() ? 'Pause motion' : 'Play motion';
+  $('left').innerHTML = cards.slice(0, 6).join(''); $('right').innerHTML = cards.slice(6).join('');
+  const all = Object.keys(TESTS).map(k => [k, latest(k, p)]).filter(x => x[1]), bad = all.filter(x => x[1].r.level).sort((a, b) => b[1].r.level - a[1].r.level);
+  $('summary').innerHTML = !has ? `<h2>Start with a profile</h2><button class="btn main" data-act="newprofile">Create my profile</button><button class="btn" data-act="sample">Try it with a sample person</button>`
+    : !all.length ? '<h2>No results yet</h2><span>Add your lab results or a daily log to see your levels.</span>'
+    : !bad.length ? `<h2 class="c0">All ${all.length} latest results are normal</h2>`
+    : `<h2>${bad.length} of ${all.length} latest results need attention</h2>` + bad.map(([k, L]) => `<button class="chip" data-test="${k}">${TESTS[k].name} ${show(k, L.v)} ${pill(L.r.level)}</button>`).join('');
+  const o = organLevels(p);
+  document.querySelectorAll('.org').forEach(g => { const k = g.dataset.org, l = o[k].level; g.setAttribute('class', `org o${l}`); const s = ORGANS[k][0] + (l ? `: linked to a ${LEVEL[l]} result` : ''); g.setAttribute('aria-label', s); g.querySelector('title').textContent = s; });
+  $('organs').innerHTML = Object.entries(ORGANS).sort((a, b) => o[b[0]].level - o[a[0]].level).map(([k, [n]]) => `<button class="chip" data-org="${k}">${n}${o[k].level ? ` <i class="c${o[k].level}">${ICON[o[k].level]} ${LEVEL[o[k].level]}</i>` : ''}</button>`).join('');
+  const hr = latest('pulse', p); $('body').style.setProperty('--beat', (60 / Math.max(40, Math.min(150, hr ? hr.v : 70))).toFixed(2) + 's');
+  const cs = calcs(p, Date.now());
+  $('calcs').innerHTML = cs.length ? `<h2>Calculated numbers</h2><div class="grid">${cs.map(c => `<div class="card calc"><b>${c.name}</b>${c.need ? `<p>${esc(c.need)}</p>` : `<div class="t"><span class="val">${c.text || c.v}</span><span>${c.unit}</span>${c.level == null ? '' : pill(c.level, c.side ? ` (${c.side})` : '')}</div><p><b>Math:</b> ${esc(c.why)}</p>${c.note ? `<p class="${c.level === 3 ? 'err' : ''}">${esc(c.note)}</p>` : ''}`}</div>`).join('')}</div>` : '';
+  today(); requestAnimationFrame(wires);
+}
+const motion = () => D.motion ?? !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const theme = () => D.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+
+/* ---- dialogs ---- */
+const dlg = $('dlg');
+function open(title, html) {
+  dlg.innerHTML = `<div class="dh"><h2 id="dlgt" tabindex="-1">${title}</h2><button class="btn" data-act="close">Close</button></div><div class="db">${html}</div>`;
+  if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
+}
+const ul = a => `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+function advice(key, r, p) {
+  const g = guide(key, r.side); if (!g) return '';
+  return `${r.level === 3 ? `<div class="box b3" role="alert"><h3 class="c3">${ICON[3]} What to do now</h3><b>${esc(g.now || 'Call your doctor now.')}</b></div>` : ''}
+    ${g.sos.startsWith('none') ? '' : `<div class="box ${r.level === 3 ? 'b3' : ''}"><b>Call 911 for:</b> ${esc(g.sos)}.</div>`}
+    <div><h3>Possible effects</h3><p>${esc(g.fx)}</p></div><div class="acts">${g.org.map(o => `<button class="chip" data-org="${o}">${ORGANS[o][0]}</button>`).join('')}</div>
+    <div class="two"><div><h3>What to do</h3>${ul(tips(g.todo, p))}</div><div><h3>What to avoid</h3>${ul(tips(g.avoid, p))}</div></div>`;
+}
+function openTest(key) {
+  const p = me() || blank, t = TESTS[key], L = latest(key, p), r = L ? L.r : { level: 0, side: '' };
+  const rows = key === 'bp' ? BPROWS.map(([n, l, x]) => [l, n, (p.flags.includes('preg') && l === 3) ? '160 or higher, or 110 or higher (pregnancy)' : x, L && L.r.cat === n]) : bands(key, p).map(b => [b[0], b[1] ? (b[1] === 'low' ? 'Low' : 'High') : '', b[4] + ' ' + t.unit, L && b[0] === r.level && b[1] === r.side]);
+  const hist = live(p).filter(e => valueOf(key, e.vals) != null).slice(0, 12), n = notes(key, r, p);
+  open(esc(t.full), `${L ? `<div class="box b${r.level}"><div class="big">${show(key, L.v)} <small style="font-size:16px">${t.unit}</small></div>${pill(r.level, r.cat ? ` (${r.cat})` : r.side ? ` (${r.side})` : '')} &middot; ${when(L.t)}<p style="margin-top:6px"><b>How it was rated:</b> ${esc(r.why)}</p></div>` : '<p>No result yet for this test.</p>'}
+    ${n.length ? `<div class="box b1">${n.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
+    ${r.level ? advice(key, r, p) : ''}
+    <div><h3>Levels${limits(key, p).own ? ' (normal range from your lab)' : ''}</h3><div class="scroll"><table><tr><th>Level</th><th>Range</th></tr>${rows.map(([l, nm, x, on]) => `<tr class="${on ? 'on' : ''}"><td>${pill(l, nm ? ` (${nm})` : '')}</td><td>${esc(x)}</td></tr>`).join('')}</table></div></div>
+    ${hist.length > 1 ? `<div><h3>Trend</h3>${chartBox(key, 0)}<p class="small"><b>Change:</b> ${change(key, series(key, p, 0, Date.now()))}</p></div><div><h3>Past results</h3><div class="scroll"><table>${hist.map(e => { const v = valueOf(key, e.vals); return `<tr><td>${when(e.t)}</td><td><b>${show(key, v)}</b></td><td>${pill(rate(key, v, p).level)}</td></tr>`; }).join('')}</table></div></div>` : ''}`);
+  drawCharts();
+}
+/* Close-up of one organ, cut from the body drawing, with moving dots for what flows through it: [path, colour, seconds] */
+const VIEW = { muscles: [308, 208, 56, 122], bones: [214, 515, 70, 150], marrow: [150, 455, 140, 92], nerves: [160, 300, 120, 220] };
+const DOTS = {
+  lungs: [['M220 160V212L186 262', '--accent', 4], ['M220 160V212L256 268', '--accent', 4], ['M186 300L200 238L220 212V160', '--vein', 4], ['M258 300L240 238L220 212V160', '--vein', 4]],
+  heart: [['M214 236V290', '--vein', 1.7], ['M240 312L236 262Q232 238 222 262V330', '--art', 1.7]],
+  brain: [['M194 58Q208 38 220 56T246 56', '--yellow', 1.8], ['M246 68Q230 74 220 60T196 46', '--yellow', 2.3]], nerves: [['M220 300V520', '--yellow', 2], ['M220 520V300', '--accent', 2.6]],
+  kidneys: [['M220 425L262 432Q274 440 264 450L240 500', '--yellow', 3], ['M220 425L178 432Q166 440 176 450L200 500', '--yellow', 3]], thyroid: [['M212 158L190 140', '--yellow', 3], ['M228 158L250 140', '--yellow', 3], ['M212 164L192 180', '--yellow', 3.6], ['M228 164L248 180', '--yellow', 3.6]],
+  liver: [['M236 362Q200 356 164 378', '--art', 3], ['M168 390Q200 380 226 366', '--yellow', 3.6]], pancreas: [['M204 422Q230 416 262 408', '--accent', 3], ['M262 414Q236 424 206 428', '--yellow', 3.4]],
+  gut: [['M248 502H192Q184 494 192 486H250Q258 478 250 470H190', '--yellow', 6], ['M172 520V452Q172 446 180 446H260Q268 446 268 452V516', '--accent', 7]], marrow: [['M178 500V460', '--art', 3], ['M262 500V460', '--art', 3.4], ['M190 505L204 462', '--ink', 4], ['M250 505L236 462', '--ink', 4.4]],
+};
+const mote = (d, c, t, i, n, size) => `<circle r="${size}" fill="var(${c})" stroke="var(--card)" stroke-width="${size / 4}"><animateMotion path="${d}" dur="${t}s" begin="${(-t * i / n).toFixed(2)}s" repeatCount="indefinite"/></circle>`;
+function closeUp(k) {
+  const p = me() || blank, beat = +getComputedStyle($('body')).getPropertyValue('--beat').replace('s', '') || .86, on = motion();
+  if (k === 'vessels') {          // an artery; plaque grows with the worst of LDL, total cholesterol and triglycerides
+    const lv = Math.max(0, ...['ldl', 'chol', 'tg'].map(q => latest(q, p)?.r.level || 0)), h = [0, 14, 26, 32][lv], any = ['ldl', 'chol', 'tg'].some(q => latest(q, p));
+    const cells = [[62, 0], [76, 1], [90, 2], [70, 3], [84, 4]].map(([y, i]) => { const mid = 76 + (y - 76) * (1 - h / 40), d = `M-20 ${y}C90 ${y} 130 ${mid} 200 ${mid}S310 ${y} 420 ${y}`; return `<ellipse rx="9" ry="6" fill="#c62f2f" stroke="#fff" stroke-width="1" ${on ? '' : `cx="${40 + i * 80}" cy="${i === 2 ? mid : y}"`}>${on ? `<animateMotion path="${d}" dur="${(beat * 5).toFixed(2)}s" begin="${(-beat * i).toFixed(2)}s" repeatCount="indefinite"/>` : ''}</ellipse>`; }).join('');
+    return `<svg class="close" viewBox="0 0 400 150" role="img" aria-label="Drawing of an artery"><rect y="22" width="400" height="108" fill="var(--art)" opacity=".55"/><rect y="36" width="400" height="80" fill="#7c1d1d"/>${cells}
+      ${h ? `<path d="M90 36C140 36 150 ${36 + h} 200 ${36 + h}S260 36 310 36ZM90 116C140 116 150 ${116 - h} 200 ${116 - h}S260 116 310 116Z" fill="#f2c94c" stroke="#8a6410"/>` : ''}<text x="8" y="16" font-size="12">Artery wall</text>${h ? '<text x="200" y="16" font-size="12" text-anchor="middle">Plaque</text>' : ''}</svg>
+      <p class="small">${h ? 'The plaque shows what this cholesterol level can do over years.' : any ? 'Your cholesterol results are in the normal range, so no plaque is drawn.' : 'Add cholesterol results to see how they affect an artery.'} This is a drawing, not a picture of your artery.</p>`;
+  }
+  const g = document.querySelector(`#body .org[data-org="${k}"]`); let v = VIEW[k];
+  if (!v) { const b = [...g.children].filter(c => c.tagName !== 'title' && !c.matches('.ring')).map(c => c.getBBox()), x = Math.min(...b.map(q => q.x)), y = Math.min(...b.map(q => q.y)), X2 = Math.max(...b.map(q => q.x + q.width)), Y2 = Math.max(...b.map(q => q.y + q.height)), m = Math.max(X2 - x, Y2 - y) * .16; v = [x - m, y - m, X2 - x + 2 * m, Y2 - y + 2 * m]; }
+  const size = Math.max(v[2], v[3]) / 55, c = g.cloneNode(true); for (const a of ['data-org', 'tabindex', 'role', 'aria-label']) c.removeAttribute(a);
+  c.querySelector('title').remove(); if (k === 'muscles') c.classList.add('beat');
+  return `<svg class="close" viewBox="${v.map(q => q.toFixed(1)).join(' ')}" role="img" aria-label="Close-up drawing of the ${ORGANS[k][0].toLowerCase()}" style="--beat:${k === 'muscles' ? 2.4 : beat}s">${c.outerHTML}${on ? (DOTS[k] || []).flatMap(([d, col, t]) => [0, 1, 2].map(i => mote(d, col, k === 'heart' ? beat * 2 : t, i, 3, size))).join('') : ''}</svg><p class="small">This is a drawing, not a picture of your body.</p>`;
+}
+function openOrgan(k) {
+  const p = me() || blank, o = organLevels(p)[k];
+  const watch = Object.keys(TESTS).filter(t => ['low', 'high'].some(s => guide(t, s)?.org.includes(k)));
+  open(ORGANS[k][0], `<div>${closeUp(k)}</div><p>${ORGANS[k][1]}</p>${o.from.length ? o.from.map(t => { const L = latest(t, p), g = guide(t, L.r.side); return `<div class="box b${L.r.level}"><b>${TESTS[t].name} ${show(t, L.v)} ${TESTS[t].unit}</b> ${pill(L.r.level, L.r.side ? ` (${L.r.side})` : '')}<p>${esc(g.fx)}</p><button class="btn" data-test="${t}" style="margin-top:8px">What to do and avoid</button></div>`; }).join('')
+    : `<div class="box ${o.seen ? 'b0' : ''}"><b>${o.seen ? 'None of your latest results point to a problem here.' : 'No results yet for this part of the body.'}</b> This does not replace a check-up.</div>`}
+    <div><h3>Tests that relate to it</h3><div class="acts">${watch.map(t => `<button class="chip" data-test="${t}">${TESTS[t].name}</button>`).join('')}</div></div>`);
+}
+
+/* ---- trend charts ---- */
+let days = 365;
+const chartBox = (key, d) => `<div class="chart" data-chart="${key}" data-days="${d}"></div>`;
+function drawCharts() { document.querySelectorAll('.chart').forEach(drawChart); }
+function drawChart(box) {
+  const key = box.dataset.chart, p = me(), pts = series(key, p, +box.dataset.days, Date.now()), W = Math.max(240, box.clientWidth), H = 176, bp = key === 'bp';
+  const S = yScale(key, pts, p), L = 10 + Math.max(...S.ticks.map(t => trim(t).length)) * 7, R = W - (bp ? 48 : 14), T = 12, B = H - 24, a = pts[0].ms, b = pts.at(-1).ms;
+  const X = m => b === a ? (L + R) / 2 : L + 6 + (m - a) / (b - a) * (R - L - 12), Y = v => B - (v - S.a) / (S.b - S.a) * (B - T), ls = lines(key, pts), unit = key === 'wt' ? p.wu : TESTS[key].unit;
+  box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${esc(`${key === 'wt' ? 'Weight' : TESTS[key].full}, ${pts.length} results, latest ${showV(key, pts.at(-1).v)} ${unit}. Use the left and right arrow keys to read each one.`)}">
+    ${S.band && S.band[1] > S.band[0] ? `<rect x="${L}" y="${Y(S.band[1])}" width="${R - L}" height="${Y(S.band[0]) - Y(S.band[1])}" fill="var(--b0)" opacity=".2"/>` : ''}
+    ${S.ticks.map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" stroke-width="1" opacity=".45"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end">${trim(t)}</text>`).join('')}
+    ${S.marks.map(m => `<line x1="${L}" x2="${R}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--l0)" stroke-width="1.5" stroke-dasharray="5 4"/>`).join('')}
+    <line class="x" y1="${T}" y2="${B}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/>
+    ${ls.map(([nm, v], i) => `<polyline fill="none" stroke="var(--s${i + 1})" stroke-width="2" stroke-linejoin="round" points="${v.map((q, j) => `${X(pts[j].ms)},${Y(q)}`).join(' ')}"/>${v.map((q, j) => pts.length <= 40 || j === v.length - 1 ? `<circle cx="${X(pts[j].ms)}" cy="${Y(q)}" r="4" fill="var(--s${i + 1})" stroke="var(--card)" stroke-width="2"/>` : '').join('')}${nm ? `<text x="${R + 4}" y="${Y(v.at(-1)) + 4}">${nm}</text>` : ''}`).join('')}
+    <text x="${L}" y="${H - 6}">${day3(pts[0].t)}</text>${b > a ? `<text x="${R}" y="${H - 6}" text-anchor="end">${day3(pts.at(-1).t)}</text>` : ''}</svg><div class="tip"></div>`;
+  const svg = box.firstElementChild, tip = box.lastElementChild, hair = svg.querySelector('.x'); let at = pts.length - 1;
+  const put = i => { at = i; const q = pts[i], x = X(q.ms), lv = key === 'wt' ? null : rate(key, q.v, p); hair.setAttribute('x1', x); hair.setAttribute('x2', x); hair.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<b>${showV(key, q.v)} ${unit}</b> ${lv ? pill(lv.level) : ''}<br>${when(q.t)}`; tip.style.display = 'block'; tip.style.left = Math.max(0, Math.min(box.clientWidth - tip.offsetWidth, x - tip.offsetWidth / 2)) + 'px'; };
+  const hide = () => { tip.style.display = 'none'; hair.setAttribute('visibility', 'hidden'); };
+  svg.onpointermove = svg.onpointerdown = e => { const x = (e.clientX - svg.getBoundingClientRect().left) * W / svg.getBoundingClientRect().width; let i = 0; pts.forEach((q, j) => { if (Math.abs(X(q.ms) - x) < Math.abs(X(pts[i].ms) - x)) i = j; }); put(i); };
+  svg.onpointerleave = hide; svg.onblur = hide; svg.onfocus = () => { if (svg.matches(':focus-visible')) put(at); };
+  svg.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); put(Math.max(0, Math.min(pts.length - 1, at + d))); } };
+}
+function openTrends() {
+  const p = me(); if (!p) return openProfile(true);
+  const keys = ['bp', 'wt', ...Object.keys(TESTS).filter(k => k !== 'bp')].map(k => [k, series(k, p, days, Date.now())]), many = keys.filter(x => x[1].length > 1), one = keys.filter(x => x[1].length === 1);
+  open(`Trends: ${esc(p.name)}`, `<div class="seg" role="group" aria-label="Time shown">${[[30, '30 days'], [90, '90 days'], [365, '1 year'], [0, 'All']].map(([d, n]) => `<button class="btn ${d === days ? 'on' : ''}" aria-pressed="${d === days}" data-days="${d}">${n}</button>`).join('')}</div>
+    <p>Green area = normal range. For blood pressure, the dashed lines are 120 and 80. Touch or hover a chart to read each result.</p>
+    ${many.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">${many.map(([k, pts]) => { const L = pts.at(-1); return `<div class="card"><div class="top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${k === 'wt' ? 'Weight' : TESTS[k].name}</b><span class="val" style="font-weight:800;font-size:19px">${showV(k, L.v)}</span><span>${k === 'wt' ? p.wu : TESTS[k].unit}</span>${k === 'wt' ? '' : pill(rate(k, L.v, p).level)}</div><p class="small"><b>Change:</b> ${change(k, pts)}</p>${chartBox(k, days)}${k === 'wt' ? '' : `<button class="btn" data-test="${k}">All results and advice</button>`}</div>`; }).join('')}</div>` : '<p><b>A chart needs at least 2 results in the time shown.</b> Add more results or choose a longer time.</p>'}
+    ${one.length ? `<p>Only one result so far: ${one.map(([k]) => k === 'wt' ? 'Weight' : TESTS[k].name).join(', ')}.</p>` : ''}`);
+  drawCharts();
+}
+function openDoctor() {
+  const p = me(); if (!p) return openProfile(true);
+  open(`Doctor PDF: ${esc(p.name)}`, `<p>One page to print or show at your visit: results outside normal, calculated numbers, trends, medicines and your questions.</p>
+    <form id="docf" novalidate><div class="db" style="padding:0"><div class="field"><label for="d-ask">Questions for the doctor, one per line (up to ${CAP.questions})</label><textarea id="d-ask" rows="7" maxlength="1500">${esc(p.ask || askIdeas(p).join('\n'))}</textarea></div>
+    <p>The PDF has a name and health details in it and is not locked. Share it only with people you trust.</p><div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save PDF</button></div></div></form>`);
+}
+function saveDoctor() {
+  const p = me(), ask = $('d-ask').value.trim(), qs = ask.split('\n').filter(x => x.trim());
+  if (qs.length > CAP.questions) { $('err').textContent = `Only ${CAP.questions} questions fit. You have ${qs.length}.`; return; }
+  if (!live(p).length && !p.meds.some(m => !m.del)) { $('err').textContent = 'Add results or medicines first.'; return; }
+  p.ask = ask; p.m = Date.now(); save();
+  const name = `FOCUS_BodyLab_Doctor_${p.name.replace(/[^a-z0-9]+/gi, '') || 'Person'}_${fileStamp()}.pdf`; download(doctorPDF(p, qs, Date.now()).text, 'application/pdf', name);
+  open('Doctor PDF saved', `<p><b>${esc(name)}</b> is in your downloads folder.</p><p>Check it before your visit, especially the units and dates.</p>`);
+}
+
+/* entry form (labs and daily log share it) */
+const LABKEYS = ['gluF', 'gluR', 'a1c', 'k', 'mg', 'na', 'wbc', 'bnp', 'cr', 'phos', 'ca', 'bun', 'hgb'];
+const DAILYKEYS = ['gluF', 'gluR', 'pulse', 'spo2'];
+let editing = null, tTouched = false;
+function openEntry(kind, entry) {
+  const p = me(); if (!p) return openProfile(true);
+  editing = entry || null; tTouched = !!entry; const v = entry ? entry.vals : {};
+  const inp = k => { const [a, b] = NUMKEYS[k]; return `<input id="i-${k}" data-in="${k}" type="number" step="any" inputmode="decimal" min="${a}" max="${b}" value="${v[k] == null ? '' : k === 'wt' && p.wu === 'kg' ? trim(v[k] / 2.20462) : v[k]}">`; };
+  const f = k => `<div class="field"><label for="i-${k}">${TESTS[k].full}</label>${inp(k)}<div class="hint" id="h-${k}"></div></div>`;
+  const bp = `<div class="field"><label for="i-sys">Blood pressure (upper / lower)</label><div class="pair">${inp('sys')}<b>/</b>${inp('dia').replace('<input', '<input aria-label="Lower number"')}</div><div class="hint" id="h-bp"></div></div>`;
+  const keys = [...(kind === 'daily' ? DAILYKEYS : LABKEYS)]; for (const k of Object.keys(v)) if (TESTS[k] && !keys.includes(k) && !MORE.some(g => g[1].includes(k))) keys.push(k);
+  const more = MORE.filter(g => kind === 'lab' || g[1].some(k => v[k] != null)).map(([n, ks]) => `<details ${ks.some(k => v[k] != null) ? 'open' : ''}><summary>${n}</summary><div class="two">${ks.map(f).join('')}</div></details>`).join('');
+  open(`${entry ? 'Edit' : 'Add'} ${kind === 'daily' ? 'daily log' : 'lab results'}: ${esc(p.name)}`, `<form id="entry" data-kind="${kind}" novalidate><div class="db" style="padding:0">
+    <p>Fill in only what you have. The level shows as you type.</p>
+    <div class="field"><label for="i-t">Date and time taken</label><input id="i-t" type="datetime-local" value="${entry ? entry.t : localNow()}"></div>
+    <div class="two">${kind === 'daily' || v.sys != null ? bp : ''}${keys.map(f).join('')}${kind === 'daily' || v.wt != null ? `<div class="field"><label for="i-wt">Weight (${p.wu})</label>${inp('wt').replace(/ (min|max)="\d+"/g, '')}<div class="hint" id="h-wt"></div></div>` : ''}</div>
+    ${more}
+    <div class="field"><label for="i-note">Note (meal, medicine, how you feel)</label><input id="i-note" maxlength="300" value="${esc(entry ? entry.note : '')}"></div>
+    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
+  hints();
+}
+function readForm() {
+  const p = me(), vals = {}, bad = [];
+  document.querySelectorAll('[data-in]').forEach(i => {
+    const k = i.dataset.in; if (i.validity.badInput) { bad.push(k); return; } if (i.value === '') return;
+    let x = +i.value; if (k === 'wt' && p.wu === 'kg') x *= 2.20462;
+    if (x < NUMKEYS[k][0] || x > NUMKEYS[k][1]) bad.push(k); else vals[k] = x;
+  });
+  return { vals, bad };
+}
+function hints() {
+  const { vals, bad } = readForm(), p = me();
+  document.querySelectorAll('[id^="h-"]').forEach(h => {
+    const k = h.id.slice(2), parts = k === 'bp' ? ['sys', 'dia'] : [k];
+    if (parts.some(x => bad.includes(x))) { h.innerHTML = '<span class="err">Check this number. It is outside what is possible.</span>'; return; }
+    if (k === 'wt') { const prev = live(p).find(e => e.vals.wt != null && e !== editing); const u = x => trim((p.wu === 'kg' ? x / 2.20462 : x).toFixed(1));
+      h.textContent = prev ? vals.wt != null ? `Change since ${ago(prev.t)}: ${u(vals.wt)} - ${u(prev.vals.wt)} = ${vals.wt >= prev.vals.wt ? '+' : ''}${u(vals.wt - prev.vals.wt)} ${p.wu}` : `Last: ${u(prev.vals.wt)} ${p.wu}, ${ago(prev.t)}` : ''; return; }
+    const v = valueOf(k, vals);
+    if (v == null) h.textContent = 'Normal ' + (k === 'bp' ? 'under 120/80 mmHg' : `${rangeText(limits(k, p))} ${TESTS[k].unit}`);
+    else { const r = rate(k, v, p); h.innerHTML = pill(r.level, r.cat ? ` (${r.cat})` : r.side ? ` (${r.side})` : ''); }
+  });
+}
+function saveEntry(form) {
+  const p = me(), { vals, bad } = readForm(), t = tTouched ? $('i-t').value : localNow(), note = $('i-note').value.trim();
+  const fail = m => { $('err').textContent = m; };
+  bad.forEach(k => { const d = $('i-' + k).closest('details'); if (d) d.open = true; });
+  if (bad.length) return fail('One number looks impossible. Check the decimal point and the unit.');
+  if ((vals.sys == null) !== (vals.dia == null)) return fail('Enter both blood pressure numbers.');
+  if (vals.sys != null && vals.sys <= vals.dia) return fail('The upper blood pressure number must be higher than the lower one.');
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t)) return fail('Enter the date and time.');
+  if (t > localNow()) return fail('The date and time are in the future.');
+  if (!Object.keys(vals).length && !(form.dataset.kind === 'daily' && note)) return fail('Enter at least one result.');
+  const e = { id: editing ? editing.id : uid(), t, m: Date.now(), del: false, kind: form.dataset.kind, note, vals };
+  if (editing) p.entries = p.entries.map(x => x.id === e.id ? e : x); else p.entries.push(e);
+  editing = null; save(); render();
+  const hit = Object.keys(TESTS).map(k => [k, valueOf(k, vals)]).filter(x => x[1] != null).map(([k, v]) => [k, v, rate(k, v, p)]).filter(x => x[2].level).sort((a, b) => b[2].level - a[2].level);
+  if (!hit.length) return dlg.close();
+  if (hit[0][2].level >= 2) chime(hit[0][2].level);
+  open(hit[0][2].level === 3 ? 'Critical result: act now' : 'Saved. These need attention', hit.map(([k, v, r]) => { const g = guide(k, r.side); return `<div class="box b${r.level}"><b>${TESTS[k].full}: ${show(k, v)} ${TESTS[k].unit}</b> ${pill(r.level, r.side ? ` (${r.side})` : '')}<p>${esc(r.why)}</p>${r.level === 3 ? `<p style="margin-top:6px"><b>${esc(g.now || 'Call your doctor now.')}</b></p><p><b>Call 911 for:</b> ${esc(g.sos)}.</p>` : ''}<button class="btn" data-rated="${k}" data-side="${r.side}" data-level="${r.level}" style="margin-top:8px">Effects, what to do and avoid</button></div>`; }).join(''));
+}
+function chime(level) {
+  try { ac = ac || new AudioContext(); const n = level === 3 ? 6 : 2;
+    for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + i * .28; o.frequency.value = i % 2 ? 660 : 880; g.gain.setValueAtTime(.18, s); g.gain.exponentialRampToValueAtTime(.001, s + .25); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .26); } } catch (e) { /* no sound device */ }
+}
+
+function openHistory() {
+  const p = me(); if (!p) return openProfile(true);
+  const es = live(p);
+  open(`History: ${esc(p.name)}`, es.length ? es.map(e => `<div class="box"><b>${when(e.t)}</b> &middot; ${e.kind === 'daily' ? 'Daily log' : 'Lab results'}
+    <div class="acts" style="margin:6px 0">${Object.keys(TESTS).map(k => [k, valueOf(k, e.vals)]).filter(x => x[1] != null).map(([k, v]) => `<span class="chip">${TESTS[k].name} ${show(k, v)} ${pill(rate(k, v, p).level)}</span>`).join('')}${e.vals.wt != null ? `<span class="chip">Weight ${trim((p.wu === 'kg' ? e.vals.wt / 2.20462 : e.vals.wt).toFixed(1))} ${p.wu}</span>` : ''}</div>
+    ${e.note ? `<p>${esc(e.note)}</p>` : ''}<div class="acts"><button class="btn" data-edit="${esc(e.id)}">Edit</button><button class="btn danger" data-del="${esc(e.id)}">Delete</button></div></div>`).join('') : '<p>Nothing saved yet.</p>');
+}
+
+const heightField = (wu, cm) => { const inch = cm ? Math.round(cm / 2.54 * 2) / 2 : null; return wu === 'kg' ? `<label for="p-cm">Height (cm)</label><input id="p-cm" type="number" step="any" inputmode="decimal" value="${cm ? trim(cm) : ''}">`
+  : `<label for="p-ft">Height (feet, inches)</label><div class="pair"><input id="p-ft" type="number" inputmode="numeric" value="${inch ? Math.floor(inch / 12) : ''}"><b>ft</b><input id="p-in" type="number" step="any" inputmode="decimal" aria-label="Inches" value="${inch ? inch % 12 : ''}"><b>in</b></div>`; };
+const readHeight = () => { const v = id => $(id).value === '' ? null : +$(id).value, cm = $('p-cm') ? v('p-cm') : v('p-ft') == null && v('p-in') == null ? null : ((v('p-ft') || 0) * 12 + (v('p-in') || 0)) * 2.54; return cm == null ? null : +cm.toFixed(2); };
+let newP = false;
+function openProfile(isNew) {
+  newP = isNew || !me(); const p = newP ? { ...blank, name: '', birth: '', wu: 'lb' } : me();
+  const own = Object.keys(TESTS).filter(k => k !== 'bp');
+  open(newP ? 'New person' : `Profile: ${esc(p.name)}`, `<form id="prof" novalidate><div class="db" style="padding:0">
+    <div class="two"><div class="field"><label for="p-name">Name</label><input id="p-name" maxlength="40" autocomplete="off" value="${esc(p.name)}"></div>
+    <div class="field"><label for="p-birth">Birth date</label><input id="p-birth" type="date" value="${p.birth}"></div>
+    <div class="field"><label for="p-sex">Sex (some ranges differ)</label><select id="p-sex"><option value="">Not set</option><option value="F" ${p.sex === 'F' ? 'selected' : ''}>Female</option><option value="M" ${p.sex === 'M' ? 'selected' : ''}>Male</option></select></div>
+    <div class="field" id="p-htf">${heightField(p.wu, p.ht)}</div><div class="field"><label for="p-wu">Units</label><select id="p-wu"><option value="lb">Pounds, feet and inches</option><option value="kg" ${p.wu === 'kg' ? 'selected' : ''}>Kilograms and centimeters</option></select></div></div>
+    <div><h3>Health conditions</h3><p>These hide tips that could be unsafe for this person.</p><div class="checks">${Object.entries(FLAGS).map(([k, n]) => `<label><input type="checkbox" data-flag="${k}" ${p.flags.includes(k) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
+    <details><summary class="lbl">Use my own lab's normal ranges</summary><p>Copy the range printed on your report, or a target from your doctor. Critical alerts always stay on.</p><div class="two" style="margin-top:8px">${own.map(k => { const r = p.ranges[k] || {}; return `<div class="field"><span class="lbl">${TESTS[k].full} (${TESTS[k].unit})</span><div class="pair"><input type="number" step="any" data-lo="${k}" aria-label="${TESTS[k].name} low" placeholder="low" value="${r.lo ?? ''}"><b>-</b><input type="number" step="any" data-hi="${k}" aria-label="${TESTS[k].name} high" placeholder="high" value="${r.hi ?? ''}"></div></div>`; }).join('')}</div></details>
+    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button>${newP ? '' : '<button type="button" class="btn danger" data-act="delprofile">Delete this person</button>'}</div></div></form>`);
+}
+function saveProfile() {
+  const name = $('p-name').value.trim(), birth = $('p-birth').value, ranges = {}; let bad = '';
+  document.querySelectorAll('[data-lo]').forEach(i => { const k = i.dataset.lo, h = document.querySelector(`[data-hi="${k}"]`), lo = i.value === '' ? null : +i.value, hi = h.value === '' ? null : +h.value;
+    if (lo == null && hi == null) return; if (lo != null && hi != null && lo >= hi) bad = `${TESTS[k].name}: the low number must be under the high number.`; ranges[k] = { lo, hi };
+    const L = limits(k, { sex: $('p-sex').value, ranges }); if (L.lo != null && L.lo >= L.hi) bad = `${TESTS[k].name}: this leaves no normal range (${trim(L.lo)} to ${trim(L.hi)}).`;
+    if (lo != null && L.cL != null && lo < L.cL) bad = `${TESTS[k].name}: the low number is below the Critical cutoff of ${trim(L.cL)}.`;
+    if (hi != null && L.cH != null && hi >= L.cH) bad = `${TESTS[k].name}: the high number must be under the Critical cutoff of ${trim(L.cH)}.`; });
+  if (!name) bad = 'Enter a name.'; else if (birth && birth > localNow().slice(0, 10)) bad = 'The birth date is in the future.';
+  const ht = readHeight(); if (!bad && ht != null && !(ht >= 90 && ht <= 250)) bad = 'Check the height.';
+  if (bad) { $('err').textContent = bad; return; }
+  const x = { name, birth, ht, sex: $('p-sex').value, wu: $('p-wu').value, flags: [...document.querySelectorAll('[data-flag]:checked')].map(c => c.dataset.flag), ranges, m: Date.now() };
+  if (newP) { const p = { id: uid(), del: false, sample: false, entries: [], meds: [], alarms: [], doses: [], ...x }; D.profiles.push(p); D.cur = p.id; } else Object.assign(me(), x);
+  save(); render(); dlg.close(); navigator.storage?.persist?.();
+}
+function sample() {
+  const day = (n, h) => { const d = new Date(); d.setDate(d.getDate() - n); return localNow(d).slice(0, 11) + h; }, e = (t, kind, vals, note = '') => ({ id: uid(), t, m: Date.now(), del: false, kind, note, vals });
+  const p = { id: uid(), m: Date.now(), del: false, sample: true, name: 'Sam Sample', sex: 'M', birth: '1968-04-12', wu: 'lb', ht: 175.26, ask: '', flags: ['htn'], ranges: {}, entries: [
+    e(day(92, '08:10'), 'lab', { gluF: 104, a1c: 5.8, k: 4.4, na: 140, cr: 1.1, bun: 16, hgb: 14.6, chol: 236, ldl: 155, hdl: 42, tg: 194 }),
+    e(day(6, '08:05'), 'lab', { gluF: 112, a1c: 6.1, k: 5.6, mg: 1.6, na: 139, wbc: 7.2, bnp: 64, cr: 1.45, phos: 3.6, ca: 9.4, bun: 24, hgb: 14.2, chol: 224, ldl: 142, hdl: 44, tg: 178, alt: 32, ast: 27, bili: 0.7, alb: 4.3, tsh: 2.1, vitd: 17, b12: 420, ferr: 120, uacr: 18 }, 'Yearly check-up'),
+    e(day(45, '07:30'), 'daily', { sys: 134, dia: 84, wt: 188, gluF: 110 }), e(day(20, '07:30'), 'daily', { sys: 141, dia: 88, wt: 186.4, pulse: 80 }), e(day(5, '19:35'), 'daily', { sys: 136, dia: 85 }),
+    e(day(3, '07:30'), 'daily', { sys: 138, dia: 86, pulse: 74, wt: 184.2 }), e(day(1, '07:40'), 'daily', { sys: 146, dia: 91, pulse: 78, spo2: 97, gluF: 108, wt: 185 }, 'Slept badly')] };
+  const med = (name, dose, times, left, per = 1) => ({ id: uid(), m: Date.now(), del: false, on: true, since: day(10, '00:00'), times, days: [0, 1, 2, 3, 4, 5, 6], name, dose, note: '', per, left, countAt: new Date(day(10, '00:00')).getTime() });
+  p.meds = [med('Lisinopril', '10 mg', ['08:00'], 16), med('Fish oil', '1 softgel', ['08:00', '20:00'], 60)]; p.doses = [];
+  p.alarms = [{ id: uid(), m: Date.now(), del: false, on: true, since: localNow(), times: ['07:30', '19:30'], days: [0, 1, 2, 3, 4, 5, 6], type: 'bp', label: '' }];
+  p.meds.forEach((q, i) => slots(q, 0, Date.now() - 2 * RING_FOR).forEach((x, n) => { if ((n + i) % 7 !== 5) p.doses.push({ id: x.key, m: Date.now(), del: false, med: q.id, t: `${x.d}T${x.time}`, s: 'taken', at: x.at }); }));
+  D.profiles.push(p); D.cur = p.id; save(); render();
+}
+
+/* ---- medicines ---- */
+const mine = k => me()[k].filter(x => !x.del), daysText = d => d.length === 7 ? 'every day' : d.join() === '1,2,3,4,5' ? 'weekdays' : d.map(x => DAYN[x]).join(', ');
+const planText = x => x.times.length ? `${x.times.map(clock12).join(', ')}, ${daysText(x.days)}` : 'As needed, no alarm';
+function logDose(p, medId, id, t, s) {          // s '' = undo
+  const old = p.doses.find(x => x.id === id), e = { id, m: Math.max(Date.now(), old ? old.m + 1 : 0), del: !s, med: medId, t, s: s || (old ? old.s : 'taken'), at: Date.now() };
+  if (old) Object.assign(old, e); else p.doses.push(e);
+  save(); render();
+}
+function slotRow(p, x) {
+  const e = doseMap(p).get(x.key), late = Date.now() - x.at, a = `data-dose="${esc(x.key)}" data-med="${esc(x.item.id)}" data-t="${x.d}T${x.time}"`;
+  const st = e ? `<span class="pill ${e.s === 'taken' ? 'c0' : 'c1'}">${e.s === 'taken' ? '\u2713 Taken' : 'Skipped'}</span>` : late >= RING_FOR ? '<span class="pill c2">Not logged</span>' : late >= 0 ? '<span class="pill c1">Due now</span>' : '<span class="pill cn">Later</span>';
+  return `<div class="slot"><span><b>${clock12(x.time)}</b> ${esc(x.item.name)} ${esc(x.item.dose)}</span>${st}${e ? `<button class="btn" ${a} data-s="">Undo</button>` : `<button class="btn" ${a} data-s="taken">Taken</button><button class="btn" ${a} data-s="skipped">Skip</button>`}</div>`;
+}
+function openMeds() {
+  const p = me(); if (!p) return openProfile(true);
+  const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), t1 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - 1, y0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
+  const meds = mine('meds'), day = (a, b) => meds.flatMap(m => slots(m, a, b)).sort((x, y) => x.at - y.at).map(x => slotRow(p, x)).join('');
+  const td = day(t0, t1), yd = day(y0, t0 - 1);
+  open(`Medicines: ${esc(p.name)}`, `<div class="acts"><button class="btn main" data-act="newmed">+ Add medicine</button></div>
+    ${!meds.length ? '<p>No medicines yet. Add one to get alarms, a daily log and refill reminders.</p>' : ''}
+    ${td ? `<div><h3>Today</h3>${td}</div>` : ''}${yd ? `<div><h3>Yesterday</h3>${yd}</div>` : ''}
+    ${td || yd ? '<div class="box b1"><b>Missed a dose?</b> Follow the label or ask your pharmacist. Do not take a double dose to catch up unless they tell you to.</div>' : ''}
+    ${meds.map(m => { const a = adherence(p, m, Date.now()), u = supply(p, m), last = p.doses.filter(x => !x.del && x.med === m.id && x.s === 'taken').sort((x, y) => x.t < y.t ? 1 : -1)[0];
+      return `<div class="box med"><div class="t"><b>${esc(m.name)}</b><span>${esc(m.dose)}</span>${m.on ? '' : '<span class="pill c1">Paused</span>'}</div><p>${planText(m)}${m.note ? `. ${esc(m.note)}` : ''}</p>
+      ${a.total ? `<p><b class="c${a.pct >= 80 ? 0 : a.pct >= 50 ? 1 : 2}">${a.pct}% taken</b> in the last 30 days or since the schedule began: ${a.taken} taken / ${a.total} due (${a.skipped} skipped, ${a.missed} not logged)</p>` : ''}
+      ${last ? `<p>Last taken: ${when(last.t)}</p>` : ''}${u ? `<p>${u.low ? '<b class="c2">Refill soon.</b> ' : ''}Supply: ${u.why}</p>` : ''}
+      <div class="acts">${!m.times.length && m.on ? `<button class="btn main" data-prn="${esc(m.id)}">Log a dose now</button>` : ''}<button class="btn" data-editmed="${esc(m.id)}">Edit</button><button class="btn" data-toggle="meds" data-id="${esc(m.id)}">${m.on ? 'Pause' : 'Resume'}</button><button class="btn danger" data-remove="meds" data-id="${esc(m.id)}">Delete</button></div></div>`; }).join('')}
+    ${meds.length ? '<p>This page does not check for drug interactions. Ask your pharmacist when you add a medicine or supplement.</p>' : ''}`);
+}
+const timeBox = t => `<input type="time" data-time aria-label="Time" value="${t}">`;
+const planFields = x => `<div class="field"><span class="lbl">Times</span><div id="times">${(x.times.length ? x.times : ['']).map(timeBox).join('')}</div><div class="acts"><button type="button" class="btn" data-act="addtime">+ Another time</button></div></div>
+  <div><span class="lbl">Days</span><div class="days">${DAYN.map((n, i) => `<label><input type="checkbox" data-day="${i}" ${x.days.includes(i) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>`;
+const readPlan = () => ({ times: [...new Set([...document.querySelectorAll('[data-time]')].map(i => i.value).filter(Boolean))].sort().slice(0, 8), days: [...document.querySelectorAll('[data-day]:checked')].map(i => +i.dataset.day) });
+const freshPlan = { times: [], days: [0, 1, 2, 3, 4, 5, 6] };
+let editId = '';
+function openMed(m) {
+  editId = m ? m.id : ''; const x = m || { ...freshPlan, name: '', dose: '', note: '', per: 1, left: null }, u = m && supply(me(), m);
+  open(`${m ? 'Edit' : 'Add'} medicine: ${esc(me().name)}`, `<form id="medf" novalidate><div class="db" style="padding:0"><div class="two">
+    <div class="field"><label for="m-name">Name</label><input id="m-name" maxlength="60" autocomplete="off" value="${esc(x.name)}"></div>
+    <div class="field"><label for="m-dose">Dose, as on the label (example: 10 mg)</label><input id="m-dose" maxlength="60" autocomplete="off" value="${esc(x.dose)}"></div></div>
+    ${planFields(x)}<p>Leave the time empty for a medicine you take only when needed.</p>
+    <div class="two"><div class="field"><label for="m-per">Pills each time</label><input id="m-per" type="number" step="any" min="0" inputmode="decimal" value="${x.per}"></div>
+    <div class="field"><label for="m-left">Pills you have now (for refill reminders)</label><input id="m-left" type="number" step="any" min="0" inputmode="decimal" value="${u ? u.left : ''}" data-was="${u ? u.left : ''}"></div></div>
+    <div class="field"><label for="m-note">Note (example: with food)</label><input id="m-note" maxlength="200" value="${esc(x.note)}"></div>
+    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
+}
+const samePlan = (a, b) => a.times.join() === b.times.join() && a.days.join() === b.days.join();
+function saveMed() {
+  const p = me(), old = p.meds.find(x => x.id === editId), plan = readPlan(), name = $('m-name').value.trim(), per = +$('m-per').value, L = $('m-left');
+  const fail = m => { $('err').textContent = m; };
+  if (!name) return fail('Enter the medicine name.'); if (plan.times.length && !plan.days.length) return fail('Choose at least one day.');
+  if (!(per > 0)) return fail('Pills each time must be more than 0.'); if (L.validity.badInput || +L.value < 0) return fail('Check the number of pills you have.');
+  const x = { ...plan, name, dose: $('m-dose').value.trim(), note: $('m-note').value.trim(), per, m: Date.now() };
+  if (!old || L.value !== L.dataset.was || per !== old.per) { x.left = L.value === '' ? null : +L.value; x.countAt = Date.now(); }
+  if (!old || !samePlan(old, plan)) x.since = localNow();          // a new schedule starts now, so no past dose turns into a missed one
+  if (old) Object.assign(old, x); else p.meds.push({ id: uid(), del: false, on: true, ...x });
+  save(); render(); openMeds();
+}
+
+/* ---- alarms ---- */
+function openAlarms() {
+  const p = me(); if (!p) return openProfile(true); const al = mine('alarms'), md = mine('meds').filter(m => m.on && m.times.length), S = sound();
+  open(`Alarms: ${esc(p.name)}`, `<div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For medicine you must not miss, also use the phone calendar file below or your phone's own alarm.</div>
+    <div class="acts"><button class="btn main" data-act="newalarm">+ Add alarm</button><button class="btn" data-act="testring">Test the sound</button></div>
+    ${al.map(a => `<div class="box med"><div class="t"><b>${esc(a.label || ALARMS[a.type][0])}</b>${a.on ? '' : '<span class="pill c1">Off</span>'}</div><p>${planText(a)}</p><div class="acts"><button class="btn" data-editalarm="${esc(a.id)}">Edit</button><button class="btn" data-toggle="alarms" data-id="${esc(a.id)}">${a.on ? 'Turn off' : 'Turn on'}</button><button class="btn danger" data-remove="alarms" data-id="${esc(a.id)}">Delete</button></div></div>`).join('') || '<p>No check, meal or weight alarms yet.</p>'}
+    <div><h3>Medicine alarms</h3>${md.length ? ul(md.map(m => `${m.name}: ${planText(m)}`)) : '<p>None. They are set in Medicines.</p>'}</div>
+    <div class="box"><h3>Sound on this device</h3><div class="two"><div class="field"><label for="s-vol">Volume</label><input id="s-vol" type="range" min="0" max="1" step="0.05" value="${S.vol}"></div><div class="checks"><label><input type="checkbox" id="s-voice" ${S.voice ? 'checked' : ''}>Speak the reminder</label></div></div>
+      <p>The voice says the person's name and the type of reminder, never the medicine name.</p>${'Notification' in window && Notification.permission === 'default' ? '<button class="btn" data-act="notify" style="margin-top:8px">Also show pop-up notices</button>' : 'Notification' in window && Notification.permission === 'granted' ? '<p><b>Pop-up notices are on.</b></p>' : ''}</div>
+    <form id="calf" class="box" novalidate><h3>Phone calendar file</h3><p>Saves ${esc(p.name)}'s alarms as repeating calendar events, so the phone alerts even when this page is closed.</p>
+      <div class="checks"><label><input type="checkbox" id="c-names">Include medicine names</label></div><p>Most calendars are stored online by Apple, Google or Microsoft, and other people may see them. Leave this off to show only "Medicine time".</p>
+      <p>iPhone: send yourself the file and open it. Google Calendar: import it at calendar.google.com on a computer. If you change alarms later, delete the old events before adding a new file.</p><div class="err" id="cerr" role="alert"></div><button class="btn main" style="margin-top:8px">Save calendar file</button></form>`);
+}
+function openAlarm(a) {
+  editId = a ? a.id : ''; const x = a || { ...freshPlan, type: 'bp', label: '' };
+  open(`${a ? 'Edit' : 'Add'} alarm: ${esc(me().name)}`, `<form id="almf" novalidate><div class="db" style="padding:0"><div class="two">
+    <div class="field"><label for="a-type">Reminder</label><select id="a-type">${Object.entries(ALARMS).map(([k, [n]]) => `<option value="${k}" ${x.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label for="a-label">Your own words (optional)</label><input id="a-label" maxlength="60" value="${esc(x.label)}"></div></div>${planFields(x)}
+    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
+}
+function saveAlarm() {
+  const p = me(), old = p.alarms.find(x => x.id === editId), plan = readPlan();
+  if (!plan.times.length || !plan.days.length) { $('err').textContent = 'Choose at least one time and one day.'; return; }
+  const x = { ...plan, type: $('a-type').value, label: $('a-label').value.trim(), m: Date.now() };
+  if (!old || !samePlan(old, plan)) x.since = localNow();
+  if (old) Object.assign(old, x); else p.alarms.push({ id: uid(), del: false, on: true, ...x });
+  save(); render(); openAlarms();
+}
+function download(text, type, name) {
+  const url = URL.createObjectURL(new Blob([text], { type })), l = document.createElement('a'); l.href = url; l.download = name; l.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const fileStamp = () => localNow().replace(/[-:]/g, '').replace('T', '_') + pad(new Date().getSeconds());
+function saveCalendar() {
+  const p = me(), c = calendar(p, $('c-names').checked, Date.now());
+  if (!c.count) { $('cerr').textContent = 'There are no alarms that are on.'; return; }
+  const name = `FOCUS_BodyLab_Alarms_${p.name.replace(/[^a-z0-9]+/gi, '') || 'Person'}_${fileStamp()}.ics`;
+  download(c.text, 'text/calendar', name); open('Calendar file saved', `<p><b>${esc(name)}</b> is in your downloads folder with ${c.count} repeating ${c.count === 1 ? 'alarm' : 'alarms'}.</p><p>After adding it, check the times in your calendar.</p>`);
+}
+
+/* ---- ringing ---- */
+const RKEY = 'focus_body_lab_rung', sound = () => ({ vol: 0.8, voice: true, ...D.sound });
+let rungMem = {};                                   // shared by all tabs, so handling an alarm in one stops it in the others
+const rung = () => { try { rungMem = { ...rungMem, ...JSON.parse(localStorage.getItem(RKEY) || '{}') }; } catch (e) { /* keep memory copy */ } return Object.fromEntries(Object.entries(rungMem).map(([k, v]) => [k, v[0]])); };
+function setRung(key, until) {
+  rung(); rungMem[key] = [until, Date.now()]; for (const k in rungMem) if (Date.now() - rungMem[k][1] > 2 * DAY) delete rungMem[k];
+  try { localStorage.setItem(RKEY, JSON.stringify(rungMem)); } catch (e) { /* memory only */ }
+}
+const ringDlg = $('ring'); let ringKeys = '', ringStart = 0, ringLast = 0, after = null;
+const evText = x => x.kind === 'med' ? `${x.item.name}${x.item.dose ? ' ' + x.item.dose : ''}` : x.item.label || ALARMS[x.item.type][0];
+function say(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.volume = sound().vol; speechSynthesis.speak(u); } catch (e) { /* no voice here */ } }
+function bell() {
+  try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume(); const v = sound().vol * .4; if (!v) return;
+    [880, 1175, 1568, 880, 1175, 1568].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + i * .22 + (i > 2 ? .3 : 0); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + .5); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .55); }); } catch (e) { /* no sound device */ }
+}
+function checkRing() {
+  const now = Date.now(), ev = ringing(D.profiles, now, rung()), keys = ev.map(x => x.key).join();
+  if (keys !== ringKeys) {
+    const old = ringKeys.split(','), fresh = ev.some(x => !old.includes(x.key)); ringKeys = keys;
+    if (!ev.length) { if (ringDlg.open) ringDlg.close(); try { speechSynthesis.cancel(); } catch (e) { /* none */ } today(); if (after) { const f = after; after = null; f(); } return; }
+    ringDlg.innerHTML = `<div class="dh"><h2 id="ringt" tabindex="-1" autofocus>\u23F0 Time for</h2></div><div class="db">${ev.map(x => `<div class="box b1"><p><b>${esc(x.p.name)}</b> &middot; ${clock12(x.time)}</p><div class="big" style="font-size:26px;text-align:left">${esc(evText(x))}</div>${x.kind === 'med' && x.item.note ? `<p>${esc(x.item.note)}</p>` : ''}
+      <div class="acts" style="margin-top:8px">${x.kind === 'med' ? `<button class="btn main" data-ring="taken" data-k="${esc(x.key)}">Taken</button><button class="btn" data-ring="skipped" data-k="${esc(x.key)}">Skip</button>` : `${ALARMS[x.item.type][1] ? `<button class="btn main" data-ring="enter" data-k="${esc(x.key)}">Enter it now</button>` : ''}<button class="btn" data-ring="done" data-k="${esc(x.key)}">Done</button>`}</div></div>`).join('')}
+      <button class="btn" data-ring="snooze">Snooze 10 minutes (Esc)</button><p>Sounds every 30 seconds for 5 minutes, then waits quietly.</p></div>`;
+    if (!ringDlg.open) ringDlg.showModal(); $('ringt').focus();     // focus the title, so a stray Space or Enter cannot log a dose
+    if (fresh) { ringStart = now; ringLast = 0;
+      try { if (Notification.permission === 'granted') { const n = new Notification('Human Body Lab', { body: ev.some(x => x.kind === 'med') ? 'Medicine time' : 'Reminder', tag: 'bodylab' }); n.onclick = () => { focus(); n.close(); }; } } catch (e) { /* not available here */ } }
+    today();
+  }
+  if (ev.length && now - ringStart < 5 * MIN && now - ringLast >= 30000) {
+    ringLast = now; bell(); const names = [...new Set(ev.map(x => x.p.name))].join(' and '), what = [...new Set(ev.map(x => x.kind === 'med' ? 'time for your medicine' : x.item.type === 'other' ? 'you have a reminder' : ALARMS[x.item.type][0].toLowerCase()))].join(', and ');
+    if (sound().voice) setTimeout(() => { if (ringKeys) say(`${names}, ${what}.`); }, 2000);
+  }
+  document.title = (ev.length ? '\u23F0 Alarm: ' : '') + 'F.O.C.U.S.\u00A9 Human Body Lab';
+}
+function answer(how, key) {
+  const ev = ringing(D.profiles, Date.now(), rung());
+  if (how === 'snooze') ev.forEach(x => setRung(x.key, Date.now() + 10 * MIN));
+  else { const x = ev.find(q => q.key === key); if (x) { setRung(key, 0);
+    if (x.kind === 'med') logDose(x.p, x.item.id, x.key, `${x.d}T${x.time}`, how);
+    else if (how === 'enter') after = () => { if (dlg.open && dlg.querySelector('form')) return; D.cur = x.p.id; save(); render(); openEntry('daily'); $('i-' + ALARMS[x.item.type][1])?.focus(); }; } }
+  checkRing();
+}
+ringDlg.addEventListener('cancel', e => { e.preventDefault(); answer('snooze'); });
+
+/* the line under the summary: next alarm, doses still open today, refills */
+function today() {
+  const now = Date.now(), p = me(), n = nextAlarm(D.profiles, now, rung()), many = people().length > 1; let h = '';
+  if (n) { const mins = Math.max(1, Math.round((n.at - now) / MIN)), inn = mins < 60 ? `${mins} min` : mins < 1440 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${Math.floor(mins / 1440)} days`;
+    h += `<b>\u23F0 Next: ${esc(evText(n))}${many ? ` (${esc(n.p.name)})` : ''}, ${n.snoozed ? 'snoozed, ' : clock12(n.time) + ', '}in ${inn}</b>`; }
+  if (p) { const d = new Date(), t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), log = doseMap(p), meds = p.meds.filter(m => !m.del);
+    const all = meds.flatMap(m => slots(m, t0, now)), open = all.filter(x => !log.has(x.key));
+    if (open.length) h += `<button class="chip" data-act="meds"><i class="c2">${open.length} of ${all.length} doses so far today not logged</i></button>`; else if (all.length) h += `<button class="chip" data-act="meds"><i class="c0">\u2713 ${all.length} of ${all.length} doses so far today logged</i></button>`;
+    meds.forEach(m => { const u = m.on && supply(p, m); if (u && u.low) h += `<button class="chip" data-act="meds"><i class="c2">Refill ${esc(m.name)}: ${u.days != null ? `${u.days} ${u.days === 1 ? 'day' : 'days'} left` : `${trim(u.left)} left`}</i></button>`; }); }
+  if ($('today-strip').innerHTML !== h) $('today-strip').innerHTML = h;
+  $('soundnote').style.display = n && sound().vol > 0 && !(ac && ac.state === 'running') ? 'block' : 'none';
+}
+const unlock = () => { try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume().then(() => today()); } catch (e) { /* no sound device */ } };
+
+/* ---- backup file: AES-GCM, key from the password with PBKDF2 ---- */
+const b64 = u => { let s = ''; for (const c of new Uint8Array(u)) s += String.fromCharCode(c); return btoa(s); }, un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), ITER = 600000;
+const keyOf = async (pw, salt, use) => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, [use]);
+async function seal(obj, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  return JSON.stringify({ app: 'FOCUS_BodyLab', v: 1, salt: b64(salt), iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(pw, salt, 'encrypt'), new TextEncoder().encode(JSON.stringify(obj)))) });
+}
+async function unseal(text, pw) {
+  let f; try { f = JSON.parse(text); } catch (e) { f = {}; }
+  if (f.app !== 'FOCUS_BodyLab') throw new Error('This is not a Human Body Lab backup file.');
+  let raw; try { raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(f.iv) }, await keyOf(pw, un64(f.salt), 'decrypt'), un64(f.data)); } catch (e) { throw new Error('Wrong password, or the file is damaged.'); }
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+function openData() {
+  open('Backup and move to another device', `<p>Your data is only in this browser. Clearing browser data erases it, so save a backup often. To use it on your phone, save a file here, send it to the phone, and open it there.</p>
+    <p><b>Last backup: ${D.backup ? when(localNow(new Date(D.backup))) : 'never'}</b></p>
+    <form id="bsave" class="box" novalidate><h3>Save a backup file</h3><div class="two"><div class="field"><label for="b-1">Password (8 or more characters)</label><input id="b-1" type="password" autocomplete="new-password"></div><div class="field"><label for="b-2">Same password again</label><input id="b-2" type="password" autocomplete="new-password"></div></div><p style="margin:8px 0">All people are included. There is no way to recover a forgotten password.</p><div class="err" id="berr" role="alert"></div><button class="btn main">Save backup</button></form>
+    <form id="bload" class="box" novalidate><h3>Open a backup file</h3><div class="two"><div class="field"><label for="b-f">File</label><input id="b-f" type="file" accept=".json"></div><div class="field"><label for="b-3">Password</label><input id="b-3" type="password" autocomplete="off"></div></div><p style="margin:8px 0">It is added to what is here. Where both have the same entry, the newest one is kept.</p><div class="err" id="lerr" role="alert"></div><button class="btn main">Open backup</button></form>`);
+}
+async function doSave() {
+  const a = $('b-1').value; if (a.length < 8) return void ($('berr').textContent = 'Use 8 or more characters.'); if (a !== $('b-2').value) return void ($('berr').textContent = 'The two passwords are different.');
+  const text = await seal({ profiles: D.profiles }, a), name = `FOCUS_BodyLab_Backup_${fileStamp()}.json`;
+  download(text, 'application/json', name);
+  D.backup = Date.now(); save(); open('Backup saved', `<p><b>${esc(name)}</b> is in your downloads folder.</p><p>Keep the password safe. Without it the file cannot be opened.</p>`);
+}
+async function doLoad() {
+  const f = $('b-f').files[0]; if (!f) return void ($('lerr').textContent = 'Choose a backup file.');
+  try {
+    const got = cleanProfiles((await unseal(await f.text(), $('b-3').value)).profiles), n = got.filter(p => !p.del);
+    D.profiles = merge(D.profiles, got); loadFailed = false; if (!me() || me().sample) D.cur = n[0]?.id || D.cur;
+    const ok = save(); render(); open('Backup opened', `<p><b>${n.length} ${n.length === 1 ? 'person' : 'people'}:</b> ${n.map(p => `${esc(p.name)} (${live(p).length} entries)`).join(', ')}.</p>${ok ? '' : '<p class="err">It is showing, but this browser could not save it.</p>'}`);
+  } catch (e) { $('lerr').textContent = e.message; }
+}
+
+/* ---- events ---- */
+const ACT = { lab: () => openEntry('lab'), daily: () => openEntry('daily'), history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
+  addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.focus(); } },
+  testring: () => { bell(); if (sound().voice) setTimeout(() => say(`${me().name}, time for your medicine.`), 2000); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
+  motion: () => { D.motion = !motion(); save(); render(); },
+  theme: () => { D.theme = theme() === 'dark' ? 'light' : 'dark'; save(); render(); },
+  delprofile: () => { const p = me(); if (!confirm(`Delete ${p.name} and all ${live(p).length} entries from this browser? This cannot be undone.`)) return; Object.assign(p, { del: true, m: Date.now(), name: 'Deleted', birth: '', flags: [], ranges: {}, ht: null, ask: '', entries: [], meds: [], alarms: [], doses: [] }); D.cur = ''; save(); render(); dlg.close(); } };
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
+  if (d.days) { days = +d.days; return openTrends(); }
+  if (d.ring) return answer(d.ring, d.k);
+  if (d.dose) { logDose(p, d.med, d.dose, d.t, d.s); setRung(d.dose, 0); const y = dlg.scrollTop; openMeds(); dlg.scrollTop = y; return; }
+  if (d.prn) { logDose(p, d.prn, uid(), localNow(), 'taken'); return openMeds(); }
+  if (d.editmed) return openMed(p.meds.find(q => q.id === d.editmed));
+  if (d.editalarm) return openAlarm(p.alarms.find(q => q.id === d.editalarm));
+  if (d.toggle || d.remove) { const k = d.toggle || d.remove, it = p[k].find(q => q.id === d.id);
+    if (d.remove) { if (!confirm(`Delete ${it.name || it.label || ALARMS[it.type][0]}${k === 'meds' ? ' and its dose history' : ''}? This cannot be undone.`)) return; Object.assign(it, { del: true, m: Date.now(), ...(k === 'meds' ? { name: '', dose: '', note: '' } : { label: '' }) }); p.doses.forEach(q => { if (q.med === it.id) Object.assign(q, { del: true, m: Date.now() }); }); }
+    else Object.assign(it, { on: !it.on, m: Date.now(), ...(it.on ? {} : { since: localNow() }) });
+    save(); render(); return k === 'meds' ? openMeds() : openAlarms(); }
+  if (d.act) ACT[d.act](); else if (d.test) openTest(d.test); else if (d.org) openOrgan(d.org);
+  else if (d.rated) open(esc(TESTS[d.rated].full), notes(d.rated, { side: d.side }, p).map(n => `<div class="box b1">${esc(n)}</div>`).join('') + advice(d.rated, { side: d.side, level: +d.level }, p));
+  else if (d.edit) { const en = p.entries.find(q => q.id === d.edit); openEntry(en.kind, en); }
+  else if (d.del) { const en = p.entries.find(q => q.id === d.del); if (confirm(`Delete the entry from ${when(en.t)}? This cannot be undone.`)) { Object.assign(en, { del: true, m: Date.now(), vals: {}, note: '' }); save(); render(); openHistory(); } }
+});
+document.addEventListener('keydown', e => { const g = e.target.closest?.('g.org'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openOrgan(g.dataset.org); } });
+document.addEventListener('change', e => { if (e.target.id === 'p-wu') $('p-htf').innerHTML = heightField(e.target.value, readHeight()); if (e.target.id === 's-vol' || e.target.id === 's-voice') { D.sound = { vol: +$('s-vol').value, voice: $('s-voice').checked }; save(); today(); if (e.target.id === 's-vol') bell(); } });
+document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
+document.addEventListener('input', e => { if (e.target.id === 'i-t') tTouched = true; if (e.target.dataset.in) hints(); });
+document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad })[e.target.id]?.(); });
+$('who').onchange = e => { D.cur = e.target.value; save(); render(); };
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); render(); } });   // another tab saved
+const tick = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('en-US'); $('today').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); if (d.getSeconds() % 15 === 0) today(); checkRing(); };
+$('ver').textContent = 'v' + VERSION; drawBody(); render(); if (loadFailed) save(); tick(); setInterval(tick, 1000);
+new ResizeObserver(wires).observe($('stage'));
+let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; drawCharts(); } });
+}
+</script>
+</body>
+</html>

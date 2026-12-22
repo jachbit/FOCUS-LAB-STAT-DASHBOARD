@@ -1,0 +1,20 @@
+# health data must never be committed
+FOCUS_BodyLab_*
+*.ics
+*.pdf
+*.csv
+.env
+*.token
+schwab_token.json
+tastytrade_token.json
+backups/
+*_backup_*
+*.bak
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+# local notes, not for the public copy
+CLAUDE.md
+.claude/
+backup_all.bat
