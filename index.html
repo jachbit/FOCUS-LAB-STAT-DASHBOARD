@@ -88,7 +88,7 @@
   .g0 { background: var(--b0); } .g1 { background: var(--b1); } .g2 { background: var(--b2); } .g3 { background: var(--b3); }
   .gauge u { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
 
-  .mid { position: relative; z-index: 1; }
+  .mid { position: relative; } #motion, #orgh, #organs { position: relative; z-index: 3; }   /* text and buttons above the lines */
   #body { width: 100%; display: block; }
   #wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
   #wires path { fill: none; stroke: var(--accent); stroke-width: 1.3; opacity: .75; }
@@ -109,12 +109,17 @@
   [data-motion=on] .flow { animation: flow calc(var(--beat, .86s) * 1.9) linear infinite; }
   #guidebtn.new { background: #b84a00; border-color: #fff; color: #fff; } [data-motion=on] #guidebtn.new { animation: hello 1.5s ease-in-out infinite; }
   @keyframes hello { 50% { background: var(--navy); border-color: var(--orange); box-shadow: 0 0 0 4px var(--orange); } }   /* slow on purpose: under 1 blink a second */
+  .lsv { display: block; width: 100%; max-width: 640px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; } .lsv text { fill: var(--ink); font-size: 15px; font-weight: 700; } .lsv .bl { fill: #7c1d1d; } .lsv .rc { fill: #d23b3b; stroke: #f2a0a0; } .lsv .sg { fill: #f2c94c; stroke: #5c4300; } .lsv .wt { fill: #7cc7ff; stroke: #0b4a78; } .lsv .min { fill: #ffffff; stroke: #333; }
+  .lsv .cell { fill: var(--card2); stroke: var(--accent); stroke-width: 3; } .lsv .cellbox, .lsv .wallo { fill: none; stroke: var(--accent); stroke-width: 4; } .lsv .wall { fill: var(--accent); } .lsv .ky { fill: none; stroke: var(--l1); stroke-width: 4; } .lsv .ok { fill: var(--l0); opacity: .2; } .lsv .gr { stroke: var(--line); fill: none; } .lsv .cv { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linejoin: round; } .lsv .dim { stroke-width: 2; stroke-dasharray: 5 5; }
+  .lsv .bone { fill: #efe6cf; stroke: #8a7a4d; stroke-width: 3; } .lsv .hole { fill: #a08a55; } .lsv .mus { fill: #c0392b; stroke: #f2a0a0; stroke-width: 2; } .lsv .good { fill: var(--l0); } .lsv .bad { fill: var(--l3); } .lsv .chalk { fill: #e9dfc0; stroke: #6b5d33; } .lsv .ray { stroke: var(--l1); stroke-width: 4; } .lsv .nv { stroke: var(--l1); stroke-width: 6; } .lsv .coat { fill: var(--card2); stroke: var(--accent); stroke-width: 3; }
+  .lgrid { display: grid; grid-template-columns: 210px 1fr; gap: 14px; align-items: start; } .lbody { width: 100%; display: block; } .lbody [data-lset] { cursor: pointer; } input[type=range][data-lrange] { width: 100%; min-height: 44px; padding: 0; accent-color: var(--accent); }
+  @media (max-width: 560px) { .lgrid { grid-template-columns: 1fr; } .lbody { max-width: 190px; margin: auto; } .lsv text { font-size: 17px; } }
   .howto ol, .howto ul { padding-left: 22px; margin: 8px 0; } .howto li { margin: 6px 0; } .howto .foods { padding-left: 0; }
   @keyframes ring { from { transform: scale(.45); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
   @keyframes beat { 0%, 45%, 100% { transform: scale(1); } 15% { transform: scale(1.09); } 30% { transform: scale(1.02); } }
   @keyframes breathe { 50% { transform: scale(1.04, 1.03); } }
   @keyframes flow { to { stroke-dashoffset: -24; } }
-  #motion { display: block; margin: 8px auto 0; } #orgh { text-align: center; font-size: 15px; margin-top: 8px; }
+  #motion { display: block; margin: 8px auto 0; } #orgh { text-align: center; font-size: 15px; margin: 8px auto 0; width: fit-content; padding: 0 6px; background: var(--bg); border-radius: 6px; }
   #organs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
   #organs .chip { padding: 4px 10px; font-size: 13px; }
 
@@ -163,7 +168,11 @@
   .err { color: var(--l3); font-weight: 700; } .err:empty { display: none; }
   .footer { background: var(--navy); color: #fff; padding: 12px 20px; text-align: center; font-size: 13px; }
 
-  @media (max-width: 1060px) {
+  @media (max-width: 1060px) {   /* half-screen window: everything a little smaller, still side by side */
+    .stage { grid-template-columns: minmax(0,1fr) clamp(220px, 30vw, 320px) minmax(0,1fr); gap: 22px; padding-inline: 12px; }
+    .card { padding: 7px 9px 8px; } .row { padding-inline: 2px; }
+  }
+  @media (max-width: 760px) {
     .stage { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
     .mid { grid-column: 1 / -1; order: -1; max-width: 400px; width: 100%; margin: auto; }
     #wires { display: none; }
@@ -197,6 +206,7 @@
   <button class="btn" data-act="meds">Medicines</button>
   <button class="btn" data-act="foods">Foods and drinks</button>
   <button class="btn" data-act="exer">Exercise</button>
+  <button class="btn" data-act="lessons">Body lessons</button>
   <button class="btn" data-act="links">Videos and reading</button>
   <button class="btn" data-act="alarms">Alarms and appointments</button>
   <button class="btn" data-act="history">History</button>
@@ -224,7 +234,7 @@
 
 <script id="engine">
 'use strict';
-const VERSION = '1.7.0';
+const VERSION = '1.8.1';
 const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
 const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
 
@@ -1016,6 +1026,67 @@ const LINKS = [
 const ORGTOPIC = { heart: 'heart', vessels: 'heart', brain: 'heart', eyes: 'sugar', pancreas: 'sugar', lungs: 'lungs', liver: 'liver', gut: 'food', kidneys: 'kidney', muscles: 'ex', bones: 'bones', thyroid: 'thyroid', nerves: 'nerves', marrow: 'blood' };
 const topicOf = key => ({ glu: 'sugar', gluF: 'sugar', gluR: 'sugar', a1c: 'sugar', bp: 'heart', pulse: 'heart', bnp: 'heart', chol: 'chol', ldl: 'chol', hdl: 'chol', tg: 'chol', cr: 'kidney', bun: 'kidney', uacr: 'kidney', k: 'kidney', phos: 'kidney', alt: 'liver', ast: 'liver', bili: 'liver', alb: 'liver', spo2: 'lungs', uric: 'bones', ca: 'bones', vitd: 'bones', hgb: 'blood', ferr: 'blood', tsh: 'thyroid', ft4: 'thyroid', b12: 'nerves' })[key] || 'food';
 
+/* ---- body lessons: teaching drawings and facts, never a prediction about the person ---- */
+/* Sugar after a meal: start + rise x (t / peak) x e^(1 - t / peak), t in minutes. The shape and sizes are ours, for teaching. */
+const sugarAt = ({ base, rise, peak }, t) => base + rise * (t / peak) * Math.exp(1 - t / peak);
+const MEALS = {
+  soda: ['Soda or candy', { base: 90, rise: 60, peak: 35 }, 'Fast and high. The sugar is already loose, so it rushes into the blood. Good only for treating a low.'],
+  rice: ['White rice or bread', { base: 90, rise: 48, peak: 50 }, 'Quick rise. Most of the fiber is gone, so it turns into sugar fast.'],
+  beans: ['Beans and whole grains', { base: 90, rise: 28, peak: 70 }, 'Slower and lower. Fiber slows the sugar down.'],
+  veg: ['Vegetables, fish or chicken', { base: 90, rise: 12, peak: 70 }, 'Small rise. There is little sugar in it to begin with.'],
+};
+const HABITS = {
+  food: ['Better plate', 'Half vegetables, a quarter protein, a quarter whole grains.', c => { c.rise *= .65; }],
+  walk: ['Walk after meals', '10 to 15 minutes. Working muscles take in sugar.', c => { c.rise *= .75; }],
+  sleep: ['Enough sleep', 'Poor sleep makes the body use insulin less well.', c => { c.base -= 10; }],
+  med: ['Medicine as prescribed', 'Only what your doctor ordered, on time. Never change it on your own.', c => { c.base -= 35; c.rise *= .85; }],
+};
+function habitCurve(on) { const c = { base: 160, rise: 130, peak: 75 }; for (const k of on) HABITS[k][2](c); return c; }
+/* Sugar that stays high for years: [body part, name, [early, later, late], check-up] */
+const DAMAGE = [
+  ['eyes', 'Eyes', ['Tiny blood vessels in the back of the eye weaken, bulge or leak. Sight often seems fine.', 'Blurry or spotty vision, or trouble seeing at night.', 'Loss of sight.'], 'A dilated eye exam once a year. Finding and treating it early can cut the risk of blindness by 95 percent.'],
+  ['kidneys', 'Kidneys', ['A little protein leaks into the urine. Most people feel nothing.', 'The filters slow down. Swelling and tiredness can start.', 'The kidneys fail, and dialysis or a transplant is needed.'], 'A urine albumin test and a kidney blood test every year.'],
+  ['nerves', 'Nerves', ['Tingling or burning, most often in the feet.', 'Numbness. A cut or blister may not hurt.', 'Injuries go unnoticed. Digestion, bladder and heartbeat can be affected too.'], 'A foot exam with a feeling test at least once a year.'],
+  ['vessels', 'Feet and blood vessels', ['Blood flows less well to the feet.', 'Sores heal slowly.', 'A bad infection can cost a toe, foot or leg.'], 'Look at your feet every day. Have them checked at least once a year.'],
+  ['heart', 'Heart', ['Vessel walls stiffen and plaque builds up.', 'Chest pain or breathlessness with effort.', 'Heart attack or heart failure.'], 'Know your A1C, blood pressure and cholesterol, and do not smoke. Adults with diabetes are nearly twice as likely to have heart disease or a stroke.'],
+  ['brain', 'Brain', ['Small blood vessels are strained.', 'Thinking and memory can slow.', 'Stroke.'], 'Control blood pressure and sugar. Sudden weakness, a drooping face or trouble speaking: call 911.'],
+];
+/* How a sugar number may feel, by the first limit it is under */
+const FEEL = [[54, 'Confusion, blurred sight or trouble speaking. You could pass out or have a seizure.'], [70, 'Shaky, sweaty, hungry, irritable, dizzy, with a fast heartbeat.'], [140, 'Steady. The brain and muscles have the fuel they need.'], [200, 'Usually nothing at all. That is why testing matters.'],
+  [300, 'Thirst, more trips to the bathroom, tiredness, blurry sight. Some people feel nothing.'], [400, 'Strong thirst, a lot of urine, weakness. With type 1 diabetes, acids called ketones can build up.'], [1e9, 'Severe dryness, weakness, confusion. It can lead to a coma.']];
+const feelOf = v => FEEL.find(f => v < f[0])[1];
+/* Lessons driven by one slider. stops = slider marks (evenly spaced, so small numbers are easy to reach); see = what the drawing shows when low, normal, high */
+const LESSON = {
+  sugar: { t: 'gluR', name: 'Sugar', stops: [30, 54, 70, 100, 140, 200, 300, 400, 600], topic: 'sugar' },
+  k: { t: 'k', name: 'Potassium', stops: [2, 2.8, 3.5, 4.2, 5, 6, 7.5], topic: 'kidney', food: 'n:k', job: ['Keeps the heartbeat steady.', 'Lets muscles squeeze and relax, including the gut.', 'Helps balance some of the effect of salt on blood pressure.', 'The kidneys keep the amount right.'],
+    see: ['Too little: beats can come early or uneven, and muscles feel weak.', 'Steady, even beats.', 'Too much: the beat can slow or turn uneven, often with no warning.'], quiz: ['Why can too much potassium be an emergency?', ['It stains the teeth', 'It can upset or stop the heartbeat', 'It raises blood sugar'], 1, 'Very high potassium can stop the heart, even when the person feels fine.'] },
+  na: { t: 'na', name: 'Sodium', stops: [115, 125, 135, 140, 145, 155, 165], topic: 'heart', food: 'g:bp:high', foodName: 'Low-salt eating', job: ['Holds the right amount of water around your cells.', 'Helps nerves send signals and muscles move.', 'Most people eat more than they need, and that can raise blood pressure.'],
+    see: ['Too little: water moves into the cell and it swells. In the brain this is dangerous.', 'Water is balanced inside and outside the cell.', 'Too much: water leaves the cell and it shrinks. Most often the body is short of water.'], quiz: ['Low sodium in the blood most often means...', ['Too much water for the amount of sodium', 'You must eat a lot of salt', 'Too much sugar'], 0, 'Usually the balance of water is off. Eating a lot of salt on your own can be harmful, so a doctor finds the cause.'] },
+  mg: { t: 'mg', name: 'Magnesium', stops: [.6, 1, 1.7, 2, 2.2, 3, 4.5, 5.5], topic: 'food', food: 'n:mg', job: ['Takes part in more than 300 chemical reactions in the body.', 'Helps muscles relax and nerves stay calm.', 'Helps keep potassium and calcium in balance.'],
+    see: ['Too little: the muscle twitches and cramps.', 'The muscle squeezes and relaxes smoothly.', 'Too much: the muscle turns weak and slow. Usually from supplements or weak kidneys.'], quiz: ['Magnesium helps a muscle to...', ['Relax', 'Turn into fat', 'Make sugar'], 0, 'Calcium helps a muscle squeeze, and magnesium helps it let go.'] },
+  ca: { t: 'ca', name: 'Calcium', stops: [6, 6.6, 8.5, 9.4, 10.2, 12, 14], topic: 'bones', food: 'n:ca', job: ['Builds bones and teeth, where most of it is kept.', 'Helps muscles squeeze, blood clot and nerves signal.', 'If the blood runs short, the body takes calcium out of the bones.'],
+    see: ['Too little: the body borrows from the bone, and the holes in it grow.', 'Strong bone with small, even holes.', 'Too much in the blood: often taken from bone. It can form kidney stones.'], quiz: ['Where is most of your calcium?', ['In the blood', 'In bones and teeth', 'In the stomach'], 1, 'Bones are the storehouse. The blood needs only a little, but it needs it all the time.'] },
+  phos: { t: 'phos', name: 'Phosphorus', stops: [.5, 1, 2.5, 3.5, 4.5, 5.5, 9, 10], topic: 'kidney', food: 'n:phos', job: ['Builds bones and teeth together with calcium.', 'Helps make ATP, the battery that powers every cell.', 'Weak kidneys cannot clear the extra.'],
+    see: ['Too little: the cell battery runs low. Muscles turn weak.', 'The battery is charged.', 'Too much: chalky spots can form in blood vessels, and bones weaken.'], quiz: ['Which ingredient words point to added phosphorus?', ['Words with "phos" in them', 'Words with "vita" in them', 'Words with "sugar" in them'], 0, 'Look for "phos", such as sodium phosphate or phosphoric acid in dark cola.'] },
+  fe: { t: 'ferr', name: 'Iron', stops: [3, 15, 30, 100, 300, 1000, 1500], topic: 'blood', food: 'n:fe', job: ['Makes hemoglobin, the part of red blood cells that carries oxygen.', 'Vitamin C foods help you take in iron from plants. Tea and coffee with the meal block it.', 'This slider shows ferritin, your stored iron.'],
+    see: ['Too little: fewer, paler red cells, so less oxygen gets through.', 'Plenty of red cells, each carrying oxygen.', 'Too much stored iron can settle in the liver, heart and joints.'], quiz: ['An adult has low iron. What comes first?', ['Take many iron pills', 'Ask a doctor why it is low', 'Drink more tea'], 1, 'Slow bleeding in the gut is one cause that must be ruled out, and too much iron is harmful.'] },
+  vitd: { t: 'vitd', name: 'Vitamin D', stops: [4, 12, 20, 40, 60, 100, 150], topic: 'bones', food: 'n:vitd', job: ['Helps the body take in calcium from food.', 'The skin makes it in sunlight.', 'Few foods have it naturally. Fatty fish and fortified milk are good sources.'],
+    see: ['Too little: little calcium gets through to the bone.', 'Sunlight helps make vitamin D, and calcium reaches the bone.', 'Too much, nearly always from pills: extra calcium stays in the blood.'], quiz: ['What does vitamin D help you absorb?', ['Calcium', 'Salt', 'Sugar'], 0, 'Without enough vitamin D, bones can weaken even if you eat calcium.'] },
+  b12: { t: 'b12', name: 'Vitamin B12', stops: [80, 180, 350, 550, 800, 1500], topic: 'nerves', food: 'n:b12', job: ['Keeps nerves and their coating healthy.', 'Helps make red blood cells.', 'Found in fish, meat, eggs and milk. Plant foods have it only when it is added.'],
+    see: ['Too little: the nerve coating wears away and signals slow down.', 'The coating is whole and signals travel fast.', 'High is most often from supplements or shots.'], quiz: ['Who should watch their B12 most closely?', ['People who eat fish daily', 'People who eat no animal foods', 'People who drink water'], 1, 'Vegans need fortified foods or a supplement. Metformin and acid reducers can lower B12 too: ask your doctor about a test.'] },
+};
+const LESSONOF = { gluF: 'sugar', gluR: 'sugar', a1c: 'sugar', k: 'k', na: 'na', mg: 'mg', ca: 'ca', phos: 'phos', ferr: 'fe', hgb: 'fe', vitd: 'vitd', b12: 'b12' };
+const lesVal = (id, x) => { const s = LESSON[id].stops, i = Math.max(0, Math.min(s.length - 2, Math.floor(x / 100))), v = s[i] + (s[i + 1] - s[i]) * (x / 100 - i); return +v.toFixed(TESTS[LESSON[id].t].dec); };
+const lesPos = (id, v) => { const s = LESSON[id].stops; if (v <= s[0]) return 0; const i = s.findIndex((a, j) => j && v <= a); return i < 0 ? (s.length - 1) * 100 : Math.round((i - 1 + (v - s[i - 1]) / (s[i] - s[i - 1])) * 100); };
+const SUGARQUIZ = [
+  ['What does insulin do?', ['Turns sugar into fat only', 'Opens the cell door so sugar can get in', 'Makes the blood red'], 1, 'Insulin is the key. The pancreas makes it when your sugar rises.'],
+  ['Your sugar is 62 and you feel shaky. What first?', ['Go for a run', 'Take a nap', 'Take 15 grams of fast sugar'], 2, 'Take 15 grams of fast sugar, wait 15 minutes, and check again. Repeat if it is still under 70.'],
+  ['High sugar always makes you feel sick.', ['True', 'False'], 1, 'Many people feel nothing for years while damage builds up. Testing finds it.'],
+  ['What does the A1C test show?', ['Your sugar this minute', 'Your average sugar over about 3 months', 'Your blood pressure'], 1, 'For most people with diabetes the goal is under 7 percent. Your doctor may set another goal.'],
+  ['What helps most to prevent type 2 diabetes in people at high risk?', ['Weight loss and 150 minutes of activity a week', 'Skipping breakfast', 'Nothing helps'], 0, 'In a large US study this cut the chance of type 2 diabetes by 58 percent over about 3 years.'],
+  ['High sugar with vomiting, fruity breath and deep, fast breathing means...', ['Drink juice', 'Wait until tomorrow', 'Go to the emergency room now'], 2, 'These are signs of diabetic ketoacidosis, which can kill if it is not treated.'],
+];
+
 /* ---- calculated numbers: each shows its own math; level null = information only; need = what is missing ---- */
 const LB = 2.20462, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 function egfr(cr, age, sex) {                          // CKD-EPI 2021, creatinine, no race term
@@ -1293,12 +1364,12 @@ function drawBody() {
 /* Where a card's line lands, in body coordinates [left card, right card] */
 const ANCHOR = { pancreas: [208, 419], vessels: [88, 368], muscles: [112, 278], nerves: [220, 505], brain: [194, 56], marrow: [176, 494], heart: [250, 292], kidneys: [272, 437], bones: [254, 650], lungs: [276, 262] };
 function wires() {
-  const S = $('stage').getBoundingClientRect(), ctm = $('body').getScreenCTM(); let h = '';
+  const S = $('stage').getBoundingClientRect(), ctm = $('body').getScreenCTM(), gap = parseFloat(getComputedStyle($('stage')).columnGap) || 28; let h = '';
   if (!ctm) return;
   document.querySelectorAll('.col .card').forEach((c, i) => {
     const r = c.getBoundingClientRect(), L = i < 6, [ax, ay] = ANCHOR[CARDS[i][2]];
-    const x = ax * ctm.a + ctm.e - S.left, y = (ay + (i === 6 ? -14 : i === 7 ? 8 : i === 10 ? 12 : 0)) * ctm.d + ctm.f - S.top, x0 = (L ? r.right : r.left) - S.left, y0 = r.top - S.top + 20;
-    h += `<path d="M${x0} ${y0}H${x0 + (L ? 28 : -28)}L${x} ${y}"/><circle cx="${x}" cy="${y}" r="3.5"/>`;
+    const x = ax * ctm.a + ctm.e - S.left, y = (ay + (i === 6 ? -14 : i === 7 ? 8 : i === 10 ? 12 : 0)) * ctm.d + ctm.f - S.top, stub = Math.min(28, gap * .6), x0 = (L ? r.right : r.left) - S.left, y0 = r.top - S.top + 20;
+    h += `<path d="M${x0} ${y0}H${x0 + (L ? stub : -stub)}L${x} ${y}"/><circle cx="${x}" cy="${y}" r="3.5"/>`;
   });
   $('wires').innerHTML = h;
 }
@@ -1335,7 +1406,7 @@ function render() {
     : `<h2>${bad.length} of ${all.length} latest results need attention</h2>` + bad.map(([k, L]) => `<button class="chip" data-test="${k}">${TESTS[k].name} ${show(k, L.v)} ${pill(L.r.level)}</button>`).join('');
   if (p.sample) $('summary').insertAdjacentHTML('afterbegin', '<div class="box b1" style="flex-basis:100%"><b>This is made-up sample data.</b> <button class="btn main" data-act="unsample" style="margin-left:8px">Remove sample data and start fresh</button></div>');
   const o = organLevels(p);
-  document.querySelectorAll('.org').forEach(g => { const k = g.dataset.org, l = o[k].level; g.setAttribute('class', `org o${l}`); const s = ORGANS[k][0] + (l ? `: linked to a ${LEVEL[l]} result` : ''); g.setAttribute('aria-label', s); g.querySelector('title').textContent = s; });
+  document.querySelectorAll('#body .org').forEach(g => { const k = g.dataset.org, l = o[k].level; g.setAttribute('class', `org o${l}`); const s = ORGANS[k][0] + (l ? `: linked to a ${LEVEL[l]} result` : ''); g.setAttribute('aria-label', s); g.querySelector('title').textContent = s; });
   $('organs').innerHTML = Object.entries(ORGANS).sort((a, b) => o[b[0]].level - o[a[0]].level).map(([k, [n]]) => `<button class="chip" data-org="${k}">${n}${o[k].level ? ` <i class="c${o[k].level}">${ICON[o[k].level]} ${LEVEL[o[k].level]}</i>` : ''}</button>`).join('');
   const hr = latest('pulse', p); $('body').style.setProperty('--beat', (60 / Math.max(40, Math.min(150, hr ? hr.v : 70))).toFixed(2) + 's');
   const cs = calcs(p, Date.now());
@@ -1392,13 +1463,108 @@ function openFoods(sel = 'me') {
     <div><h3>By goal</h3><div class="acts">${goals.map(([v, t]) => chip('g:' + v, t)).join('')}</div></div><div id="foodbody" class="db in">${body}</div>`);
   dlg.querySelector('.chip.sel')?.focus({ preventScroll: true }); if (sel !== 'me') $('foodbody').scrollIntoView({ block: 'start' });
 }
+/* ---- body lessons ---- */
+const LS = { id: 'sugar', scene: 0, meal: 'rice', mode: 'ok', x: null, fast: false, stage: 0, part: 'eyes', on: [], ans: {} };
+const SCENES = ['Why we need sugar', 'The key and the door', 'Low to high', 'Years of high sugar', 'Taking control', 'Quiz', 'When to get help'];
+/* A dot that travels from A to B; standing still along the way when motion is paused */
+const dotTo = (x1, y1, x2, y2, dur, i, n, c = 'sg', r = 5) => { const f = (i + .5) / n, on = motion(), a = (k, p, q) => on && p !== q ? `<animate attributeName="${k}" values="${p};${q}" dur="${dur}s" begin="${(-dur * f).toFixed(2)}s" repeatCount="indefinite"/>` : ''; return `<circle class="${c}" r="${r}" cx="${(x1 + (x2 - x1) * f).toFixed(1)}" cy="${(y1 + (y2 - y1) * f).toFixed(1)}">${a('cx', x1, x2)}${a('cy', y1, y2)}</circle>`; };
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i, n)).join('');
+const wave = (at, a, b, dur) => motion() ? `<animate attributeName="${at}" values="${a};${b};${a}" dur="${dur}s" repeatCount="indefinite"/>` : '';
+const lsvg = (h, label, body) => `<svg class="lsv" viewBox="0 0 400 ${h}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+const lset = (k, v, t, on) => `<button class="chip${on ? ' sel' : ''}" data-lset="${k}:${v}" aria-pressed="${!!on}">${t}</button>`;
+const TEACH = '<p class="small">A teaching drawing, not a prediction about you.</p>';
+/* blood vessel with n sugar dots and some red cells */
+const bloodRow = (y, h, n, c = 'sg') => `<rect class="bl" x="0" y="${y}" width="400" height="${h}"/>${many(5, (i, m) => dotTo(-15, y + h * (.3 + .4 * (i % 2)), 415, y + h * (.3 + .4 * (i % 2)), 9, i, m, 'rc', 9))}${many(n, (i, m) => { const q = y + 8 + (h - 16) * ((i * 7 % 11) / 10); return dotTo(-8, q, 408, q, 6 + i % 3, i, m, c); })}`;
+function bodyMap(orgs, lv, pick) {
+  const c = $('body').cloneNode(true); c.removeAttribute('id'); c.removeAttribute('role'); c.removeAttribute('aria-label'); c.setAttribute('aria-hidden', 'true'); c.setAttribute('class', 'lbody'); c.querySelectorAll('[id]').forEach(e => { if (!e.closest('defs')) e.removeAttribute('id'); });
+  c.querySelectorAll('.org').forEach(g => { const k = g.dataset.org; for (const a of ['data-org', 'tabindex', 'role', 'aria-label']) g.removeAttribute(a); g.setAttribute('class', `org o${orgs.includes(k) ? lv : 0}`); if (pick && orgs.includes(k)) g.dataset.lset = 'part:' + k; }); return c.outerHTML;
+}
+function curveChart(lines, label) {
+  const X = t => 44 + t / 180 * 346, Y = v => 178 - (v - 50) / 260 * 165, path = c => 'M' + Array.from({ length: 37 }, (_, i) => `${X(i * 5).toFixed(1)} ${Y(sugarAt(c, i * 5)).toFixed(1)}`).join('L');
+  return lsvg(222, label, `<rect class="ok" x="44" y="${Y(140)}" width="346" height="${Y(70) - Y(140)}"/>${[70, 140, 200, 300].map(v => `<path class="gr" d="M44 ${Y(v)}H390"/><text x="38" y="${Y(v) + 5}" text-anchor="end">${v}</text>`).join('')}<text x="44" y="198">Meal</text><text x="217" y="198" text-anchor="middle">Hours after eating</text><text x="390" y="198" text-anchor="end">3</text><text x="50" y="${Y(75)}">Usual range</text>
+    ${lines.map(([c, hot]) => `<path class="${hot ? 'cv' : 'cv dim'}" d="${path(c)}"/>`).join('')}${lines.filter(l => l[1]).map(([c]) => motion() ? `<circle class="sg" r="8"><animateMotion path="${path(c)}" dur="5s" repeatCount="indefinite"/></circle>` : `<circle class="sg" r="8" cx="${X(c.peak)}" cy="${Y(sugarAt(c, c.peak))}"/>`).join('')}`);
+}
+const SCENE = [
+  () => { const m = MEALS[LS.meal], n = Math.round(m[1].rise / 5) + 2, pk = Math.round(sugarAt(m[1], m[1].peak));
+    return `<p>Sugar (glucose) is the body's main fuel. Food is broken down into it, the blood carries it, and the cells burn it. <b>The brain is about 2% of your weight but uses about 20% of the energy from sugar.</b></p><h3>Pick a meal and watch</h3><div class="acts">${Object.entries(MEALS).map(([k, x]) => lset('meal', k, x[0], k === LS.meal)).join('')}</div>
+      ${lsvg(238, 'Sugar moves from food into the blood, then to the brain, heart and muscles', `<text x="200" y="18" text-anchor="middle">Food</text>${many(Math.min(6, Math.ceil(n / 2)), (i, q) => dotTo(200, 26, 200, 74, 2, i, q))}<text x="6" y="66">Blood</text>${bloodRow(74, 44, n)}${[['Brain', 70], ['Heart', 200], ['Muscles', 330]].map(([t, x], j) => `<path class="gr" d="M${x} 118V150"/>${many(2, (i, q) => dotTo(x, 118, x, 178, 2.4 + j * .3, i, q))}<circle class="cell" cx="${x}" cy="182" r="26">${wave('r', 26, 29, 1.6)}</circle><text x="${x}" y="231" text-anchor="middle">${t}</text>`).join('')}`)}
+      <div class="box"><b>${m[0]}:</b> ${m[2]}</div>${curveChart(Object.entries(MEALS).map(([k, x]) => [x[1], k === LS.meal]), `Sugar after ${m[0]}`)}<p><b>In this drawing:</b> starts at ${m[1].base}, peaks near ${pk} about ${m[1].peak} minutes after eating. ${pk} - ${m[1].base} = ${pk - m[1].base} higher. The lighter lines are the other meals.</p>${TEACH}`; },
+  () => { const M = { ok: ['Healthy', 4, 5, 0, 'Insulin is the key. It opens the door, sugar goes in, and the cell has energy.'], t1: ['Type 1', 13, 0, 1, 'The immune system has destroyed the cells that make insulin. With almost no keys, the door stays shut. People with type 1 need insulin every day to stay alive.'], t2: ['Type 2', 11, 1, 2, 'There are keys, but the lock is stiff. This is insulin resistance. The pancreas works harder until it cannot keep up. Food, movement, weight loss and medicine help the lock turn.'] }, [n, out, inn, st, tx] = M[LS.mode];
+    const key = (x, y, f = '') => `<g class="ky"><circle cx="${x}" cy="${y}" r="7"/><path d="M${x} ${y + 7}V${y + 25}M${x} ${y + 17}H${x + 7}M${x} ${y + 24}H${x + 7}"/>${f}</g>`, gap = st === 0 ? 34 : st === 2 ? 9 : 0, turn = motion() && st !== 1 ? `<animateTransform attributeName="transform" type="translate" values="0 -8;0 6;0 -8" dur="${st ? 3.6 : 2}s" repeatCount="indefinite"/>` : '';
+    return `<p>Sugar in the blood cannot feed you until it gets <b>inside</b> the cells.</p><div class="acts">${Object.entries(M).map(([k, x]) => lset('mode', k, x[0], k === LS.mode)).join('')}</div>
+      ${lsvg(250, `${n}: ${tx}`, `<text x="6" y="16">Blood</text>${bloodRow(24, 52, out)}<rect class="wall" x="20" y="116" width="${180 - gap}" height="12"/><rect class="wall" x="${200 + gap}" y="116" width="${180 - gap}" height="12"/><path class="cellbox" d="M20 128V214Q20 236 42 236H358Q380 236 380 214V128"/>
+        ${inn ? many(inn, (i, q) => dotTo(200, 76, 200 + (i % 3 - 1) * 60, 196, st ? 5 : 2.6, i, q)) : ''}${st === 1 ? '' : key(120, 84, turn) + key(280, 84, turn) + (st === 2 ? key(60, 84, turn) + key(340, 84, turn) : '')}<text x="200" y="226" text-anchor="middle">${['Cell: full of energy', 'Cell: starving', 'Cell: running low'][st]}</text><text x="392" y="16" text-anchor="end">${['Insulin keys: enough', 'Insulin keys: almost none', 'Insulin keys: plenty, but stiff lock'][st]}</text>`)}<div class="box"><b>${n}:</b> ${tx}</div>${TEACH}`; },
+  () => sliderHTML(),
+  () => { const s = LS.stage, d = DAMAGE.find(x => x[0] === LS.part), N = ['Sugar well managed', 'Early', 'Later', 'Late'];
+    return `<p>High sugar slowly hurts blood vessels and nerves. <b>This is a risk, not a certainty.</b> In a study of type 1 diabetes, tight control cut the risk of eye disease by 76%, kidney disease by 50% and nerve disease by 60%.</p>
+      <div class="field"><label for="l-stage">Move through the years: <b>${N[s]}</b></label><input type="range" id="l-stage" data-lrange="stage" min="0" max="3" step="1" value="${s}" aria-valuetext="${N[s]}"></div>
+      <div class="lgrid">${bodyMap(DAMAGE.map(x => x[0]), s, true)}<div class="db in"><div class="acts">${DAMAGE.map(x => lset('part', x[0], x[1], x[0] === LS.part)).join('')}</div><div class="box${s ? ' b' + s : ' b0'}"><h3>${d[1]}: ${N[s].toLowerCase()}</h3><p>${s ? d[2][s - 1] : 'Healthy vessels bring blood and oxygen to every part. Good control protects them.'}</p></div><div class="box"><h3>The check-up that finds it early</h3><p>${d[3]}</p></div></div></div><p class="small">Damage is usually slow, over many years, and differs from person to person. A teaching drawing, not a prediction about you.</p>`; },
+  () => { const a = habitCurve([]), b = habitCurve(LS.on), pa = Math.round(sugarAt(a, a.peak)), pb = Math.round(sugarAt(b, b.peak));
+    return `<p>Switch each habit on and watch the curve of a person with type 2 diabetes come down.</p><div class="acts">${Object.entries(HABITS).map(([k, h]) => lset('on', k, (LS.on.includes(k) ? '\u2713 ' : '') + h[0], LS.on.includes(k))).join('')}</div>
+      ${curveChart(LS.on.length ? [[a, false], [b, true]] : [[a, true]], 'Sugar after a meal, before and after the habits')}<p><b>In this drawing:</b> the peak goes from ${pa} to ${pb}. ${pa} - ${pb} = ${pa - pb} lower.</p>${LS.on.length ? `<div class="box">${ul(LS.on.map(k => `${HABITS[k][0]}: ${HABITS[k][1]}`))}</div>` : ''}<div class="acts"><button class="btn" data-food="g:gluF:high">Foods for high sugar</button><button class="btn" data-exer="pancreas">Exercises for sugar</button></div>${TEACH}`; },
+  () => quizHTML(SUGARQUIZ, 'sugar'),
+  () => `<div class="box b3"><h3 class="c3">Call 911</h3>${ul(['Sugar is low and the person cannot swallow, passes out or has a seizure. Do not put food or drink in their mouth. Use glucagon if you have it and know how.', 'High sugar with vomiting, belly pain, fruity breath, deep fast breathing, confusion or extreme sleepiness.', 'Chest pain, a drooping face, sudden weakness on one side or trouble speaking.'])}</div>
+    <div class="box b2"><h3>Low sugar, under 70, and awake</h3><ol><li>Take 15 grams of fast sugar, such as glucose tablets.</li><li>Wait 15 minutes and check again.</li><li>Still under 70? Repeat.</li></ol><button class="btn" data-food="g:gluF:low" style="margin-top:8px">Fast sugar choices</button></div><div class="box b1"><h3>Call your doctor</h3>${ul(['Sugar stays over 250, or you are sick and cannot keep food down.', 'You keep having lows.', 'You are very thirsty, urinate a lot or lose weight without trying: ask for a test.', 'A foot sore that does not heal.'])}</div>`,
+];
+function quizHTML(qs, id) {
+  const a = LS.ans, done = qs.filter((_, i) => a[id + i] != null).length, ok = qs.filter((q, i) => a[id + i] === q[2]).length;
+  return qs.map((q, i) => { const x = a[id + i]; return `<div class="box"><h3>${qs.length > 1 ? i + 1 + '. ' : ''}${esc(q[0])}</h3><div class="acts">${q[1].map((o, j) => `<button class="chip${x === j ? ' sel' : ''}" data-lset="ans:${id}${i}=${j}" aria-pressed="${x === j}">${x != null && j === q[2] ? '\u2713 ' : ''}${esc(o)}</button>`).join('')}</div>${x == null ? '' : `<p style="margin-top:8px" role="status"><b class="${x === q[2] ? 'c0' : 'c2'}">${x === q[2] ? 'Correct.' : 'Not quite.'}</b> ${esc(q[3])}</p>`}</div>`; }).join('') + (qs.length > 1 && done === qs.length ? `<div class="box b0"><b>You got ${ok} of ${qs.length}: ${ok} / ${qs.length} = ${Math.round(ok / qs.length * 100)}%.</b></div><button class="btn" data-lset="ans:">Try again</button>` : '');
+}
+/* ---- one slider, low to high ---- */
+const lesTest = () => LS.id === 'sugar' && LS.fast ? 'gluF' : LESSON[LS.id].t;
+function nutPic(id, r, v) {
+  const lo = r.side === 'low', hi = r.side === 'high', lv = r.level, bone = (x, h, big) => `<g><path class="bone" d="M${x} 60a16 16 0 0 1 28-10h${h}a16 16 0 1 1 20 24a16 16 0 1 1-20 24h-${h}a16 16 0 1 1-20-24a16 16 0 0 1-8-14Z"/>${many(8, i => `<circle class="hole" r="${big + i % 2}" cx="${x + 34 + i * (h - 10) / 7.5}" cy="${66 + (i % 2) * 17}"/>`)}</g>`;
+  if (id === 'k') { const p = lv > 1 ? [0, 70, 210, 265, 420] : [0, 105, 210, 315, 420], W = 420, b = [0, W].map(o => p.slice(0, 4).map((x, i) => { const n = p[i + 1]; return `H${o + x + 20}l8 -10l8 10h8l6 12l8 -${lv > 1 && i % 2 ? 40 : 66}l8 ${lv > 1 && i % 2 ? 50 : 76}l6 -22H${o + n - 22 < o + x + 76 ? o + x + 76 : o + n - 22}`; }).join('')).join('');
+    return lsvg(130, 'A heartbeat line', `<g><path class="cv" d="M0 80${b}H880"/>${motion() ? `<animateTransform attributeName="transform" type="translate" from="0 0" to="-${W} 0" dur="${hi && lv > 1 ? 7 : 4}s" repeatCount="indefinite"/>` : ''}</g><text x="6" y="18">Heartbeat</text>`); }
+  if (id === 'na') { const R = lo ? 52 + lv * 10 : hi ? 52 - lv * 9 : 52, n = 8; return lsvg(180, 'A cell and the water around it', `<circle class="cell" cx="200" cy="92" r="${R}">${lv ? wave('r', 52, R, 5) : ''}</circle>${many(n, i => { const a = i / n * 6.283, c = Math.cos(a), s = Math.sin(a), p = q => [200 + c * q * 1.5, 92 + s * q]; const [f, t] = lo ? [86, 24] : hi ? [20, 86] : [84, 86]; return many(lv ? 2 : 1, (j, m) => dotTo(...p(f), ...p(t), 3, j, m, 'wt', 5)); })}<text x="6" y="18">Water</text><text x="200" y="97" text-anchor="middle">Cell</text>`); }
+  if (id === 'mg') { const d = lo && lv ? .6 : hi && lv ? 6 : 2.4, b = lo && lv ? 38 : hi && lv ? 32 : 46; return lsvg(130, 'A muscle squeezing and relaxing', `<path class="bone" d="M20 66H380" /><ellipse class="mus" cx="200" cy="66" rx="120" ry="30">${wave('ry', 30, b, d)}${wave('rx', 120, 120 - (b - 30) * 1.5, d)}</ellipse><text x="6" y="18">Muscle</text>`); }
+  if (id === 'ca') return lsvg(190, 'Bone and the calcium in the blood', `<text x="6" y="22">Bone</text>${bone(70, 220, lo ? 5 + lv * 1.5 : hi ? 4 + lv : 3)}${lo || hi ? many(4, (i, n) => dotTo(130 + i * 45, 96, 130 + i * 45, 150, 3, i, n, 'min', 4)) : ''}<text x="6" y="138">Blood</text>${bloodRow(144, 40, lo ? 4 - lv : hi ? 8 + lv * 3 : 6, 'min')}`);
+  if (id === 'phos') { const f = lo ? [0, .6, .35, .12][lv] : .95; return lsvg(190, 'A cell battery and a blood vessel', `<text x="6" y="22">Cell battery</text><rect class="wallo" x="120" y="30" width="190" height="60" rx="8"/><rect class="wall" x="312" y="48" width="12" height="24"/><rect class="${lo ? 'bad' : 'good'}" x="126" y="36" width="${178 * f}" height="48" rx="5">${wave('opacity', 1, .75, 2.4)}</rect><text x="6" y="128">Blood vessel</text>${bloodRow(136, 46, lo ? 2 : hi ? 8 + lv * 2 : 5, 'min')}${hi ? many(3 + lv * 3, i => `<ellipse class="chalk" cx="${30 + i * 31}" cy="${i % 2 ? 180 : 138}" rx="13" ry="6"/>`) : ''}`); }
+  if (id === 'fe') { const n = lo ? 7 - lv * 2 : 7; return lsvg(130, 'Red blood cells carrying oxygen', `<text x="6" y="18">Red cells carrying oxygen</text><rect class="bl" x="0" y="28" width="400" height="72"/>${many(n, (i, m) => { const y = 46 + (i % 2) * 36, on = motion(), x = 400 * (i + .5) / m; return `<g ${on ? '' : `transform="translate(${x} ${y})"`}><ellipse class="rc" rx="22" ry="14" opacity="${lo ? .95 - lv * .15 : 1}"/>${many(lo ? 1 : 3, k => `<circle class="wt" r="4" cx="${lo ? 0 : k * 11 - 11}"/>`)}${on ? `<animateMotion path="M-25 ${y}H425" dur="7s" begin="${(-7 * i / m).toFixed(2)}s" repeatCount="indefinite"/>` : ''}</g>`; })}${hi ? many(3 + lv * 4, i => `<circle class="chalk" r="5" cx="${18 + i * 30}" cy="${i % 2 ? 34 : 95}"/>`) : ''}<text x="6" y="122">${hi ? 'Extra iron is stored' : ''}</text>`); }
+  if (id === 'vitd') { const n = lo ? Math.max(0, 3 - lv) : hi ? 6 : 6; return lsvg(200, 'Sun, skin, calcium and bone', `<circle class="sg" cx="46" cy="52" r="24">${wave('r', 24, 28, 3)}</circle>${many(8, i => { const a = i / 8 * 6.283; return `<path class="ray" d="M${46 + Math.cos(a) * 32} ${52 + Math.sin(a) * 32}L${46 + Math.cos(a) * 42} ${52 + Math.sin(a) * 42}"/>`; })}<text x="6" y="116">Sun</text>${many(n, (i, m) => dotTo(90, 60 + (i % 3) * 8, 176, 66 + (i % 3) * 8, 2.6, i, m, 'min', 5))}<text x="132" y="44" text-anchor="middle">Calcium</text>${bone(176, 130, lo ? 4 + lv * 1.6 : 3)}<text x="250" y="34" text-anchor="middle">Bone</text><text x="6" y="146">Blood</text>${bloodRow(152, 38, hi ? 7 + lv * 3 : 4, 'min')}`); }
+  const seg = 7, gone = lo ? lv * 2 : 0; return lsvg(120, 'A nerve and its coating', `<text x="6" y="18">Nerve signal</text><path class="nv" d="M0 64H400"/>${many(seg, i => i * 3 % seg < gone ? '' : `<rect class="coat" x="${12 + i * 55}" y="50" width="46" height="28" rx="12"/>`)}${many(2, (i, n) => dotTo(0, 64, 400, 64, lo ? 2 + lv * 2 : 1.8, i, n, 'sg', 7))}`);
+}
+function lesOut() {
+  const id = LS.id, L = LESSON[id], t = lesTest(), p = me() || blank, v = lesVal(id, LS.x), r = rate(t, v, p), g = r.level ? guide(t, r.side) : null, sg = id === 'sugar', u = TESTS[t].unit, dose = r.side && PLANOF[`${t} ${r.side}`] ? `g:${t}:${r.side}` : r.side === 'high' ? '' : L.food;
+  const pic = sg ? lsvg(74, `Blood with sugar at ${v}`, bloodRow(8, 58, Math.max(1, Math.min(40, Math.round(v / 12))))) : nutPic(id, r, v);
+  return `<div class="box b${r.level}"><div class="big">${fmt(v, TESTS[t].dec)} <small style="font-size:16px">${u}</small></div>${pill(r.level, r.side ? ` (${r.side})` : '')}<p style="margin-top:6px"><b>How it was rated:</b> ${esc(r.why)}</p></div>${pic}${sg ? '' : `<p><b>${esc(L.see[!r.side ? 1 : r.side === 'low' ? 0 : 2])}</b></p>`}
+    <div class="lgrid">${bodyMap(g ? g.org : [], r.level)}<div class="db in">${sg ? `<div class="box"><h3>How it may feel</h3><p>${esc(feelOf(v))}</p></div>` : ''}${g ? `<div class="box"><h3>What it can affect</h3><p>${esc(g.fx)}</p><p style="margin-top:6px"><b>${g.org.map(o => ORGANS[o][0]).join(', ')}</b></p></div>${r.level === 3 ? `<div class="box b3"><h3 class="c3">What to do now</h3><p><b>${esc(g.now || 'Call your doctor now.')}</b></p></div>` : `<div class="box"><h3>What to do</h3>${ul(tips(g.todo, p))}</div>`}${/^none/.test(g.sos) ? '' : `<p><b>Call 911 for:</b> ${esc(g.sos)}.</p>`}` : '<div class="box b0"><h3>In the usual range</h3><p>Every part gets what it needs. Move the slider both ways to see what changes.</p></div>'}
+    <div class="acts">${dose && (r.level < 3 || (sg && r.side === 'low')) ? `<button class="btn" data-food="${dose}">${r.side || !L.foodName ? (r.side === 'high' ? 'What to eat' : sg ? 'Fast sugar choices' : 'Foods that have it') : L.foodName}</button>` : ''}<button class="btn" data-test="${t}">My results for this</button></div></div></div>`;
+}
+function sliderHTML() {
+  const id = LS.id, L = LESSON[id], p = me(), sg = id === 'sugar', t = lesTest(), mine = p ? (sg ? ['gluF', 'gluR'].map(k => [k, latest(k, p)]).filter(x => x[1]).sort((a, b) => a[1].t < b[1].t ? 1 : -1)[0] : latest(t, p) && [t, latest(t, p)]) : null, a1 = sg && p && latest('a1c', p);
+  if (LS.x == null) LS.x = lesPos(id, L.stops[3]);
+  return `${sg ? `<p>Too low starves the brain within minutes. Too high harms the body over years, and very high can be an emergency.</p><div class="acts">${lset('fast', 1, 'Before eating', LS.fast)}${lset('fast', 0, 'After eating or any time', !LS.fast)}</div>` : ''}
+    <div class="field"><label for="l-x">Drag from low to high</label><input type="range" id="l-x" data-lrange="x" min="0" max="${(L.stops.length - 1) * 100}" step="1" value="${LS.x}"></div>${mine ? `<div class="acts"><button class="btn" data-lset="mine:${mine[0]}">Show my number: ${show(mine[0], mine[1].v)} (${when(mine[1].t)})</button></div>` : ''}
+    ${a1 ? `<p>Your last A1C was <b>${show('a1c', a1.v)}%</b> ${pill(a1.r.level)}. As an average sugar: 28.7 x ${show('a1c', a1.v)} - 46.7 = <b>${Math.round(28.7 * a1.v - 46.7)}</b> mg/dL.</p>` : ''}<div id="lesout" class="db in">${lesOut()}</div>${TEACH}`;
+}
+function lesBody() {
+  if (LS.id === 'sugar') { const i = LS.scene; return `<div class="acts">${SCENES.map((s, k) => `<button class="chip${k === i ? ' sel' : ''}" data-les="sugar:${k}" ${k === i ? 'aria-current="step"' : ''}>${k < 5 ? k + 1 + '. ' : ''}${s}</button>`).join('')}</div><h3>${SCENES[i]}</h3>${SCENE[i]()}<div class="acts">${i ? `<button class="btn" data-les="sugar:${i - 1}">Back</button>` : ''}${i < SCENES.length - 1 ? `<button class="btn main" data-les="sugar:${i + 1}">Next</button>` : '<button class="btn main" data-les="k">Next lesson: Potassium</button>'}</div>`; }
+  const L = LESSON[LS.id]; return `<div class="box"><h3>What ${L.name.replace(/^[A-Z](?=[a-z]+$)/, c => c.toLowerCase())} does for you</h3>${ul(L.job)}</div>${sliderHTML()}<h3>Quick question</h3>${quizHTML([L.quiz], LS.id)}`;
+}
+function openLesson(sel = 'sugar') {
+  const [id, sc] = sel.split(':'); if (id !== LS.id) LS.x = null; LS.id = id; LS.scene = +sc || 0;
+  open('Body lessons', `<p>A science class you can play with. For learning only: it does not diagnose, and your doctor's advice comes first.</p><div class="acts">${Object.entries(LESSON).map(([k, l]) => `<button class="chip${k === id ? ' sel' : ''}" data-les="${k}" aria-pressed="${k === id}">${l.name}</button>`).join('')}</div><div id="les" class="db in">${lesBody()}</div><div class="acts"><button class="btn" data-link="${LESSON[id].topic}">Videos and reading</button></div>`);
+  $('dlgt').focus({ preventScroll: true }); if (sc != null) $('les').scrollIntoView({ block: 'start' });
+}
+function lesSet(s) {
+  const i = s.indexOf(':'), k = s.slice(0, i), v = s.slice(i + 1), y = dlg.scrollTop;
+  if (k === 'on') LS.on = LS.on.includes(v) ? LS.on.filter(x => x !== v) : [...LS.on, v];
+  else if (k === 'ans') { if (!v) LS.ans = {}; else { const [q, a] = v.split('='); LS.ans[q] = +a; } }
+  else if (k === 'fast') LS.fast = v === '1';
+  else if (k === 'mine') { LS.fast = v === 'gluF'; LS.x = lesPos(LS.id, latest(v, me()).v); }
+  else LS[k] = v;
+  $('les').innerHTML = lesBody(); dlg.scrollTop = y; dlg.querySelector(`button[data-lset="${s}"]`)?.focus({ preventScroll: true });
+}
+document.addEventListener('input', e => { const k = e.target.dataset.lrange; if (!k) return; LS[k] = +e.target.value;
+  if (k === 'stage') { $('les').innerHTML = lesBody(); $('l-stage').focus({ preventScroll: true }); } else { $('lesout').innerHTML = lesOut(); e.target.setAttribute('aria-valuetext', `${lesVal(LS.id, LS.x)} ${TESTS[lesTest()].unit}`); } });
 /* ---- how to use: [title, body HTML, [[button text, data-act], ...]] ---- */
 const HOWTO = [
   ['Start here', () => `<ol><li>Press <b>Create my profile</b>. Add a name, birth date, sex and height: some normal ranges depend on them.</li><li>Tick any health conditions. Foods, drinks and exercises that may be unsafe for you are then left out.</li><li>Just looking? Try the sample person. A yellow box at the top removes it when you are done.</li></ol>`,
     () => people().some(p => p.sample) ? [['Remove sample data', 'unsample'], ['Create a profile', 'newprofile']] : me() ? [['Open my profile', 'profile']] : [['Create my profile', 'newprofile'], ['Try the sample person', 'sample']]],
   ['Add your results', () => `<ol><li><b>+ Lab results</b> is for the numbers on your lab report. Fill in only the ones you have.</li><li><b>+ Daily log</b> is for home checks: blood pressure, sugar, weight, oxygen and exercise minutes.</li><li>Check that the units match your report. A label beside the box rates the number as you type.</li><li>Made a mistake? Open <b>History</b>, then press Edit or Delete.</li></ol>`, () => [['Add lab results', 'lab'], ['Add a daily log', 'daily'], ['Open History', 'history']]],
   ['Read the colors', () => `<ul class="foods"><li>${pill(0)} In the usual range. Keep going.</li><li>${pill(1)} A little outside. Read the tips and bring it up at your next visit.</li><li>${pill(2)} Well outside. Call your doctor soon.</li><li>${pill(3)} Could be dangerous. Follow the instructions on the screen right away.</li></ul><p>Each result also shows which numbers belong to each level. If your doctor gave you your own range or target, add it in Profile.</p>`, () => [['Open my profile', 'profile']]],
-  ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Videos and reading', 'links']]],
+  ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
   ['Medicines, alarms and appointments', () => `<ol><li>In <b>Medicines</b>, add each one with its times. Press Taken or Skip when it is due.</li><li>In <b>Alarms and appointments</b>, add reminders to check blood pressure or sugar, eat, or exercise, and add your doctor visits.</li><li>Press anywhere on the page once so the browser allows sound.</li></ol><div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For anything you must not miss, also save the phone calendar file or set an alarm on your phone.</div>`, () => [['Medicines', 'meds'], ['Alarms and appointments', 'alarms']]],
   ['Trends and Doctor PDF', () => `<ol><li><b>Trends</b> draws a chart once a test has 2 or more results. The green area is normal.</li><li><b>Doctor PDF</b> makes one page for your visit: results outside normal, trends, medicines and your questions.</li></ol>`, () => [['Trends', 'trends'], ['Doctor PDF', 'doctor']]],
   ['Family and other devices', () => `<ol><li>Press <b>+ Person</b> to add a family member. Switch people with the name box in the top bar.</li><li>Each phone or PC keeps its own data. To move it, open <b>Backup</b>, save a file with a password, and open that file on the other device.</li><li>Save a backup often. A lost password cannot be recovered.</li></ol>`, () => [['Add a person', 'newprofile'], ['Backup', 'data']]],
@@ -1476,7 +1642,7 @@ function openTest(key) {
   const hist = live(p).filter(e => valueOf(key, e.vals) != null).slice(0, 12), n = notes(key, r, p);
   open(esc(t.full), `${L ? `<div class="box b${r.level}"><div class="big">${show(key, L.v)} <small style="font-size:16px">${t.unit}</small></div>${pill(r.level, r.cat ? ` (${r.cat})` : r.side ? ` (${r.side})` : '')} &middot; ${when(L.t)}<p style="margin-top:6px"><b>How it was rated:</b> ${esc(r.why)}</p></div>` : '<p>No result yet for this test.</p>'}
     ${n.length ? `<div class="box b1">${n.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
-    ${r.level ? advice(key, r, p) : ''}
+    ${r.level ? advice(key, r, p) : ''}${LESSONOF[key] ? `<button class="btn" data-les="${LESSONOF[key]}">Lesson: ${LESSON[LESSONOF[key]].name} in the body</button>` : ''}
     <div><h3>Levels${limits(key, p).own ? ' (normal range from your lab)' : ''}</h3><div class="scroll"><table><tr><th>Level</th><th>Range</th></tr>${rows.map(([l, nm, x, on]) => `<tr class="${on ? 'on' : ''}"><td>${pill(l, nm ? ` (${nm})` : '')}</td><td>${esc(x)}</td></tr>`).join('')}</table></div></div>
     ${hist.length > 1 ? `<div><h3>Trend</h3>${chartBox(key, 0)}<p class="small"><b>Change:</b> ${change(key, series(key, p, 0, Date.now()))}</p></div><div><h3>Past results</h3><div class="scroll"><table>${hist.map(e => { const v = valueOf(key, e.vals); return `<tr><td>${when(e.t)}</td><td><b>${show(key, v)}</b></td><td>${pill(rate(key, v, p).level)}</td></tr>`; }).join('')}</table></div></div>` : ''}`);
   drawCharts();
@@ -1901,7 +2067,7 @@ async function doLoad() {
 
 /* ---- events ---- */
 const erase = p => Object.assign(p, { del: true, m: Date.now(), name: 'Deleted', birth: '', flags: [], ranges: {}, ht: null, ask: '', entries: [], meds: [], alarms: [], appts: [], doses: [] });
-const ACT = { guide: () => openGuide(), gobody: () => { dlg.close(); $('body').scrollIntoView({ block: 'start' }); }, lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
+const ACT = { lessons: () => openLesson(), guide: () => openGuide(), gobody: () => { dlg.close(); $('body').scrollIntoView({ block: 'start' }); }, lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
   addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.querySelector('input').focus(); } },
   testring: () => { bell(); if (sound().voice) setTimeout(() => say(`${me().name}, time for your medicine.`), 2000); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
   motion: () => { D.motion = !motion(); save(); render(); },
@@ -1909,9 +2075,9 @@ const ACT = { guide: () => openGuide(), gobody: () => { dlg.close(); $('body').s
   unsample: () => { if (!confirm('Remove the sample person and anything typed under it? People you added yourself stay.')) return; people().filter(p => p.sample).forEach(erase); D.cur = ''; save(); render(); dlg.close(); scrollTo(0, 0); },
   newappt: () => openAppt(), delprofile: () => { const p = me(); if (!confirm(`Delete ${p.name} and all ${live(p).length} entries from this browser? This cannot be undone.`)) return; erase(p); D.cur = ''; save(); render(); dlg.close(); } };
 document.addEventListener('click', e => {
-  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],[data-food],[data-exer],[data-logex],[data-link],[data-guide],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
+  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],[data-food],[data-exer],[data-logex],[data-link],[data-guide],[data-les],[data-lset],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
   if (d.days) { days = +d.days; return openTrends(); }
-  if (d.food) return openFoods(d.food); if (d.exer) return openExercise(d.exer); if (d.logex) return openLogEx(d.logex); if (d.link) return openLinks(d.link); if (d.guide) return openGuide(+d.guide);
+  if (d.food) return openFoods(d.food); if (d.exer) return openExercise(d.exer); if (d.logex) return openLogEx(d.logex); if (d.link) return openLinks(d.link); if (d.guide) return openGuide(+d.guide); if (d.les) return openLesson(d.les); if (d.lset) return lesSet(d.lset);
   if (d.rmtime != null) { x.closest('.timerow').remove(); return document.querySelector('[data-act=addtime]').focus(); }
   if (d.editappt) return openAppt(p.appts.find(q => q.id === d.editappt));
   if (d.ring) return answer(d.ring, d.k);

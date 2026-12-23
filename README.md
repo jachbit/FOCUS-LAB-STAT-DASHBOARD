@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v1.7.0
+# F.O.C.U.S.© Human Body Lab v1.8.1
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -54,6 +54,19 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 ## How to use guide (v1.7.0)
 - "New here? How to use" is the first button. It blinks once every 1.5 seconds until the guide is opened on that device, then stays as a plain "How to use" button. With "Pause motion" on it stays orange and does not blink.
 - 8 short steps with Back and Next, and buttons that open the window each step describes.
+
+## Body lessons (v1.8.0)
+- Sugar: 5 moving scenes (why we need it, insulin as the key, low to high, years of high sugar, taking control), a 6-question quiz, and when to get help.
+- Potassium, sodium, magnesium, calcium, phosphorus, iron, vitamin D and B12: what each does, a slider from too low to too high with a moving drawing, the body parts it can affect, what to do, and one question.
+- The sliders use the same ranges and advice as the results. "Show my number" puts the latest saved result on the slider.
+- Teaching drawings, not predictions. The meal and habit curves are ours: start + rise x (t / peak) x e^(1 - t / peak). Their sizes are chosen to show the idea, not measured. The early / later / late steps carry no years, because the time differs for each person.
+- Not reviewed by a clinician. General knowledge without a source checked here: how each nutrient drawing looks (water moving in and out of cells, bone, nerve coating), how high sugar feels at each step, and metformin or acid reducers lowering B12.
+- Sources read 2026-12-22: insulin, types and A1C goal https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes and .../managing-diabetes ; low sugar .../preventing-problems/low-blood-glucose-hypoglycemia ; eyes, kidneys, feet, heart: the matching pages under https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems
+- 76 / 50 / 60 percent (type 1): https://www.niddk.nih.gov/about-niddk/research-areas/diabetes/blood-glucose-control-studies-type-1-diabetes-dcct-edic ; 58 percent: https://www.niddk.nih.gov/about-niddk/research-areas/diabetes/diabetes-prevention-program-dpp ; ketoacidosis: https://medlineplus.gov/ency/article/000320.htm ; very high sugar: https://medlineplus.gov/ency/article/000304.htm
+- Brain, 2 and 20 percent: https://pmc.ncbi.nlm.nih.gov/articles/PMC3900881/ (read as a search summary). Nutrient jobs: https://medlineplus.gov/ency/article/002413.htm (potassium), 002423 (magnesium), 002412 (calcium), 002424 (phosphorus), 002422 (iron), 002405 (vitamin D), 002403 (B12), https://medlineplus.gov/sodium.html
+
+## Narrow windows (v1.8.1)
+- Cards and their lines stay beside the body down to a window 760 pixels wide (it was 1,060). Below that, and on phones, the cards sit under the body without lines.
 
 ## Trends, calculated numbers, doctor PDF (v1.2.0)
 - Trends: one chart per test with 2 or more results; 30 days, 90 days, 1 year or all. Green area = normal.

@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const E = new Function(src + '; return { DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
+const E = new Function(src + '; return { LESSON, LESSONOF, lesVal, lesPos, MEALS, HABITS, habitCurve, sugarAt, DAMAGE, feelOf, SUGARQUIZ, DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
 const P = (x = {}) => ({ sex: 'M', flags: [], ranges: {}, entries: [], meds: [], alarms: [], doses: [], ...x });
 const lv = (k, v, p = P()) => { const r = E.rate(k, v, p); return r.level + r.side; };
 const eq = (k, table, p) => { for (const [v, want] of table) assert.equal(lv(k, v, p), want, `${k} ${JSON.stringify(v)}`); };
@@ -104,6 +104,14 @@ assert.deepEqual(E.cleanProfiles([{ id: 'good', entries: [{ id: 'e12', t: '2026-
 // ---- links: https only, known topics, no repeats ----
 for (const [tp, k, n, who, u] of E.LINKS) { tp.split(' ').forEach(x => assert(E.TOPICS[x], x)); assert('vrp'.includes(k) && n && who && /^https:\/\/[\w.-]+\//.test(u), n); assert.equal(k === 'v', u.startsWith('https://www.youtube.com/watch?v=')); }
 assert.equal(new Set(E.LINKS.map(l => l[4])).size, E.LINKS.length); for (const t of Object.keys(E.TOPICS)) if (t !== 'all') assert(E.LINKS.some(l => l[0].split(' ').includes(t)), t); for (const k of Object.keys(E.TESTS)) assert(E.TOPICS[E.topicOf(k)]);
+// ---- body lessons ----
+for (const [id, l] of Object.entries(E.LESSON)) { const T = E.TESTS[l.t]; assert(T && E.TOPICS[l.topic], id); assert(l.stops.every((x, i) => !i || x > l.stops[i - 1]), id); if (l.food && l.food.startsWith('n:')) assert(E.NUT[l.food.slice(2)], id);
+  const seen = new Set(); let last = -1; for (let x = 0; x <= (l.stops.length - 1) * 100; x++) { const v = E.lesVal(id, x), r = E.rate(l.t, v, P()); assert(v >= T.min && v <= T.max && v >= last, `${id} ${v}`); last = v; seen.add(r.level + r.side); if (r.level) assert(E.guide(l.t, r.side), `${id} ${r.side}`); }
+  for (const b of E.bands(l.t, P())) assert(seen.has(b[0] + (b[1] || '')), `${id}: the slider never shows ${b[0]} ${b[1]}`); for (const s of l.stops) assert(Math.abs(E.lesVal(id, E.lesPos(id, s)) - s) < .06, `${id} ${s}`); if (id !== 'sugar') assert(l.job.length && l.see.length === 3 && l.quiz[1][l.quiz[2]], id); }
+assert.equal(E.lesPos('sugar', 5), 0); assert.equal(E.lesVal('sugar', E.lesPos('sugar', 900)), 600); assert.equal(E.lesVal('sugar', E.lesPos('sugar', 62)), 62);
+for (const [k, l] of Object.entries(E.LESSONOF)) assert(E.TESTS[k] && E.LESSON[l]); for (const d of E.DAMAGE) assert(E.ORGANS[d[0]] && d[2].length === 3 && d[3]); for (const q of E.SUGARQUIZ) assert(q[1][q[2]] && q[3]);
+const pk = c => E.sugarAt(c, c.peak); assert.equal(Math.round(pk(E.habitCurve([]))), 290); for (const h of Object.keys(E.HABITS)) assert(pk(E.habitCurve([h])) < 290, h); assert(pk(E.habitCurve(Object.keys(E.HABITS))) > 100); assert(pk(E.MEALS.soda[1]) > pk(E.MEALS.rice[1]) && pk(E.MEALS.rice[1]) > pk(E.MEALS.beans[1]) && pk(E.MEALS.beans[1]) > pk(E.MEALS.veg[1]));
+assert(/seizure/.test(E.feelOf(40)) && /Shaky/.test(E.feelOf(60)) && /Steady/.test(E.feelOf(100)) && /coma/.test(E.feelOf(500)));
 // ---- schedules ----
 const T = (...a) => new Date(...a).getTime(), all = [0, 1, 2, 3, 4, 5, 6];
 const med = x => ({ id: 'med1', m: 1, on: true, del: false, times: ['08:00', '20:00'], days: all, since: '2026-12-20T00:00', name: 'Pill, A; b', dose: '10 mg', note: '', per: 1, left: 10, countAt: T(2026, 11, 20), ...x });
