@@ -182,7 +182,9 @@
     #wires { display: none; }
     .col { justify-content: flex-start; } #body { max-height: 86vh; }
   }
+  #menubtn, #allbtn { display: none; } #inapp { margin: 12px 16px 0; } #inapp[hidden] { display: none; } #inapp .btn { display: block; margin-top: 8px; } #addr { font-weight: 700; user-select: all; overflow-wrap: anywhere; }
   @media (max-width: 680px) {
+    .bar .x, #summary .x { display: none; } .bar.all .x, #summary.all .x { display: revert; } #menubtn, #allbtn { display: block; } #menubtn { border-color: var(--accent); }
     .header { grid-template-columns: 1fr; text-align: center; gap: 6px; padding: 10px 16px; } .hright { text-align: center; }
     .bar, .stage, #calcs, #more { padding-inline: 16px; } #summary, #warn, #today-strip, #soundnote { margin-inline: 16px; } #soundnote { width: calc(100% - 32px); }
     .stage { grid-template-columns: minmax(0,1fr); } .push { margin-left: 0; }
@@ -201,24 +203,26 @@
   <div class="hright"><b>Jachbit 2026</b><div id="clock"></div><div id="today"></div></div>
 </header>
 
-<nav class="bar" aria-label="Main">
+<div id="inapp" class="box b1" role="note" hidden><b>You opened this inside another app, such as Messenger or Facebook.</b> Results you type here may not be there next time, alarms stop when you close it, and saving files may not work. Press the menu (three dots) at the top or bottom of the screen and choose to open it in your browser. Or copy this address into your browser: <span id="addr"></span> <button class="btn main" data-act="copyaddr">Copy the address</button></div>
+<nav class="bar" id="bar" aria-label="Main">
   <button class="btn" data-act="guide" id="guidebtn">How to use</button>
   <select id="who" aria-label="Profile"></select>
   <button class="btn main" data-act="lab">+ Lab results</button>
   <button class="btn main" data-act="daily">+ Daily log</button>
-  <button class="btn" data-act="trends">Trends</button>
+  <button class="btn x" data-act="trends">Trends</button>
   <button class="btn" data-act="meds">Medicines</button>
   <button class="btn" data-act="foods">Foods and drinks</button>
-  <button class="btn" data-act="exer">Exercise</button>
-  <button class="btn" data-act="lessons">Body lessons</button>
-  <button class="btn" data-act="links">Videos and reading</button>
+  <button class="btn x" data-act="exer">Exercise</button>
+  <button class="btn x" data-act="lessons">Body lessons</button>
+  <button class="btn x" data-act="links">Videos and reading</button>
   <button class="btn" data-act="alarms">Alarms and appointments</button>
-  <button class="btn" data-act="history">History</button>
-  <button class="btn" data-act="doctor">Doctor PDF</button>
-  <button class="btn push" data-act="profile">Profile</button>
-  <button class="btn" data-act="newprofile">+ Person</button>
-  <button class="btn" data-act="data">Backup</button>
-  <button class="btn" data-act="theme" id="themebtn"></button>
+  <button class="btn x" data-act="history">History</button>
+  <button class="btn x" data-act="doctor">Doctor PDF</button>
+  <button class="btn push x" data-act="profile">Profile</button>
+  <button class="btn x" data-act="newprofile">+ Person</button>
+  <button class="btn x" data-act="data">Backup</button>
+  <button class="btn x" data-act="theme" id="themebtn"></button>
+  <button class="btn" data-act="menu" id="menubtn" aria-expanded="false">More</button>
 </nav>
 <div id="warn" role="alert"></div>
 <button id="soundnote">Click here once so alarms can make sound. Browsers block sound until you click.</button>
@@ -238,7 +242,7 @@
 
 <script id="engine">
 'use strict';
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
 const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
 
@@ -1274,6 +1278,10 @@ function merge(a, b) {
   }
   return [...by.values()];
 }
+/* Phones: how many results stay in view. Every High Risk and Critical one, and at least 3. levels = sorted, worst first */
+const few = levels => { const n = Math.max(3, levels.filter(l => l >= 2).length); return levels.length - n < 2 ? levels.length : n; };
+/* Opened inside Messenger, Facebook, Instagram or another app's own small browser? */
+const inApp = ua => /FBAN|FBAV|FB_IAB|Instagram|; wv\)/.test(ua);
 </script>
 
 <script id="pics">
@@ -1436,12 +1444,12 @@ function render() {
   $('summary').innerHTML = !has ? `<h2>Start with a profile</h2><button class="btn main" data-act="newprofile">Create my profile</button><button class="btn" data-act="sample">Try it with a sample person</button>`
     : !all.length ? '<h2>No results yet</h2><span>Add your lab results or a daily log to see your levels.</span>'
     : !bad.length ? `<h2 class="c0">All ${all.length} latest results are normal</h2>`
-    : `<h2>${bad.length} of ${all.length} latest results need attention</h2>` + bad.map(([k, L]) => `<button class="chip" data-test="${k}">${TESTS[k].name} ${show(k, L.v)} ${pill(L.r.level)}</button>`).join('');
-  if (p.sample) $('summary').insertAdjacentHTML('afterbegin', '<div class="box b1" style="flex-basis:100%"><b>This is made-up sample data.</b> <button class="btn main" data-act="unsample" style="margin-left:8px">Remove sample data and start fresh</button></div>');
+    : `<h2>${bad.length} of ${all.length} latest results need attention</h2>` + bad.map(([k, L], i) => `<button class="chip${i < few(bad.map(b => b[1].r.level)) ? '' : ' x'}" data-test="${k}">${TESTS[k].name} ${show(k, L.v)} ${pill(L.r.level)}</button>`).join('') + (few(bad.map(b => b[1].r.level)) < bad.length ? `<button class="btn" id="allbtn" data-act="allres" aria-expanded="${$('summary').classList.contains('all')}">${$('summary').classList.contains('all') ? 'Show fewer' : `Show all ${bad.length}`}</button>` : '');
+  if (p.sample) $('summary').insertAdjacentHTML('afterbegin', '<div class="box b1" style="flex-basis:100%"><b>This is made-up sample data.</b> <button class="btn main" data-act="unsample" style="margin:4px 0">Remove sample data and start fresh</button></div>');
   const o = organLevels(p);
   $('bodypic').setAttribute('href', BODYPIC[theme() === 'dark' ? 'dark' : 'light']); document.querySelectorAll('#art .org').forEach(g => g.setAttribute('class', 'org o' + o[g.dataset.org].level));
   document.querySelectorAll('#body .org').forEach(g => { const k = g.dataset.org, l = o[k].level; g.setAttribute('class', `org o${l}`); const s = ORGANS[k][0] + (l ? `: linked to a ${LEVEL[l]} result` : ''); g.setAttribute('aria-label', s); g.querySelector('title').textContent = s; });
-  $('organs').innerHTML = Object.entries(ORGANS).sort((a, b) => o[b[0]].level - o[a[0]].level).map(([k, [n]]) => `<button class="chip" data-org="${k}">${n}${o[k].level ? ` <i class="c${o[k].level}">${ICON[o[k].level]} ${LEVEL[o[k].level]}</i>` : ''}</button>`).join('');
+  $('organs').innerHTML = Object.entries(ORGANS).sort((a, b) => o[b[0]].level - o[a[0]].level).map(([k, [n]]) => `<button class="chip" data-org="${k}">${n}${o[k].level ? ` <i class="c${o[k].level}">${ICON[o[k].level]} ${LEVEL[o[k].level]}</i>` : ''}</button>`).join('') + '<button class="chip" data-act="feet">Feet: daily check</button>';
   const hr = latest('pulse', p); $('body').style.setProperty('--beat', (60 / Math.max(40, Math.min(150, hr ? hr.v : 70))).toFixed(2) + 's');
   const cs = calcs(p, Date.now());
   $('calcs').innerHTML = cs.length ? `<h2>Calculated numbers</h2><div class="grid">${cs.map(c => `<div class="card calc"><b>${c.name}</b>${c.need ? `<p>${esc(c.need)}</p>` : `<div class="t"><span class="val">${c.text || c.v}</span><span>${c.unit}</span>${c.level == null ? '' : pill(c.level, c.side ? ` (${c.side})` : '')}</div><p><b>Math:</b> ${esc(c.why)}</p>${c.note ? `<p class="${c.level === 3 ? 'err' : ''}">${esc(c.note)}</p>` : ''}`}</div>`).join('')}</div>` : '';
@@ -1598,7 +1606,7 @@ const HOWTO = [
     () => people().some(p => p.sample) ? [['Remove sample data', 'unsample'], ['Create a profile', 'newprofile']] : me() ? [['Open my profile', 'profile']] : [['Create my profile', 'newprofile'], ['Try the sample person', 'sample']]],
   ['Add your results', () => `<ol><li><b>+ Lab results</b> is for the numbers on your lab report. Fill in only the ones you have.</li><li><b>+ Daily log</b> is for home checks: blood pressure, sugar, weight, oxygen and exercise minutes.</li><li>Check that the units match your report. A label beside the box rates the number as you type.</li><li>Made a mistake? Open <b>History</b>, then press Edit or Delete.</li></ol>`, () => [['Add lab results', 'lab'], ['Add a daily log', 'daily'], ['Open History', 'history']]],
   ['Read the colors', () => `<ul class="foods"><li>${pill(0)} In the usual range. Keep going.</li><li>${pill(1)} A little outside. Read the tips and bring it up at your next visit.</li><li>${pill(2)} Well outside. Call your doctor soon.</li><li>${pill(3)} Could be dangerous. Follow the instructions on the screen right away.</li></ul><p>Each result also shows which numbers belong to each level. If your doctor gave you your own range or target, add it in Profile.</p>`, () => [['Open my profile', 'profile']]],
-  ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li>Press the <b>feet</b> for a daily foot check, important with diabetes.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
+  ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li>Press the <b>feet</b> for a daily foot check, important with diabetes.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar. On a phone, press <b>More</b> to see every button.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
   ['Medicines, alarms and appointments', () => `<ol><li>In <b>Medicines</b>, add each one with its times. Press Taken or Skip when it is due.</li><li>In <b>Alarms and appointments</b>, add reminders to check blood pressure or sugar, eat, or exercise, and add your doctor visits.</li><li>Press anywhere on the page once so the browser allows sound.</li></ol><div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For anything you must not miss, also save the phone calendar file or set an alarm on your phone.</div>`, () => [['Medicines', 'meds'], ['Alarms and appointments', 'alarms']]],
   ['Trends and Doctor PDF', () => `<ol><li><b>Trends</b> draws a chart once a test has 2 or more results. The green area is normal.</li><li><b>Doctor PDF</b> makes one page for your visit: results outside normal, trends, medicines and your questions.</li></ol>`, () => [['Trends', 'trends'], ['Doctor PDF', 'doctor']]],
   ['Family and other devices', () => `<ol><li>Press <b>+ Person</b> to add a family member. Switch people with the name box in the top bar.</li><li>Each phone or PC keeps its own data. To move it, open <b>Backup</b>, save a file with a password, and open that file on the other device.</li><li>Save a backup often. A lost password cannot be recovered.</li></ol>`, () => [['Add a person', 'newprofile'], ['Backup', 'data']]],
@@ -2109,7 +2117,11 @@ async function doLoad() {
 
 /* ---- events ---- */
 const erase = p => Object.assign(p, { del: true, m: Date.now(), name: 'Deleted', birth: '', flags: [], ranges: {}, ht: null, ask: '', entries: [], meds: [], alarms: [], appts: [], doses: [] });
-const ACT = { feet: openFeet, lessons: () => openLesson(), guide: () => openGuide(), gobody: () => { dlg.close(); $('body').scrollIntoView({ block: 'start' }); }, lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
+const flipAll = (box, btn, on, off) => { const a = $(box).classList.toggle('all'); $(btn).textContent = a ? on : off; $(btn).setAttribute('aria-expanded', a); };
+if (inApp(navigator.userAgent)) { $('inapp').hidden = false; $('addr').textContent = location.origin + location.pathname; }
+const ACT = { menu: () => flipAll('bar', 'menubtn', 'Fewer buttons', 'More'), allres: () => flipAll('summary', 'allbtn', 'Show fewer', `Show all ${$('summary').querySelectorAll('.chip').length}`),
+  copyaddr: async () => { const b = document.querySelector('[data-act=copyaddr]'); try { await navigator.clipboard.writeText($('addr').textContent); b.textContent = 'Copied. Paste it into your browser.'; } catch { getSelection().selectAllChildren($('addr')); b.textContent = document.execCommand('copy') ? 'Copied. Paste it into your browser.' : 'Could not copy. Press and hold the address.'; } },
+  feet: openFeet, lessons: () => openLesson(), guide: () => openGuide(), gobody: () => { dlg.close(); $('body').scrollIntoView({ block: 'start' }); }, lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
   addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.querySelector('input').focus(); } },
   testring: () => { bell(); if (sound().voice) setTimeout(() => say(`${me().name}, time for your medicine.`), 2000); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
   motion: () => { D.motion = !motion(); save(); render(); },

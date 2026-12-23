@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v2.0.0
+# F.O.C.U.S.© Human Body Lab v2.0.1
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -67,6 +67,12 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 
 ## Narrow windows (v1.8.1)
 - Cards and their lines stay beside the body down to a window 760 pixels wide (it was 1,060). Below that, and on phones, the cards sit under the body without lines.
+
+## Phones (v2.0.1)
+- Shorter menu: the main buttons show, the rest open with More.
+- Shorter results list: every Critical and High Risk result always shows, and at least 3 in all. "Show all" opens the rest.
+- A Feet button in the body parts list opens the daily foot check.
+- A notice appears when the page is opened inside Messenger, Facebook, Instagram or a similar app, because results typed there may not be kept.
 
 ## Picture body (v2.0.0)
 - The body is now a detailed picture (made by Jachbit with an AI image tool), in a light and a dark version, built into the page so nothing loads from outside. See-through shapes on top of it click, take the level color and move: the heart beats, the lungs breathe and the blood flows.

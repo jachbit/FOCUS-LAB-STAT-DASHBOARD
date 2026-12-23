@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const E = new Function(src + '; return { LESSON, LESSONOF, lesVal, lesPos, MEALS, HABITS, habitCurve, sugarAt, DAMAGE, feelOf, SUGARQUIZ, DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
+const E = new Function(src + '; return { few, inApp, LESSON, LESSONOF, lesVal, lesPos, MEALS, HABITS, habitCurve, sugarAt, DAMAGE, feelOf, SUGARQUIZ, DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
 const P = (x = {}) => ({ sex: 'M', flags: [], ranges: {}, entries: [], meds: [], alarms: [], doses: [], ...x });
 const lv = (k, v, p = P()) => { const r = E.rate(k, v, p); return r.level + r.side; };
 const eq = (k, table, p) => { for (const [v, want] of table) assert.equal(lv(k, v, p), want, `${k} ${JSON.stringify(v)}`); };
@@ -181,4 +181,8 @@ for (const [nm, p, q] of [['normal', { ...full, meds: [med({ name: 'Lisinopril' 
   const xr = +d.text.match(/startxref\n(\d+)/)[1]; assert.equal(d.text.slice(xr, xr + 4), 'xref'); [...d.text.matchAll(/^(\d{10}) 00000 n/gm)].forEach((m, i) => assert(d.text.slice(+m[1]).startsWith(`${i + 1} 0 obj`)));
   if (process.env.PDF_OUT) fs.writeFileSync(path.join(process.env.PDF_OUT, `doctor_${nm}.pdf`), d.text);
 }
+// phone list: every High Risk and Critical result stays in view, at least 3, and never a button that hides only one
+for (const [lv2, want] of [[[], 0], [[1], 1], [[2, 1, 1, 1], 4], [[2, 2, 1, 1, 1, 1], 3], [[3, 2, 2, 2, 2, 1, 1], 5], [[3, 3, 2, 2], 4]]) assert.equal(E.few(lv2), want, lv2.join());
+for (const ua of ['Mozilla/5.0 (Linux; Android 14; SM-S901U; wv) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36 [FB_IAB/Orca-Android;FBAV/460.0]', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/MessengerLiteForiOS;FBAV/460]']) assert(E.inApp(ua));
+for (const ua of ['Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36 EdgA/126.0', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36']) assert(!E.inApp(ua));
 console.log('All engine checks passed.');
