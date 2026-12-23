@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v1.8.1
+# F.O.C.U.S.© Human Body Lab v2.0.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -67,6 +67,15 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 
 ## Narrow windows (v1.8.1)
 - Cards and their lines stay beside the body down to a window 760 pixels wide (it was 1,060). Below that, and on phones, the cards sit under the body without lines.
+
+## Picture body (v2.0.0)
+- The body is now a detailed picture (made by Jachbit with an AI image tool), in a light and a dark version, built into the page so nothing loads from outside. See-through shapes on top of it click, take the level color and move: the heart beats, the lungs breathe and the blood flows.
+- The brain, eyes, thyroid, kidneys, pancreas, spine and muscles are drawn on top, because the picture does not show them clearly. From the front the kidneys and pancreas sit behind the gut; they are drawn in front so they can be seen and pressed.
+- A normal organ keeps a calm color. Yellow, orange and red tints with rings mean a result outside normal. Organ close-ups are still our own drawings.
+
+## Full-body figure (v1.9.0)
+- The figure is redrawn from head to toes, with legs, knees, ankles and feet, branching vessels, and target circles where the card lines land. It is our own drawing (SVG), with no picture file. All 14 parts still click, change color and move.
+- Press the feet for the daily foot check. Source: NIDDK, Diabetes and Foot Problems.
 
 ## Trends, calculated numbers, doctor PDF (v1.2.0)
 - Trends: one chart per test with 2 or more results; 30 days, 90 days, 1 year or all. Green area = normal.
