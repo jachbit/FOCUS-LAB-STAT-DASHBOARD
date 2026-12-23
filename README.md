@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v1.6.0
+# F.O.C.U.S.© Human Body Lab v1.7.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -50,6 +50,10 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 - General education, not reviewed by a clinician. General knowledge without a source checked here: breath-holding, creatine, ginger with warfarin, licorice, hibiscus in pregnancy, tooth enamel, tea and iron, caffeine and pulse.
 - Exercise sources (mostly read as search summaries): https://www.cdc.gov/physical-activity-basics/guidelines/adults.html , https://www.ihs.gov/diabetes/clinician-resources/soc/physical-activity1/ , https://pmc.ncbi.nlm.nih.gov/articles/PMC6908414/ , https://www.sutterhealth.org/health/exercising-with-high-blood-pressure , https://www.lung.org/lung-health-diseases/wellness/breathing-exercises , https://www.bonehealthandosteoporosis.org/wp-content/uploads/MovingSafely.pdf
 - Drink sources: https://www.kidney.org/news-stories/healthy-hydration-your-kidneys-what-to-sip-and-what-to-skip and https://www.kidneyfund.org/article/top-5-healthy-drinks-people-kidney-disease (read in full), https://www.kidney.org/kidney-topics/herbal-supplements-and-kidney-disease , https://www.nccih.nih.gov/health/green-tea , https://www.health.harvard.edu/nutrition/the-health-benefits-of-3-herbal-teas
+
+## How to use guide (v1.7.0)
+- "New here? How to use" is the first button. It blinks once every 1.5 seconds until the guide is opened on that device, then stays as a plain "How to use" button. With "Pause motion" on it stays orange and does not blink.
+- 8 short steps with Back and Next, and buttons that open the window each step describes.
 
 ## Trends, calculated numbers, doctor PDF (v1.2.0)
 - Trends: one chart per test with 2 or more results; 30 days, 90 days, 1 year or all. Green area = normal.
