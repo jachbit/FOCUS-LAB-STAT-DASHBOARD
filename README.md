@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v1.3.0
+# F.O.C.U.S.© Human Body Lab v1.4.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -17,6 +17,13 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 - Handling an alarm in one tab stops it in the others. Handled alarms, snoozes and sound settings are per device; medicines, alarms and doses travel in the backup file.
 - Phone calendar file (.ics): repeating events with alerts. Medicine names are left out unless ticked, because calendars are usually stored online.
 - No drug interaction checks.
+
+## Appointments (v1.4.0)
+- One date and time each, with one or more reminders: 1 day, 2 hours, 1 hour, 30, 15 or 5 minutes before, or at the time. The window shows when each one rings. Times are the device's local time.
+- Only the newest reminder counts. One missed while the page was closed rings when the page opens, until 1 hour after the appointment starts.
+- The voice and pop-up say only that there is an appointment. The calendar file writes "Appointment" unless names are ticked, and has no past appointments.
+- Remove button beside each alarm or medicine time; Delete inside each edit window; "Remove sample data and start fresh" at the top while the sample person is shown.
+- A version older than 1.4.0 ignores appointments in a backup file, so update every device first.
 
 ## Trends, calculated numbers, doctor PDF (v1.2.0)
 - Trends: one chart per test with 2 or more results; 30 days, 90 days, 1 year or all. Green area = normal.

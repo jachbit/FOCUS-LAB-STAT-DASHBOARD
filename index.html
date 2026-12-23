@@ -64,7 +64,7 @@
   .med { display: grid; gap: 6px; } .med .t { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .med .t b { font-size: 16px; }
   .slot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); } .slot > span:first-child { flex: 1 1 210px; }
   .days { display: flex; flex-wrap: wrap; gap: 4px 12px; } .days label { display: flex; gap: 6px; align-items: center; min-height: 38px; font-weight: 700; } .days input { width: 20px; height: 20px; }
-  #times { display: flex; flex-wrap: wrap; gap: 8px; }
+  #times { display: flex; flex-wrap: wrap; gap: 8px 16px; } .timerow { display: flex; gap: 6px; }
   #ring { border: 3px solid var(--yellow); width: min(560px, calc(100vw - 20px)); } #ring .big { text-align: center; } #ring .btn { min-height: 50px; font-size: 16px; }
 
   .stage { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(300px,410px) minmax(0,1fr); gap: 48px; padding: 0 20px 20px; max-width: 1680px; margin: auto;
@@ -185,7 +185,7 @@
   <button class="btn main" data-act="daily">+ Daily log</button>
   <button class="btn" data-act="trends">Trends</button>
   <button class="btn" data-act="meds">Medicines</button>
-  <button class="btn" data-act="alarms">Alarms</button>
+  <button class="btn" data-act="alarms">Alarms and appointments</button>
   <button class="btn" data-act="history">History</button>
   <button class="btn" data-act="doctor">Doctor PDF</button>
   <button class="btn push" data-act="profile">Profile</button>
@@ -211,7 +211,7 @@
 
 <script id="engine">
 'use strict';
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
 const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
 
@@ -543,6 +543,16 @@ function slots(item, from, to) {
   }
   return out.sort((x, y) => x.at - y.at);
 }
+/* Appointments: one date and time, with one or more reminders (minutes before). x.at = when the reminder rings, x.start = the appointment. */
+const REMIND = [[1440, '1 day before'], [120, '2 hours before'], [60, '1 hour before'], [30, '30 minutes before'], [15, '15 minutes before'], [5, '5 minutes before'], [0, 'At the time']];
+const startOf = a => new Date(`${a.date}T${a.time}`).getTime();
+function apptSlots(a, from = 0, to = Infinity) {
+  if (a.del || !a.on) return []; const start = startOf(a), since = a.since ? new Date(a.since).getTime() : 0;
+  return a.before.map(b => {
+    const d = new Date(start); if (b === 1440) d.setDate(d.getDate() - 1); else d.setTime(start - b * MIN);     // a day before = same clock time, also when the clocks change
+    return { item: a, start, before: b, at: d.getTime(), d: dayStr(d), time: `${p2(d.getHours())}:${p2(d.getMinutes())}`, key: `${slotKey(a.id, a.date, a.time)}-${b}` };
+  }).filter(x => x.at >= since && x.at >= from && x.at <= to).sort((x, y) => x.at - y.at);
+}
 const doseMap = p => new Map(p.doses.filter(x => !x.del).map(x => [x.id, x]));
 const RING_FOR = 60 * MIN, SNOOZE_LIMIT = 6 * 60 * MIN;
 /* What should be ringing now. state[key] = 0 when handled, or the time a snooze ends. An alarm missed by up to an hour
@@ -555,6 +565,10 @@ function ringing(people, now, state) {
       const st = state[x.key]; if (kind === 'med' && logged.has(x.key)) continue;
       if (st === undefined ? now - x.at < RING_FOR : st > 0 && st <= now) out.push({ ...x, p, kind });
     }
+    for (const a of p.appts || []) {      // only the newest reminder counts; a missed one still rings until 1 hour after the appointment starts
+      const x = apptSlots(a, 0, now).pop(), st = x && state[x.key];
+      if (x && now < x.start + RING_FOR && (st === undefined || st > 0 && st <= now)) out.push({ ...x, p, kind: 'appt' });
+    }
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -564,7 +578,10 @@ function nextAlarm(people, now, state = {}) {
     for (const [kind, list] of [['med', p.meds], ['alarm', p.alarms]]) for (const it of list) {
       const x = slots(it, now + 1, now + 8 * DAY).find(q => !logged.has(q.key)); if (x && (!best || x.at < best.at)) best = { ...x, p, kind };
       for (const q of slots(it, now - SNOOZE_LIMIT, now)) if (state[q.key] > now && !logged.has(q.key) && (!best || state[q.key] < best.at)) best = { ...q, at: state[q.key], p, kind, snoozed: true };
-    } }
+    }
+    for (const a of p.appts || []) { const x = apptSlots(a, now + 1)[0], q = apptSlots(a, 0, now).pop();
+      if (x && (!best || x.at < best.at)) best = { ...x, p, kind: 'appt' };
+      if (q && state[q.key] > now && (!best || state[q.key] < best.at)) best = { ...q, at: state[q.key], p, kind: 'appt', snoozed: true }; } }
   return best;
 }
 /* Last 30 days, or since the schedule started. A dose not logged within an hour counts as missed. */
@@ -583,7 +600,7 @@ function supply(p, med) {
   return { left, taken, perDay, days, low: days != null ? days <= 7 : left <= med.per * 5,
     why: `${trim(med.left)} counted - ${trim(med.per)} x ${taken} taken = ${trim(left)} left${days != null ? `; ${trim(left)} / ${trim(perDay)} a day = ${days} ${days === 1 ? 'day' : 'days'}` : ''}` };
 }
-/* Phone calendar file: repeating events in local time, each with its own alert. Medicine names only when asked for. */
+/* Phone calendar file: repeating alarms and dated appointments in local time, with alerts. Medicine and appointment names only when asked for. */
 function calendar(p, withNames, now) {
   const e = t => t.replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, ' '), flat = t => t.replace(/[-:]/g, '');
   const fold = l => { const o = []; let cur = '', n = 0; for (const ch of l) { const b = new TextEncoder().encode(ch).length; if (n + b > 73) { o.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } o.push(cur); return o.join('\r\n'); };
@@ -596,7 +613,14 @@ function calendar(p, withNames, now) {
       it.days.length === 7 ? 'RRULE:FREQ=DAILY' : `RRULE:FREQ=WEEKLY;BYDAY=${it.days.map(d => DAYN[d].slice(0, 2).toUpperCase()).join(',')}`,
       `SUMMARY:${e(title)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   }
-  return { count: n, text: [...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n' };
+  let visits = 0;
+  for (const a of p.appts || []) { if (a.del || !a.on || startOf(a) <= now) continue; visits++;
+    const title = `${p.name}: ${withNames ? a.name : 'Appointment'}`;
+    L.push('BEGIN:VEVENT', `UID:${a.id}@focus-body-lab`, `DTSTAMP:${stamp}`, `DTSTART:${flat(a.date)}T${flat(a.time)}00`, 'DURATION:PT1H', `SUMMARY:${e(title)}`);
+    if (withNames && a.place) L.push(`LOCATION:${e(a.place)}`); if (withNames && a.note) L.push(`DESCRIPTION:${e(a.note)}`);
+    for (const b of a.before) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(title)}`, `TRIGGER:${b === 1440 ? '-P1D' : b ? `-PT${b}M` : 'PT0M'}`, 'END:VALARM');
+    L.push('END:VEVENT'); }
+  return { count: n, visits, text: [...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n' };
 }
 
 /* ---- calculated numbers: each shows its own math; level null = information only; need = what is missing ---- */
@@ -758,6 +782,8 @@ function cleanProfiles(list) {
   return list.filter(p => p && id(p.id)).map(p => ({
     meds: arr(p.meds).filter(x => x && id(x.id)).map(x => ({ ...plan(x), name: str(x.name, 60), dose: str(x.dose, 60), note: str(x.note, 200), per: num(x.per) && x.per > 0 ? x.per : 1, left: num(x.left) && x.left >= 0 ? x.left : null, countAt: num(x.countAt) ? x.countAt : 0 })),
     alarms: arr(p.alarms).filter(x => x && id(x.id)).map(x => ({ ...plan(x), type: Object.hasOwn(ALARMS, x.type) ? x.type : 'other', label: str(x.label, 60) })),
+    appts: arr(p.appts).filter(x => x && id(x.id) && stamp.test(`${x.date}T${x.time}`) && isFinite(startOf(x))).map(x => ({ id: x.id, m: num(x.m) ? x.m : 0, del: !!x.del, on: x.on !== false, since: stamp.test(x.since || '') ? x.since : '',
+      date: x.date, time: x.time, before: REMIND.map(q => q[0]).filter(b => arr(x.before).includes(b)), name: str(x.name, 60), place: str(x.place, 80), note: str(x.note, 200) })),
     doses: arr(p.doses).filter(x => x && id(x.id) && id(x.med) && stamp.test(x.t || '') && ['taken', 'skipped'].includes(x.s)).map(x => ({ id: x.id, m: num(x.m) ? x.m : 0, del: !!x.del, med: x.med, t: x.t, s: x.s, at: num(x.at) ? x.at : 0 })),
     id: p.id, m: num(p.m) ? p.m : 0, del: !!p.del, sample: !!p.sample, name: String(p.name || 'No name').slice(0, 40), sex: ['M', 'F'].includes(p.sex) ? p.sex : '',
     birth: /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '', wu: p.wu === 'kg' ? 'kg' : 'lb', ht: num(p.ht) && p.ht >= 90 && p.ht <= 250 ? p.ht : null, ask: str(p.ask, 1500), flags: (Array.isArray(p.flags) ? p.flags : []).filter(f => Object.hasOwn(FLAGS, f)),
@@ -776,7 +802,7 @@ function merge(a, b) {
       for (const e of p[k] || []) { const x = es.get(e.id); if (!x || e.m > x.m) es.set(e.id, e); }
       return [...es.values()];
     };
-    by.set(p.id, top.del ? { ...top } : { ...top, entries: join('entries'), meds: join('meds'), alarms: join('alarms'), doses: join('doses') });
+    by.set(p.id, top.del ? { ...top } : { ...top, entries: join('entries'), meds: join('meds'), alarms: join('alarms'), appts: join('appts'), doses: join('doses') });
   }
   return [...by.values()];
 }
@@ -806,7 +832,7 @@ function save() {
 const warn = m => { $('warn').textContent = m; $('warn').style.display = 'block'; };
 const people = () => D.profiles.filter(p => !p.del);
 const me = () => people().find(p => p.id === D.cur) || people()[0] || null;
-const blank = { flags: [], ranges: {}, entries: [], meds: [], alarms: [], doses: [], sex: '' };
+const blank = { flags: [], ranges: {}, entries: [], meds: [], alarms: [], appts: [], doses: [], sex: '' };
 
 /* ---- drawing the body ---- */
 const X = 220;
@@ -913,6 +939,7 @@ function render() {
     : !all.length ? '<h2>No results yet</h2><span>Add your lab results or a daily log to see your levels.</span>'
     : !bad.length ? `<h2 class="c0">All ${all.length} latest results are normal</h2>`
     : `<h2>${bad.length} of ${all.length} latest results need attention</h2>` + bad.map(([k, L]) => `<button class="chip" data-test="${k}">${TESTS[k].name} ${show(k, L.v)} ${pill(L.r.level)}</button>`).join('');
+  if (p.sample) $('summary').insertAdjacentHTML('afterbegin', '<div class="box b1" style="flex-basis:100%"><b>This is made-up sample data.</b> <button class="btn main" data-act="unsample" style="margin-left:8px">Remove sample data and start fresh</button></div>');
   const o = organLevels(p);
   document.querySelectorAll('.org').forEach(g => { const k = g.dataset.org, l = o[k].level; g.setAttribute('class', `org o${l}`); const s = ORGANS[k][0] + (l ? `: linked to a ${LEVEL[l]} result` : ''); g.setAttribute('aria-label', s); g.querySelector('title').textContent = s; });
   $('organs').innerHTML = Object.entries(ORGANS).sort((a, b) => o[b[0]].level - o[a[0]].level).map(([k, [n]]) => `<button class="chip" data-org="${k}">${n}${o[k].level ? ` <i class="c${o[k].level}">${ICON[o[k].level]} ${LEVEL[o[k].level]}</i>` : ''}</button>`).join('');
@@ -1130,7 +1157,7 @@ function saveProfile() {
   const ht = readHeight(); if (!bad && ht != null && !(ht >= 90 && ht <= 250)) bad = 'Check the height.';
   if (bad) { $('err').textContent = bad; return; }
   const x = { name, birth, ht, sex: $('p-sex').value, wu: $('p-wu').value, flags: [...document.querySelectorAll('[data-flag]:checked')].map(c => c.dataset.flag), ranges, m: Date.now() };
-  if (newP) { const p = { id: uid(), del: false, sample: false, entries: [], meds: [], alarms: [], doses: [], ...x }; D.profiles.push(p); D.cur = p.id; } else Object.assign(me(), x);
+  if (newP) { const p = { id: uid(), del: false, sample: false, entries: [], meds: [], alarms: [], appts: [], doses: [], ...x }; D.profiles.push(p); D.cur = p.id; } else Object.assign(me(), x);
   save(); render(); dlg.close(); navigator.storage?.persist?.();
 }
 function sample() {
@@ -1143,6 +1170,7 @@ function sample() {
   const med = (name, dose, times, left, per = 1) => ({ id: uid(), m: Date.now(), del: false, on: true, since: day(10, '00:00'), times, days: [0, 1, 2, 3, 4, 5, 6], name, dose, note: '', per, left, countAt: new Date(day(10, '00:00')).getTime() });
   p.meds = [med('Lisinopril', '10 mg', ['08:00'], 16), med('Fish oil', '1 softgel', ['08:00', '20:00'], 60)]; p.doses = [];
   p.alarms = [{ id: uid(), m: Date.now(), del: false, on: true, since: localNow(), times: ['07:30', '19:30'], days: [0, 1, 2, 3, 4, 5, 6], type: 'bp', label: '' }];
+  p.appts = [{ id: uid(), m: Date.now(), del: false, on: true, since: localNow(), date: day(-5, '').slice(0, 10), time: '09:00', before: [1440, 60], name: 'Blood test', place: 'City Lab', note: 'Ask if you need to fast' }];
   p.meds.forEach((q, i) => slots(q, 0, Date.now() - 2 * RING_FOR).forEach((x, n) => { if ((n + i) % 7 !== 5) p.doses.push({ id: x.key, m: Date.now(), del: false, med: q.id, t: `${x.d}T${x.time}`, s: 'taken', at: x.at }); }));
   D.profiles.push(p); D.cur = p.id; save(); render();
 }
@@ -1176,11 +1204,12 @@ function openMeds() {
       <div class="acts">${!m.times.length && m.on ? `<button class="btn main" data-prn="${esc(m.id)}">Log a dose now</button>` : ''}<button class="btn" data-editmed="${esc(m.id)}">Edit</button><button class="btn" data-toggle="meds" data-id="${esc(m.id)}">${m.on ? 'Pause' : 'Resume'}</button><button class="btn danger" data-remove="meds" data-id="${esc(m.id)}">Delete</button></div></div>`; }).join('')}
     ${meds.length ? '<p>This page does not check for drug interactions. Ask your pharmacist when you add a medicine or supplement.</p>' : ''}`);
 }
-const timeBox = t => `<input type="time" data-time aria-label="Time" value="${t}">`;
-const planFields = x => `<div class="field"><span class="lbl">Times</span><div id="times">${(x.times.length ? x.times : ['']).map(timeBox).join('')}</div><div class="acts"><button type="button" class="btn" data-act="addtime">+ Another time</button></div></div>
+const timeBox = t => `<span class="timerow"><input type="time" data-time aria-label="Time" value="${t}"><button type="button" class="btn danger" data-rmtime aria-label="Remove this time">Remove</button></span>`;
+const planFields = x => `<div class="field"><span class="lbl">Times</span><div id="times">${(x.times.length ? x.times : ['']).map(timeBox).join('')}</div><div class="acts"><button type="button" class="btn" data-act="addtime">+ Add a time</button></div></div>
   <div><span class="lbl">Days</span><div class="days">${DAYN.map((n, i) => `<label><input type="checkbox" data-day="${i}" ${x.days.includes(i) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>`;
 const readPlan = () => ({ times: [...new Set([...document.querySelectorAll('[data-time]')].map(i => i.value).filter(Boolean))].sort().slice(0, 8), days: [...document.querySelectorAll('[data-day]:checked')].map(i => +i.dataset.day) });
 const freshPlan = { times: [], days: [0, 1, 2, 3, 4, 5, 6] };
+const delBtn = (k, it, word) => `<button type="button" class="btn danger" data-remove="${k}" data-id="${esc(it.id)}">Delete this ${word}</button>`;
 let editId = '';
 function openMed(m) {
   editId = m ? m.id : ''; const x = m || { ...freshPlan, name: '', dose: '', note: '', per: 1, left: null }, u = m && supply(me(), m);
@@ -1191,7 +1220,7 @@ function openMed(m) {
     <div class="two"><div class="field"><label for="m-per">Pills each time</label><input id="m-per" type="number" step="any" min="0" inputmode="decimal" value="${x.per}"></div>
     <div class="field"><label for="m-left">Pills you have now (for refill reminders)</label><input id="m-left" type="number" step="any" min="0" inputmode="decimal" value="${u ? u.left : ''}" data-was="${u ? u.left : ''}"></div></div>
     <div class="field"><label for="m-note">Note (example: with food)</label><input id="m-note" maxlength="200" value="${esc(x.note)}"></div>
-    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
+    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button>${m ? delBtn('meds', m, 'medicine') : ''}</div></div></form>`);
 }
 const samePlan = (a, b) => a.times.join() === b.times.join() && a.days.join() === b.days.join();
 function saveMed() {
@@ -1208,23 +1237,50 @@ function saveMed() {
 
 /* ---- alarms ---- */
 function openAlarms() {
-  const p = me(); if (!p) return openProfile(true); const al = mine('alarms'), md = mine('meds').filter(m => m.on && m.times.length), S = sound();
-  open(`Alarms: ${esc(p.name)}`, `<div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For medicine you must not miss, also use the phone calendar file below or your phone's own alarm.</div>
-    <div class="acts"><button class="btn main" data-act="newalarm">+ Add alarm</button><button class="btn" data-act="testring">Test the sound</button></div>
-    ${al.map(a => `<div class="box med"><div class="t"><b>${esc(a.label || ALARMS[a.type][0])}</b>${a.on ? '' : '<span class="pill c1">Off</span>'}</div><p>${planText(a)}</p><div class="acts"><button class="btn" data-editalarm="${esc(a.id)}">Edit</button><button class="btn" data-toggle="alarms" data-id="${esc(a.id)}">${a.on ? 'Turn off' : 'Turn on'}</button><button class="btn danger" data-remove="alarms" data-id="${esc(a.id)}">Delete</button></div></div>`).join('') || '<p>No check, meal or weight alarms yet.</p>'}
+  const p = me(); if (!p) return openProfile(true); const al = mine('alarms'), md = mine('meds').filter(m => m.on && m.times.length), S = sound(), ap = mine('appts').sort((a, b) => startOf(a) - startOf(b)), soon = ap.filter(a => startOf(a) > Date.now()), past = ap.filter(a => startOf(a) <= Date.now()).reverse();
+  open(`Alarms and appointments: ${esc(p.name)}`, `<div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For a medicine or appointment you must not miss, also use the phone calendar file below or your phone's own alarm.</div>
+    <div class="acts"><button class="btn main" data-act="newalarm">+ Add alarm</button><button class="btn main" data-act="newappt">+ Add appointment</button><button class="btn" data-act="testring">Test the sound</button></div>
+    <div><h3>Appointments</h3>${soon.map(apptBox).join('') || '<p>No appointments coming up.</p>'}${past.length ? `<details><summary class="lbl">Past appointments (${past.length})</summary>${past.map(apptBox).join('')}</details>` : ''}</div>
+    <h3>Repeating alarms</h3>${al.map(a => `<div class="box med"><div class="t"><b>${esc(a.label || ALARMS[a.type][0])}</b>${a.on ? '' : '<span class="pill c1">Off</span>'}</div><p>${planText(a)}</p><div class="acts"><button class="btn" data-editalarm="${esc(a.id)}">Edit</button><button class="btn" data-toggle="alarms" data-id="${esc(a.id)}">${a.on ? 'Turn off' : 'Turn on'}</button><button class="btn danger" data-remove="alarms" data-id="${esc(a.id)}">Delete</button></div></div>`).join('') || '<p>No check, meal or weight alarms yet.</p>'}
     <div><h3>Medicine alarms</h3>${md.length ? ul(md.map(m => `${m.name}: ${planText(m)}`)) : '<p>None. They are set in Medicines.</p>'}</div>
     <div class="box"><h3>Sound on this device</h3><div class="two"><div class="field"><label for="s-vol">Volume</label><input id="s-vol" type="range" min="0" max="1" step="0.05" value="${S.vol}"></div><div class="checks"><label><input type="checkbox" id="s-voice" ${S.voice ? 'checked' : ''}>Speak the reminder</label></div></div>
-      <p>The voice says the person's name and the type of reminder, never the medicine name.</p>${'Notification' in window && Notification.permission === 'default' ? '<button class="btn" data-act="notify" style="margin-top:8px">Also show pop-up notices</button>' : 'Notification' in window && Notification.permission === 'granted' ? '<p><b>Pop-up notices are on.</b></p>' : ''}</div>
-    <form id="calf" class="box" novalidate><h3>Phone calendar file</h3><p>Saves ${esc(p.name)}'s alarms as repeating calendar events, so the phone alerts even when this page is closed.</p>
-      <div class="checks"><label><input type="checkbox" id="c-names">Include medicine names</label></div><p>Most calendars are stored online by Apple, Google or Microsoft, and other people may see them. Leave this off to show only "Medicine time".</p>
-      <p>iPhone: send yourself the file and open it. Google Calendar: import it at calendar.google.com on a computer. If you change alarms later, delete the old events before adding a new file.</p><div class="err" id="cerr" role="alert"></div><button class="btn main" style="margin-top:8px">Save calendar file</button></form>`);
+      <p>The voice says the person's name and the type of reminder, never the medicine or appointment name.</p>${'Notification' in window && Notification.permission === 'default' ? '<button class="btn" data-act="notify" style="margin-top:8px">Also show pop-up notices</button>' : 'Notification' in window && Notification.permission === 'granted' ? '<p><b>Pop-up notices are on.</b></p>' : ''}</div>
+    <form id="calf" class="box" novalidate><h3>Phone calendar file</h3><p>Saves ${esc(p.name)}'s alarms and coming appointments as calendar events, so the phone alerts even when this page is closed.</p>
+      <div class="checks"><label><input type="checkbox" id="c-names">Include medicine and appointment names</label></div><p>Most calendars are stored online by Apple, Google or Microsoft, and other people may see them. Leave this off to show only "Medicine time" and "Appointment".</p>
+      <p>iPhone: send yourself the file and open it. Google Calendar: import it at calendar.google.com on a computer. If you change anything later, delete the old events before adding a new file.</p><div class="err" id="cerr" role="alert"></div><button class="btn main" style="margin-top:8px">Save calendar file</button></form>`);
+}
+const apptWhen = a => `${DAYN[new Date(startOf(a)).getDay()]}, ${when(`${a.date}T${a.time}`)}`;
+const apptBox = a => { const gone = startOf(a) <= Date.now(), left = apptSlots(a, Date.now()); return `<div class="box med"><div class="t"><b>${esc(a.name)}</b>${gone || a.on ? '' : '<span class="pill c1">Off</span>'}</div><p><b>${apptWhen(a)}</b>${a.place ? `. ${esc(a.place)}` : ''}</p>${a.note ? `<p>${esc(a.note)}</p>` : ''}
+  ${gone || !a.on ? '' : left.length ? ul(left.map(x => `Rings ${DAYN[new Date(x.at).getDay()]}, ${when(`${x.d}T${x.time}`)} (${REMIND.find(q => q[0] === x.before)[1].toLowerCase()}${x.before ? ` ${clock12(a.time)}` : ''})`)) : '<p>All its reminders have already rung.</p>'}
+  <div class="acts"><button class="btn" data-editappt="${esc(a.id)}">Edit</button>${gone ? '' : `<button class="btn" data-toggle="appts" data-id="${esc(a.id)}">${a.on ? 'Turn off' : 'Turn on'}</button>`}<button class="btn danger" data-remove="appts" data-id="${esc(a.id)}">Delete</button></div></div>`; };
+function openAppt(a) {
+  editId = a ? a.id : ''; const x = a || { name: '', date: '', time: '', place: '', note: '', before: [1440, 60] };
+  open(`${a ? 'Edit' : 'Add'} appointment: ${esc(me().name)}`, `<form id="aptf" novalidate><div class="db" style="padding:0">
+    <div class="field"><label for="v-name">What (example: Doctor visit, blood test)</label><input id="v-name" maxlength="60" autocomplete="off" value="${esc(x.name)}"></div>
+    <div class="two"><div class="field"><label for="v-date">Date</label><input id="v-date" type="date" value="${x.date}"></div><div class="field"><label for="v-time">Time (this device's local time)</label><input id="v-time" type="time" value="${x.time}"></div></div>
+    <div><span class="lbl">Remind me (tick one or more)</span><div class="checks">${REMIND.map(([b, n]) => `<label><input type="checkbox" data-before="${b}" ${x.before.includes(b) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
+    <div class="two"><div class="field"><label for="v-place">Where (optional)</label><input id="v-place" maxlength="80" autocomplete="off" value="${esc(x.place)}"></div>
+    <div class="field"><label for="v-note">Note (example: bring my medicine list)</label><input id="v-note" maxlength="200" value="${esc(x.note)}"></div></div>
+    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button>${a ? delBtn('appts', a, 'appointment') : ''}</div></div></form>`);
+}
+function saveAppt() {
+  const p = me(), old = p.appts.find(x => x.id === editId), fail = m => { $('err').textContent = m; };
+  const x = { name: $('v-name').value.trim(), date: $('v-date').value, time: $('v-time').value, before: [...document.querySelectorAll('[data-before]:checked')].map(i => +i.dataset.before), place: $('v-place').value.trim(), note: $('v-note').value.trim(), m: Date.now() };
+  if (!x.name) return fail('Enter what the appointment is.'); if (!/^\d{4}-/.test(x.date) || !x.time) return fail('Enter the date and the time.');
+  if (!x.before.length) return fail('Tick at least one reminder.');
+  if (!old || old.date !== x.date || old.time !== x.time || old.before.join() !== x.before.join()) {
+    if (startOf(x) <= Date.now()) return fail('That date and time have already passed.');
+    x.since = localNow(); if (!apptSlots({ id: 'new', on: true, ...x }, Date.now()).length) return fail('Every reminder you ticked is already in the past. Tick a later one.');
+  }
+  if (old) Object.assign(old, x); else p.appts.push({ id: uid(), del: false, on: true, ...x });
+  save(); render(); openAlarms();
 }
 function openAlarm(a) {
   editId = a ? a.id : ''; const x = a || { ...freshPlan, type: 'bp', label: '' };
   open(`${a ? 'Edit' : 'Add'} alarm: ${esc(me().name)}`, `<form id="almf" novalidate><div class="db" style="padding:0"><div class="two">
     <div class="field"><label for="a-type">Reminder</label><select id="a-type">${Object.entries(ALARMS).map(([k, [n]]) => `<option value="${k}" ${x.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="field"><label for="a-label">Your own words (optional)</label><input id="a-label" maxlength="60" value="${esc(x.label)}"></div></div>${planFields(x)}
-    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
+    <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button>${a ? delBtn('alarms', a, 'alarm') : ''}</div></div></form>`);
 }
 function saveAlarm() {
   const p = me(), old = p.alarms.find(x => x.id === editId), plan = readPlan();
@@ -1240,9 +1296,9 @@ function download(text, type, name) {
 const fileStamp = () => localNow().replace(/[-:]/g, '').replace('T', '_') + pad(new Date().getSeconds());
 function saveCalendar() {
   const p = me(), c = calendar(p, $('c-names').checked, Date.now());
-  if (!c.count) { $('cerr').textContent = 'There are no alarms that are on.'; return; }
+  if (!c.count && !c.visits) { $('cerr').textContent = 'There are no alarms or coming appointments that are on.'; return; }
   const name = `FOCUS_BodyLab_Alarms_${p.name.replace(/[^a-z0-9]+/gi, '') || 'Person'}_${fileStamp()}.ics`;
-  download(c.text, 'text/calendar', name); open('Calendar file saved', `<p><b>${esc(name)}</b> is in your downloads folder with ${c.count} repeating ${c.count === 1 ? 'alarm' : 'alarms'}.</p><p>After adding it, check the times in your calendar.</p>`);
+  download(c.text, 'text/calendar', name); open('Calendar file saved', `<p><b>${esc(name)}</b> is in your downloads folder with ${c.count} repeating ${c.count === 1 ? 'alarm' : 'alarms'} and ${c.visits} ${c.visits === 1 ? 'appointment' : 'appointments'}.</p><p>After adding it, check the times in your calendar.</p>`);
 }
 
 /* ---- ringing ---- */
@@ -1254,7 +1310,7 @@ function setRung(key, until) {
   try { localStorage.setItem(RKEY, JSON.stringify(rungMem)); } catch (e) { /* memory only */ }
 }
 const ringDlg = $('ring'); let ringKeys = '', ringStart = 0, ringLast = 0, after = null;
-const evText = x => x.kind === 'med' ? `${x.item.name}${x.item.dose ? ' ' + x.item.dose : ''}` : x.item.label || ALARMS[x.item.type][0];
+const evText = x => x.kind === 'appt' ? x.item.name : x.kind === 'med' ? `${x.item.name}${x.item.dose ? ' ' + x.item.dose : ''}` : x.item.label || ALARMS[x.item.type][0];
 function say(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.volume = sound().vol; speechSynthesis.speak(u); } catch (e) { /* no voice here */ } }
 function bell() {
   try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume(); const v = sound().vol * .4; if (!v) return;
@@ -1265,8 +1321,8 @@ function checkRing() {
   if (keys !== ringKeys) {
     const old = ringKeys.split(','), fresh = ev.some(x => !old.includes(x.key)); ringKeys = keys;
     if (!ev.length) { if (ringDlg.open) ringDlg.close(); try { speechSynthesis.cancel(); } catch (e) { /* none */ } today(); if (after) { const f = after; after = null; f(); } return; }
-    ringDlg.innerHTML = `<div class="dh"><h2 id="ringt" tabindex="-1" autofocus>\u23F0 Time for</h2></div><div class="db">${ev.map(x => `<div class="box b1"><p><b>${esc(x.p.name)}</b> &middot; ${clock12(x.time)}</p><div class="big" style="font-size:26px;text-align:left">${esc(evText(x))}</div>${x.kind === 'med' && x.item.note ? `<p>${esc(x.item.note)}</p>` : ''}
-      <div class="acts" style="margin-top:8px">${x.kind === 'med' ? `<button class="btn main" data-ring="taken" data-k="${esc(x.key)}">Taken</button><button class="btn" data-ring="skipped" data-k="${esc(x.key)}">Skip</button>` : `${ALARMS[x.item.type][1] ? `<button class="btn main" data-ring="enter" data-k="${esc(x.key)}">Enter it now</button>` : ''}<button class="btn" data-ring="done" data-k="${esc(x.key)}">Done</button>`}</div></div>`).join('')}
+    ringDlg.innerHTML = `<div class="dh"><h2 id="ringt" tabindex="-1" autofocus>\u23F0 Time for</h2></div><div class="db">${ev.map(x => `<div class="box b1"><p><b>${esc(x.p.name)}</b> &middot; ${clock12(x.time)}</p><div class="big" style="font-size:26px;text-align:left">${esc(evText(x))}</div>${x.kind === 'appt' ? `<p><b>${apptWhen(x.item)}</b>${x.item.place ? `. ${esc(x.item.place)}` : ''}</p>` : ''}${x.kind !== 'alarm' && x.item.note ? `<p>${esc(x.item.note)}</p>` : ''}
+      <div class="acts" style="margin-top:8px">${x.kind === 'med' ? `<button class="btn main" data-ring="taken" data-k="${esc(x.key)}">Taken</button><button class="btn" data-ring="skipped" data-k="${esc(x.key)}">Skip</button>` : `${x.kind === 'alarm' && ALARMS[x.item.type][1] ? `<button class="btn main" data-ring="enter" data-k="${esc(x.key)}">Enter it now</button>` : ''}<button class="btn" data-ring="done" data-k="${esc(x.key)}">Done</button>`}</div></div>`).join('')}
       <button class="btn" data-ring="snooze">Snooze 10 minutes (Esc)</button><p>Sounds every 30 seconds for 5 minutes, then waits quietly.</p></div>`;
     if (!ringDlg.open) ringDlg.showModal(); $('ringt').focus();     // focus the title, so a stray Space or Enter cannot log a dose
     if (fresh) { ringStart = now; ringLast = 0;
@@ -1274,7 +1330,7 @@ function checkRing() {
     today();
   }
   if (ev.length && now - ringStart < 5 * MIN && now - ringLast >= 30000) {
-    ringLast = now; bell(); const names = [...new Set(ev.map(x => x.p.name))].join(' and '), what = [...new Set(ev.map(x => x.kind === 'med' ? 'time for your medicine' : x.item.type === 'other' ? 'you have a reminder' : ALARMS[x.item.type][0].toLowerCase()))].join(', and ');
+    ringLast = now; bell(); const names = [...new Set(ev.map(x => x.p.name))].join(' and '), what = [...new Set(ev.map(x => x.kind === 'med' ? 'time for your medicine' : x.kind === 'appt' ? 'you have an appointment' : x.item.type === 'other' ? 'you have a reminder' : ALARMS[x.item.type][0].toLowerCase()))].join(', and ');
     if (sound().voice) setTimeout(() => { if (ringKeys) say(`${names}, ${what}.`); }, 2000);
   }
   document.title = (ev.length ? '\u23F0 Alarm: ' : '') + 'F.O.C.U.S.\u00A9 Human Body Lab';
@@ -1293,7 +1349,8 @@ ringDlg.addEventListener('cancel', e => { e.preventDefault(); answer('snooze'); 
 function today() {
   const now = Date.now(), p = me(), n = nextAlarm(D.profiles, now, rung()), many = people().length > 1; let h = '';
   if (n) { const mins = Math.max(1, Math.round((n.at - now) / MIN)), inn = mins < 60 ? `${mins} min` : mins < 1440 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${Math.floor(mins / 1440)} days`;
-    h += `<b>\u23F0 Next: ${esc(evText(n))}${many ? ` (${esc(n.p.name)})` : ''}, ${n.snoozed ? 'snoozed, ' : clock12(n.time) + ', '}in ${inn}</b>`; }
+    h += `<b>\u23F0 Next: ${esc(evText(n))}${many ? ` (${esc(n.p.name)})` : ''}, ${n.snoozed ? 'snoozed, ' : (n.kind === 'appt' ? 'reminder at ' : '') + clock12(n.time) + ', '}in ${inn}</b>`; }
+  if (p) p.appts.filter(a => !a.del && a.on && startOf(a) > now && startOf(a) - now < 7 * DAY).sort((a, b) => startOf(a) - startOf(b)).slice(0, 3).forEach(a => { h += `<button class="chip" data-act="alarms">${esc(a.name)}: ${apptWhen(a)}</button>`; });
   if (p) { const d = new Date(), t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), log = doseMap(p), meds = p.meds.filter(m => !m.del);
     const all = meds.flatMap(m => slots(m, t0, now)), open = all.filter(x => !log.has(x.key));
     if (open.length) h += `<button class="chip" data-act="meds"><i class="c2">${open.length} of ${all.length} doses so far today not logged</i></button>`; else if (all.length) h += `<button class="chip" data-act="meds"><i class="c0">\u2713 ${all.length} of ${all.length} doses so far today logged</i></button>`;
@@ -1338,22 +1395,26 @@ async function doLoad() {
 }
 
 /* ---- events ---- */
+const erase = p => Object.assign(p, { del: true, m: Date.now(), name: 'Deleted', birth: '', flags: [], ranges: {}, ht: null, ask: '', entries: [], meds: [], alarms: [], appts: [], doses: [] });
 const ACT = { lab: () => openEntry('lab'), daily: () => openEntry('daily'), history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
-  addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.focus(); } },
+  addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.querySelector('input').focus(); } },
   testring: () => { bell(); if (sound().voice) setTimeout(() => say(`${me().name}, time for your medicine.`), 2000); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
   motion: () => { D.motion = !motion(); save(); render(); },
   theme: () => { D.theme = theme() === 'dark' ? 'light' : 'dark'; save(); render(); },
-  delprofile: () => { const p = me(); if (!confirm(`Delete ${p.name} and all ${live(p).length} entries from this browser? This cannot be undone.`)) return; Object.assign(p, { del: true, m: Date.now(), name: 'Deleted', birth: '', flags: [], ranges: {}, ht: null, ask: '', entries: [], meds: [], alarms: [], doses: [] }); D.cur = ''; save(); render(); dlg.close(); } };
+  unsample: () => { if (!confirm('Remove the sample person and anything typed under it? People you added yourself stay.')) return; people().filter(p => p.sample).forEach(erase); D.cur = ''; save(); render(); dlg.close(); scrollTo(0, 0); },
+  newappt: () => openAppt(), delprofile: () => { const p = me(); if (!confirm(`Delete ${p.name} and all ${live(p).length} entries from this browser? This cannot be undone.`)) return; erase(p); D.cur = ''; save(); render(); dlg.close(); } };
 document.addEventListener('click', e => {
-  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
+  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
   if (d.days) { days = +d.days; return openTrends(); }
+  if (d.rmtime != null) { x.closest('.timerow').remove(); return document.querySelector('[data-act=addtime]').focus(); }
+  if (d.editappt) return openAppt(p.appts.find(q => q.id === d.editappt));
   if (d.ring) return answer(d.ring, d.k);
   if (d.dose) { logDose(p, d.med, d.dose, d.t, d.s); setRung(d.dose, 0); const y = dlg.scrollTop; openMeds(); dlg.scrollTop = y; return; }
   if (d.prn) { logDose(p, d.prn, uid(), localNow(), 'taken'); return openMeds(); }
   if (d.editmed) return openMed(p.meds.find(q => q.id === d.editmed));
   if (d.editalarm) return openAlarm(p.alarms.find(q => q.id === d.editalarm));
   if (d.toggle || d.remove) { const k = d.toggle || d.remove, it = p[k].find(q => q.id === d.id);
-    if (d.remove) { if (!confirm(`Delete ${it.name || it.label || ALARMS[it.type][0]}${k === 'meds' ? ' and its dose history' : ''}? This cannot be undone.`)) return; Object.assign(it, { del: true, m: Date.now(), ...(k === 'meds' ? { name: '', dose: '', note: '' } : { label: '' }) }); p.doses.forEach(q => { if (q.med === it.id) Object.assign(q, { del: true, m: Date.now() }); }); }
+    if (d.remove) { if (!confirm(`Delete ${it.name || it.label || ALARMS[it.type][0]}${k === 'meds' ? ' and its dose history' : ''}? This cannot be undone.`)) return; Object.assign(it, { del: true, m: Date.now(), ...(k === 'meds' ? { name: '', dose: '', note: '' } : k === 'appts' ? { name: '', place: '', note: '' } : { label: '' }) }); p.doses.forEach(q => { if (q.med === it.id) Object.assign(q, { del: true, m: Date.now() }); }); }
     else Object.assign(it, { on: !it.on, m: Date.now(), ...(it.on ? {} : { since: localNow() }) });
     save(); render(); return k === 'meds' ? openMeds() : openAlarms(); }
   if (d.act) ACT[d.act](); else if (d.test) openTest(d.test); else if (d.org) openOrgan(d.org);
@@ -1365,7 +1426,7 @@ document.addEventListener('keydown', e => { const g = e.target.closest?.('g.org'
 document.addEventListener('change', e => { if (e.target.id === 'p-wu') $('p-htf').innerHTML = heightField(e.target.value, readHeight()); if (e.target.id === 's-vol' || e.target.id === 's-voice') { D.sound = { vol: +$('s-vol').value, voice: $('s-voice').checked }; save(); today(); if (e.target.id === 's-vol') bell(); } });
 document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
 document.addEventListener('input', e => { if (e.target.id === 'i-t') tTouched = true; if (e.target.dataset.in) hints(); });
-document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad })[e.target.id]?.(); });
+document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad })[e.target.id]?.(); });
 $('who').onchange = e => { D.cur = e.target.value; save(); render(); };
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); render(); } });   // another tab saved
 const tick = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('en-US'); $('today').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); if (d.getSeconds() % 15 === 0) today(); checkRing(); };

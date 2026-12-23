@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const E = new Function(src + '; return { TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, doctorPDF, wrapText, textW, askIdeas };')();
+const E = new Function(src + '; return { TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, doctorPDF, wrapText, textW, askIdeas };')();
 const P = (x = {}) => ({ sex: 'M', flags: [], ranges: {}, entries: [], meds: [], alarms: [], doses: [], ...x });
 const lv = (k, v, p = P()) => { const r = E.rate(k, v, p); return r.level + r.side; };
 const eq = (k, table, p) => { for (const [v, want] of table) assert.equal(lv(k, v, p), want, `${k} ${JSON.stringify(v)}`); };
@@ -89,6 +89,22 @@ const old = E.cleanProfiles([{ id: 'old1', name: 'v1.0 data', entries: [] }])[0]
 const bad = E.cleanProfiles([{ id: 'per1', entries: [], meds: [{ id: 'med1', times: ['25:00', '08:00', '<b>'], days: [9, 1], per: -1 }], doses: [{ id: 'd01', med: 'med1', t: 'x', s: 'taken' }] }])[0];
 assert.deepEqual([bad.meds[0].times, bad.meds[0].days, bad.meds[0].per, bad.doses.length], [['08:00'], [1], 1, 0]);
 assert.deepEqual(E.cleanProfiles([two])[0].meds[0], { ...med() });
+// ---- appointments ----
+const apt = x => ({ id: 'apt1', m: 1, del: false, on: true, since: '2026-12-01T00:00', date: '2027-01-15', time: '09:00', before: [1440, 60], name: 'Heart, doctor', place: 'Clinic', note: 'Bring list', ...x });
+const ap = x => P({ id: 'per2', name: 'Ann', meds: [], alarms: [], doses: [], appts: [apt(x)] }), J = (d, h, m = 0) => T(2027, 0, d, h, m), k1 = 'apt1-20270115-0900-1440', k2 = 'apt1-20270115-0900-60';
+assert.deepEqual(E.apptSlots(apt()).map(x => [x.d, x.time, x.key]), [['2027-01-14', '09:00', k1], ['2027-01-15', '08:00', k2]]);
+assert.deepEqual(rk(ap(), J(14, 8, 59)), []); assert.deepEqual(rk(ap(), J(14, 9)), [k1]); assert.deepEqual(rk(ap(), J(14, 9), { [k1]: 0 }), []);
+assert.deepEqual(rk(ap(), J(14, 21)), [k1]);                                                   // page opened late: still rings, the appointment is ahead
+assert.deepEqual(rk(ap(), J(15, 8)), [k2]); assert.deepEqual(rk(ap(), J(15, 8), { [k2]: 0 }), []);   // the older reminder never comes back
+assert.deepEqual(rk(ap(), J(15, 9, 59), {}), [k2]); assert.deepEqual(rk(ap(), J(15, 10)), []);
+assert.deepEqual(rk(ap(), J(15, 8, 5), { [k2]: J(15, 8, 10) }), []); assert.deepEqual(rk(ap(), J(15, 8, 10), { [k2]: J(15, 8, 10) }), [k2]);
+assert.deepEqual(rk(ap({ on: false }), J(15, 8)), []); assert.deepEqual(rk(ap({ del: true }), J(15, 8)), []); assert.deepEqual(rk(ap({ since: '2027-01-14T12:00' }), J(14, 13)), []);
+assert.equal(E.nextAlarm([ap()], now).key, k1); assert.equal(E.nextAlarm([ap()], J(15, 8, 1), { [k2]: J(15, 8, 10) }).snoozed, true); assert.equal(E.nextAlarm([ap()], J(15, 9)), null);
+assert.deepEqual(E.apptSlots(apt({ date: '2027-03-14', before: [1440] })).map(x => [x.d, x.time]), [['2027-03-13', '09:00']]);   // clock change night
+const ci = E.calendar(ap(), false, now), cn = E.calendar(ap(), true, now).text; assert.deepEqual([ci.count, ci.visits], [0, 1]); assert(!/Heart|Clinic|Bring/.test(ci.text)); assert(ci.text.includes('SUMMARY:Ann: Appointment'));
+assert(cn.includes('SUMMARY:Ann: Heart\\, doctor') && cn.includes('LOCATION:Clinic') && cn.includes('TRIGGER:-P1D') && cn.includes('TRIGGER:-PT60M') && cn.includes('DTSTART:20270115T090000') && !cn.includes('RRULE')); assert.equal(E.calendar(ap(), false, J(15, 9)).visits, 0);
+assert.deepEqual(E.cleanProfiles([ap()])[0].appts[0], apt()); assert.deepEqual(old.appts, []); assert.equal(E.cleanProfiles([ap({ date: '<b>' })])[0].appts.length, 0); assert.deepEqual(E.cleanProfiles([ap({ before: [60, 7, '<b>'] })])[0].appts[0].before, [60]);
+assert.equal(E.merge([ap()], [ap({ m: 2, time: '10:00' })])[0].appts[0].time, '10:00'); assert.equal(E.merge([ap()], [P({ id: 'per2', m: 9 })])[0].appts.length, 1);   // a v1.3 copy does not lose them
 // ---- calculated numbers ----
 assert.equal(E.egfr(1.0, 50, 'M').v, 92); assert.equal(E.egfr(1.0, 50, 'F').v, 69); assert.equal(E.egfr(0.6, 30, 'F').v, 124);
 const en2 = (t, vals) => ({ id: 'x' + t.replace(/\D/g, ''), t, m: 1, del: false, kind: 'daily', note: '', vals });
