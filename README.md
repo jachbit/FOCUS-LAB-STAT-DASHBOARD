@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v2.2.0
+# F.O.C.U.S.© Human Body Lab v2.3.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -67,6 +67,13 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 
 ## Narrow windows (v1.8.1)
 - Cards and their lines stay beside the body down to a window 760 pixels wide (it was 1,060). Below that, and on phones, the cards sit under the body without lines.
+
+## CSV export, import and restore (v2.3.0)
+- A new device starts empty. "I have a file to restore" on the first screen opens a backup (.json, with its password) or a CSV file.
+- Export CSV saves one person: profile, own ranges, results, daily logs, medicines, doses, alarms and appointments. **It has no password.** Deleted entries are left out. Sound settings and the theme stay with each device.
+- Import shows what is new, changed or already here, and saves nothing until you press Add. The newest edit wins, and the same file twice adds nothing. A row with a bad date, number or unit is skipped and named.
+- A blank form lets you type old results in a spreadsheet.
+- Files are made and read on the device. Nothing is sent anywhere.
 
 ## Talking clock (v2.2.0)
 - Alarms say the time first: "It's 8 PM. Sam, time for your medicine."

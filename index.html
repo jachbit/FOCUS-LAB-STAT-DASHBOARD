@@ -148,7 +148,7 @@
   .db h3 { font-size: 16px; color: var(--head); margin-bottom: 4px; }
   .db ul { padding-left: 20px; } .db li { margin: 3px 0; }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
-  .field { display: grid; gap: 4px; align-content: start; }
+  .field { display: grid; gap: 4px; align-content: start; } .field[hidden] { display: none; } .btn:disabled { border-style: dashed; cursor: not-allowed; background: var(--card2); color: var(--ink); }
   .field label, .lbl { font-weight: 700; font-size: 14px; }
   .field .hint { font-size: 13px; }
   .pair { display: flex; gap: 6px; align-items: center; } .pair input { width: 100%; }
@@ -224,7 +224,7 @@
   <button class="btn x" data-act="doctor">Doctor PDF</button>
   <button class="btn push x" data-act="profile">Profile</button>
   <button class="btn x" data-act="newprofile">+ Person</button>
-  <button class="btn x" data-act="data">Backup</button>
+  <button class="btn x" data-act="data">Backup and CSV</button>
   <button class="btn x" data-act="theme" id="themebtn"></button>
   <button class="btn" data-act="menu" id="menubtn" aria-expanded="false">More</button>
 </nav>
@@ -246,7 +246,7 @@
 
 <script id="engine">
 'use strict';
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
 const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
 
@@ -1314,6 +1314,134 @@ function ringWords(ev, d) {
   const what = [...new Set(ev.map(x => x.kind === 'med' ? 'time for your medicine' : x.kind === 'appt' ? 'you have an appointment' : x.item.type === 'other' ? own(x) || 'you have a reminder' : ALARMS[x.item.type][0].toLowerCase() + (own(x) ? ': ' + own(x) : '')))].join(', and ');
   return `${sayTime(d)} ${names}, ${what}.`;
 }
+/* ---- CSV: one person per file, opens in a spreadsheet. toCSV writes it, readCSV checks every row, planImport works out what would change ---- */
+const CSVCOLS = ['Type', 'Date', 'Time', 'Item', 'Value', 'Unit', 'Low', 'High', 'Per dose', 'Left', 'Times or reminders', 'Days', 'On', 'Note', 'Do not change'];
+const CSVX = { sys: ['Blood pressure, top number', 'mmHg'], dia: ['Blood pressure, bottom number', 'mmHg'], wt: ['Weight', 'lb'], ex: ['Exercise', 'min'], exs: ['Strength exercise', 'min'] };
+const plain = t => t.replace(/₂/g, '2').replace(/³/g, '^3').replace(/[µμ]/g, 'u').replace(/×/g, 'x');
+const csvName = k => CSVX[k] ? CSVX[k][0] : plain(TESTS[k].name), csvUnit = k => CSVX[k] ? CSVX[k][1] : plain(TESTS[k].unit);
+const low = t => plain(String(t)).toLowerCase().replace(/[^a-z0-9/%]/g, ''), unitOf = t => low(t).replace(/^x/, '');
+/* A spreadsheet turns 1/2 into a date and =x into a formula, so such text gets a leading ' that readCSV takes off again */
+const RISKY = /^'*(?:[=+\-@\t]|[\d\s.,/:%$-]+$|\d.*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s.,-]*\d+|[\d.]+e\d+$|(?:true|false)$)/i;
+const guard = t => t && RISKY.test(t) ? "'" + t : t, unguard = t => t[0] === "'" && RISKY.test(t) ? t.slice(1) : t;
+const csvText = rows => '\uFEFF' + rows.map(r => CSVCOLS.map(c => { const v = r[c] == null ? '' : String(r[c]); return /[",;\t\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n') + '\r\n';
+const HEAD = Object.fromEntries(CSVCOLS.map(c => [c, c])), LISTS = ['entries', 'meds', 'doses', 'alarms', 'appts'];
+/* The date in this row shows how a spreadsheet rewrote dates: 12/31 or 31/12 */
+const ABOUT = note => ({ Type: 'About', Date: '2026-12-31', Item: 'F.O.C.U.S.© Human Body Lab', Value: 1, Note: note });
+function toCSV(p) {
+  const rows = [HEAD, ABOUT('Jachbit 2026. No password: anyone with this file can read it.')], add = r => rows.push(r), yes = b => b ? 'Yes' : 'No';
+  const keep = o => Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${v}`).join('; '), list = k => (p[k] || []).filter(x => !x.del);
+  const plan = x => ({ 'Times or reminders': x.times.join('; '), Days: x.days.map(d => DAYN[d]).join('; '), On: yes(x.on) }), f = (Item, Value, more) => add({ Type: 'Profile', Item, Value, ...more });
+  f('Name', guard(p.name), { 'Do not change': keep({ id: p.id, m: p.m, sample: p.sample ? 1 : '' }) }); f('Sex', p.sex === 'M' ? 'Male' : p.sex === 'F' ? 'Female' : ''); f('Birth date', p.birth); f('Weight unit', p.wu || 'lb'); f('Height', p.ht ?? '', { Unit: 'cm' });
+  (p.flags.length ? p.flags.map(x => FLAGS[x]) : ['None']).forEach(x => f('Condition', x)); f('Questions for the doctor', guard(p.ask || ''));
+  const rs = Object.entries(p.ranges).filter(([, r]) => r.lo != null || r.hi != null); rs.forEach(([k, r]) => add({ Type: 'My range', Item: csvName(k), Low: r.lo, High: r.hi, Unit: csvUnit(k) })); if (!rs.length) add({ Type: 'My range', Item: 'None' });
+  live(p).forEach(e => { const ks = Object.keys(e.vals), base = { Type: e.kind === 'daily' ? 'Daily log' : 'Lab result', Date: e.t.slice(0, 10), Time: e.t.slice(11), 'Do not change': keep({ id: e.id, m: e.m }) };
+    (ks.length ? ks : ['']).forEach((k, i) => add({ ...base, Item: k ? csvName(k) : 'Note only', Value: k ? e.vals[k] : '', Unit: k ? csvUnit(k) : '', Note: i ? '' : guard(e.note) })); });
+  list('meds').forEach(x => add({ Type: 'Medicine', Item: guard(x.name), Value: guard(x.dose), 'Per dose': x.per, Left: x.left, ...plan(x), Note: guard(x.note), 'Do not change': keep({ id: x.id, m: x.m, since: x.since, count: x.countAt }) }));
+  list('doses').forEach(x => add({ Type: 'Dose', Date: x.t.slice(0, 10), Time: x.t.slice(11), Item: guard((p.meds.find(q => q.id === x.med) || {}).name || 'Deleted medicine'), Value: x.s === 'taken' ? 'Taken' : 'Skipped', 'Do not change': keep({ id: x.id, m: x.m, med: x.med, at: x.at }) }));
+  list('alarms').forEach(x => add({ Type: 'Alarm', Item: ALARMS[x.type][0], Value: guard(x.label), ...plan(x), 'Do not change': keep({ id: x.id, m: x.m, since: x.since, say: x.say ? 1 : '' }) }));
+  list('appts').forEach(x => add({ Type: 'Appointment', Date: x.date, Time: x.time, Item: guard(x.name), Value: guard(x.place), 'Times or reminders': REMIND.filter(q => x.before.includes(q[0])).map(q => q[1]).join('; '), On: yes(x.on), Note: guard(x.note), 'Do not change': keep({ id: x.id, m: x.m, since: x.since }) }));
+  return csvText(rows);
+}
+const csvTemplate = () => csvText([HEAD, ABOUT('Jachbit 2026. Blank form for old results.'),
+  ...['Fill in Date and Value for each result you have. Leave the other rows blank.', 'If you do not know the time, leave it blank. 12:00 PM is used.', 'Check that the unit matches your lab report. A row with a different unit is not added.', 'For more dates, copy the rows and paste them below.'].map(Note => ({ Type: 'Help', Note })),
+  ...[...CARDS, ...MORE].flatMap(([, ks]) => ks).flatMap(k => k === 'bp' ? ['sys', 'dia'] : [k]).map(k => ({ Type: 'Lab result', Item: csvName(k), Unit: csvUnit(k) })), ...['wt', 'ex', 'exs'].map(k => ({ Type: 'Daily log', Item: csvName(k), Unit: csvUnit(k) }))]);
+function csvRows(text) {
+  text = text.replace(/^\uFEFF/, '').replace(/^sep=.\r?\n/i, ''); const first = text.split(/\r?\n|\r/, 1)[0], sep = [',', ';', '\t'].map(c => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const out = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"' && !cell) q = true; else if (c === sep) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); out.push(row); row = []; cell = ''; } else cell += c; }
+  if (q) throw new Error('This file is cut off or damaged. Save it again and retry.');
+  if (cell || row.length) { row.push(cell); out.push(row); } return { rows: out, sep };
+}
+const realDay = (y, m, d) => { const x = new Date(y, m - 1, d); return x.getFullYear() === y && x.getMonth() === m - 1 && x.getDate() === d && y >= 1900 ? `${y}-${p2(m)}-${p2(d)}` : null; };
+function csvDate(s, dmy) {
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ].*)?$/); if (m) return realDay(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[-/. ]+(\d{1,2})[-/. ]+(\d{4}|\d{2})(?: .*)?$/); if (!m) return null; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return dmy ? realDay(y, +m[2], +m[1]) : realDay(y, +m[1], +m[2]);
+}
+function csvTime(s) { const m = s.match(/^(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?\s*(?:([ap])\.?m\.?)?$/i); if (!m) return null; let h = +m[1]; if (m[3]) { if (h < 1 || h > 12) return null; h = h % 12 + (/p/i.test(m[3]) ? 12 : 0); } return h < 24 && +m[2] < 60 ? `${p2(h)}:${m[2]}` : null; }
+/* Same text always gives the same id, so a form with no ids can be opened twice without doubling */
+const textId = t => { let a = 5381, b = 52711; for (const c of t) { a = (a * 33 ^ c.codePointAt(0)) >>> 0; b = (b * 31 + c.codePointAt(0)) >>> 0; } return `csv-${a.toString(36)}-${b.toString(36)}`; };
+const stampOf = ms => { const d = new Date(ms); return `${dayStr(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+/* -> { p, prof: fields found, skip: [[row, why]], typed: ids made here, loose: entries with a skipped row } */
+function readCSV(text, now = Date.now()) {
+  const { rows, sep } = csvRows(text), at = {}; (rows[0] || []).forEach((h, i) => { at[low(h)] = i; });
+  if (['type', 'item', 'value', 'date'].some(h => at[h] === undefined)) throw new Error('This is not a Human Body Lab CSV file. Use a file saved here, or the blank form.');
+  const cell = (r, c) => (r[at[low(c)]] || '').trim(), skip = [], typed = new Set(), loose = new Set(), prof = {}, p = { id: '', entries: [], meds: [], doses: [], alarms: [], appts: [] };
+  const probe = (rows.find(r => low(cell(r, 'Type')) === 'about') || []), pd = cell(probe, 'Date').match(/^(\d{1,2})[-/. ]+(\d{1,2})[-/. ]+\d+/), some = rows.slice(1).map(r => cell(r, 'Date').match(/^(\d{1,2})[-/. ]+(\d{1,2})[-/. ]+\d+/)).filter(Boolean);
+  const dmy = pd ? +pd[1] > 12 : some.some(m => +m[1] > 12) && !some.some(m => +m[2] > 12), guessed = !pd && !dmy && some.length > 0 && !some.some(m => +m[2] > 12);
+  if (+cell(probe, 'Value') > 1) throw new Error('This file was made by a newer version. Refresh this page and try again.');
+  const NAMES = {}; [...Object.keys(TESTS).filter(k => !TESTS[k].bp), ...Object.keys(CSVX)].forEach(k => { NAMES[low(csvName(k))] = k; });
+  const num = s => { if (sep === ';' || sep === '\t') s = s.replace(/^(-?\d+),(\d+)$/, '$1.$2'); if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, ''); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : null; };
+  const many = s => s.split(/[;,]/).map(x => x.trim()).filter(Boolean), groups = new Map(), nowT = stampOf(now); let badFlag = false, badRange = false;
+  rows.forEach((r, i) => {
+    if (!i || r.every(c => !c.trim())) return; const no = i + 1, g = c => cell(r, c), txt = c => unguard(g(c)), bad = why => { skip.push([no, why]); }, type = low(g('Type')), item = g('Item');
+    if (type === 'about' || type === 'help') return;
+    const s = Object.fromEntries(g('Do not change').split(';').map(x => x.trim().split('=')).filter(x => x.length === 2)), id = t => { if (/^[a-z0-9-]{3,60}$/i.test(s.id || '')) return s.id; const x = textId(t); typed.add(x); return x; }, ms = k => /^\d{1,14}$/.test(s[k] || '') ? Math.min(+s[k], now) : 0;
+    const since = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s.since || '') ? s.since : s.id ? '' : nowT, on = !/^(no|off|false|0)$/i.test(g('On'));
+    const isRes = type === 'labresult' || type === 'dailylog'; if (isRes && g('Value') === '' && low(item) !== 'noteonly') return;       // a blank row of the form
+    let day = '', time = ''; if (isRes || type === 'dose' || type === 'appointment') { day = csvDate(g('Date'), dmy); if (!day) return bad(g('Date') ? `"${g('Date')}" is not a date` : 'no date'), isRes && s.id && loose.add(s.id); time = g('Time') ? csvTime(g('Time')) : isRes ? '12:00' : null; if (!time) return bad(`"${g('Time')}" is not a time`), isRes && s.id && loose.add(s.id); }
+    if (isRes) {
+      const kind = type === 'dailylog' ? 'daily' : 'lab', t = `${day}T${time}`, gid = id(`${kind}|${t}`), no2 = why => { loose.add(gid); bad(why); }; if (t > nowT) return no2(`${g('Date')} ${g('Time')} is in the future`);
+      const e = groups.get(gid) || { id: gid, t, m: ms('m'), del: false, kind, note: '', vals: {}, at: {} }; if (e.t !== t) return no2('its date or time differs from the other rows of the same entry');
+      if (!e.note) e.note = txt('Note'); if (low(item) === 'noteonly') { if (e.note) groups.set(gid, e); return; }
+      const k = NAMES[low(item)]; if (!k) return no2(`"${item}" is not a test on this page`); let v = num(g('Value')); if (v == null) return no2(`${csvName(k)}: "${g('Value')}" is not a number`);
+      const u = unitOf(g('Unit')), kg = k === 'wt' && u === 'kg'; if (!u) return no2(`${csvName(k)}: no unit. It should be ${csvUnit(k)}`); if (u !== unitOf(csvUnit(k)) && !kg) return no2(`${csvName(k)}: the unit is ${g('Unit')}, but this page uses ${csvUnit(k)}`);
+      if (kg) v = +(v * 2.20462).toFixed(2); if (v < NUMKEYS[k][0] || v > NUMKEYS[k][1]) return no2(`${csvName(k)}: ${g('Value')} looks impossible`);
+      if (e.vals[k] !== undefined) return no2(`${csvName(k)}: a second value for the same date and time`); e.vals[k] = v; e.at[k] = no; groups.set(gid, e); return;
+    }
+    if (type === 'profile') {
+      const v = txt('Value'), f = low(item);
+      if (f === 'name') { if (!v) return bad('the name is empty'); prof.name = v; if (/^[a-z0-9-]{3,60}$/i.test(s.id || '')) { p.id = s.id; prof.m = ms('m'); prof.sample = s.sample === '1'; } }
+      else if (f === 'sex') { const x = { male: 'M', m: 'M', female: 'F', f: 'F', '': '' }[low(v)]; if (x === undefined) return bad(`Sex: use Male or Female, not "${v}"`); prof.sex = x; }
+      else if (f === 'birthdate') { const x = v ? csvDate(v, dmy) : ''; const y = x && x > nowT.slice(0, 10) && /[^\d]\d{2}$/.test(v) ? realDay(+x.slice(0, 4) - 100, +x.slice(5, 7), +x.slice(8)) : x; if (y === null || y > nowT.slice(0, 10)) return bad(`Birth date: "${v}" is not a past date`); prof.birth = y; }
+      else if (f === 'weightunit') { if (!['lb', 'kg'].includes(low(v))) return bad('Weight unit: use lb or kg'); prof.wu = low(v); }
+      else if (f === 'height') { const x = v ? num(v) : null; if (v && !(x >= 90 && x <= 250) || v && unitOf(g('Unit')) !== 'cm') return bad('Height: use cm, 90 to 250'); prof.ht = x; }
+      else if (f === 'condition') { if (low(v) === 'none') { prof.flags = prof.flags || []; return; } const k = Object.keys(FLAGS).find(q => low(FLAGS[q]) === low(v)); if (!k) { badFlag = true; return bad(`Condition: "${v}" is not on the list in Profile`); } prof.flags = [...new Set([...(prof.flags || []), k])]; }
+      else if (f === 'questionsforthedoctor') prof.ask = v; else bad(`"${item}" is not a profile detail`); return;
+    }
+    if (type === 'myrange') {
+      if (low(item) === 'none') { prof.ranges = prof.ranges || {}; return; } const k = NAMES[low(item)], lo = g('Low') ? num(g('Low')) : null, hi = g('High') ? num(g('High')) : null, no3 = w => { badRange = true; bad(`My range, ${item}: ${w}`); };
+      if (!k || !TESTS[k]) return no3('not a test on this page'); if (g('Low') && lo == null || g('High') && hi == null || lo == null && hi == null) return no3('not a number'); if (unitOf(g('Unit')) !== unitOf(csvUnit(k))) return no3(`the unit should be ${csvUnit(k)}`);
+      const L = limits(k, { sex: prof.sex || '', ranges: { [k]: { lo, hi } }, flags: [] }); if (lo != null && hi != null && lo >= hi || L.lo != null && L.lo >= L.hi) return no3('the low number must be under the high number'); if (lo != null && L.cL != null && lo < L.cL || hi != null && L.cH != null && hi >= L.cH) return no3('it would hide a Critical result');
+      prof.ranges = { ...prof.ranges, [k]: { lo, hi } }; return;
+    }
+    const plan = () => { const ts = many(g('Times or reminders')).map(csvTime), ds = many(g('Days')), d = /^every ?day$/i.test(g('Days')) ? [0, 1, 2, 3, 4, 5, 6] : ds.map(x => DAYN.findIndex(q => q.toLowerCase() === x.slice(0, 3).toLowerCase())); return ts.includes(null) ? 'one of its times is not a time' : d.includes(-1) ? 'one of its days is not a day' : ts.length && !d.length ? 'it has times but no days' : { times: [...new Set(ts)].sort(), days: [...new Set(d)].sort() }; };
+    if (type === 'medicine') { const q = plan(), per = g('Per dose') ? num(g('Per dose')) : 1, left = g('Left') ? num(g('Left')) : null, name = txt('Item'); if (!name) return bad('the medicine has no name'); if (typeof q === 'string') return bad(`${name}: ${q}`); if (!(per > 0)) return bad(`${name}: check Per dose`); if (g('Left') && !(left >= 0)) return bad(`${name}: check Left`);
+      p.meds.push({ ...q, id: id(`med|${name}|${txt('Value')}`), m: ms('m'), del: false, on, since, name, dose: txt('Value'), note: txt('Note'), per, left, countAt: s.id ? ms('count') : now }); }
+    else if (type === 'dose') { const v = low(g('Value')); if (!['taken', 'skipped'].includes(v)) return bad('Dose: use Taken or Skipped'); if (!s.id || !/^[a-z0-9-]{3,60}$/i.test(s.med || '')) return bad('Dose: the "Do not change" column was changed'); if (`${day}T${time}` > nowT.slice(0, 10) + 'T23:59') return bad('Dose: the date is in the future'); p.doses.push({ id: s.id, m: ms('m'), del: false, med: s.med, t: `${day}T${time}`, s: v, at: ms('at') }); }
+    else if (type === 'alarm') { const k = Object.keys(ALARMS).find(q => low(ALARMS[q][0]) === low(item)), q = plan(); if (!k) return bad(`"${item}" is not a type of alarm here`); if (typeof q === 'string') return bad(`${item}: ${q}`); if (!q.times.length) return bad(`${item}: it has no time`); p.alarms.push({ ...q, id: id(`alarm|${k}|${txt('Value')}|${q.times}|${q.days}`), m: ms('m'), del: false, on, since, type: k, label: txt('Value'), say: s.say === '1' }); }
+    else if (type === 'appointment') { const name = txt('Item'), b = many(g('Times or reminders')).map(x => (REMIND.find(q => low(q[1]) === low(x)) || [-1])[0]); if (!name) return bad('the appointment has no name'); if (b.includes(-1)) return bad(`${name}: one of its reminders is not on the list`); p.appts.push({ id: id(`appt|${day}|${time}|${name}`), m: ms('m'), del: false, on, since, date: day, time, before: b, name, place: txt('Value'), note: txt('Note') }); }
+    else bad(g('Type') ? `"${g('Type')}" is not a type this page knows` : 'no Type');
+  });
+  for (const e of groups.values()) { const { sys: a, dia: b } = e.vals; if (a !== undefined || b !== undefined) if (a === undefined || b === undefined || a <= b) { skip.push([e.at.sys || e.at.dia, a === undefined || b === undefined ? 'Blood pressure needs both numbers' : 'Blood pressure: the top number must be higher']); delete e.vals.sys; delete e.vals.dia; loose.add(e.id); }
+    delete e.at; if (Object.keys(e.vals).length || e.note) p.entries.push(e); }
+  return { p, prof, skip: skip.sort((a, b) => a[0] - b[0]), typed, loose, badFlag, badRange, guessed };
+}
+const same = (a, b) => { const f = x => JSON.stringify(x, (k, v) => k === 'm' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v); return f(a) === f(b); };
+/* here = the person on this device, or null for a new one. Nothing is saved: returns the finished person and what is new, changed or left alone.
+   The newest edit wins. A row changed in a spreadsheet keeps its old edit time, so a difference with the same time counts as an edit made now */
+function planImport(here, got, id, now = Date.now()) {
+  const clean = x => cleanProfiles([x])[0], base = here ? clean(here) : null, gone = !!(base && base.del), own = !base || gone || base.id === got.p.id, name = got.prof.name || (base && !gone ? base.name : 'New person');
+  const file = clean({ ...got.p, ...got.prof, id: id || got.p.id, name, flags: got.prof.flags || [] }), out = base ? { ...base, del: false } : { ...file, m: got.prof.m || now, ...Object.fromEntries(LISTS.map(k => [k, []])) }, n = {}, nowT = stampOf(now); let details = false;
+  if (gone) Object.assign(out, { ...file, m: now }, Object.fromEntries(LISTS.map(k => [k, base[k]])));
+  else if (base && own) { const f = Object.fromEntries(['name', 'sex', 'birth', 'wu', 'ht', 'ask', 'flags', 'ranges'].filter(k => got.prof[k] !== undefined).map(k => [k, file[k]])); if (got.badFlag) f.flags = [...new Set([...base.flags, ...file.flags])]; if (got.badRange) f.ranges = { ...base.ranges, ...file.ranges };
+    if (f.flags) f.flags.sort(); const old = Object.fromEntries(Object.keys(f).map(k => [k, k === 'flags' ? [...base.flags].sort() : base[k]]));
+    if (!same(f, old) && (got.prof.m || 0) >= base.m) { Object.assign(out, f, { m: got.prof.m > base.m ? got.prof.m : now }); details = true; } }
+  for (const k of LISTS) { const c = n[k] = { fresh: 0, changed: 0, same: 0, older: 0, deleted: 0 }, by = new Map(out[k].map(x => [x.id, x]));
+    for (const x of file[k]) { const y = by.get(x.id), typed = got.typed.has(x.id);
+      if (typed && k === 'entries' && [...by.values()].some(q => !q.del && q.id !== x.id && q.t === x.t && Object.keys(x.vals).every(v => q.vals[v] === x.vals[v]))) { c.same++; continue; }
+      if (!y) { by.set(x.id, typed || !x.m ? { ...x, m: now } : x); c.fresh++; continue; }
+      if (y.del) { if (typed || x.m > y.m) { by.set(x.id, { ...x, m: typed ? now : x.m }); c.fresh++; } else c.deleted++; continue; }
+      const z = { ...x }; if (typed && k !== 'entries') { z.since = y.since; if (k === 'meds') z.countAt = y.countAt; }
+      if (k === 'entries' && (typed || x.m === y.m || got.loose.has(x.id))) { z.vals = { ...y.vals, ...x.vals }; if (!z.note) z.note = y.note; }
+      if (same(z, y)) { c.same++; continue; } if (!typed && x.m < y.m) { c.older++; continue; }
+      if (typed || x.m === y.m) { z.m = now; if ('since' in z && !same([z.times, z.days, z.date, z.time, z.before], [y.times, y.days, y.date, y.time, y.before])) z.since = nowT; if (k === 'meds' && z.left !== y.left) z.countAt = now; }
+      by.set(x.id, z); c.changed++; }
+    out[k] = [...by.values()]; }
+  return { p: clean(out), n, details, isNew: !base || gone };
+}
 </script>
 
 <script id="pics">
@@ -1473,7 +1601,7 @@ function render() {
   $('guidebtn').textContent = D.guide ? 'How to use' : 'New here? How to use'; $('guidebtn').classList.toggle('new', !D.guide);
   $('left').innerHTML = cards.slice(0, 6).join(''); $('right').innerHTML = cards.slice(6).join('');
   const all = Object.keys(TESTS).map(k => [k, latest(k, p)]).filter(x => x[1]), bad = all.filter(x => x[1].r.level).sort((a, b) => b[1].r.level - a[1].r.level);
-  $('summary').innerHTML = !has ? `<h2>Start with a profile</h2><button class="btn main" data-act="newprofile">Create my profile</button><button class="btn" data-act="sample">Try it with a sample person</button>`
+  $('summary').innerHTML = !has ? `<h2>Start with a profile</h2><button class="btn main" data-act="newprofile">Create my profile</button><button class="btn" data-act="restore">I have a file to restore</button><button class="btn" data-act="sample">Try it with a sample person</button>`
     : !all.length ? '<h2>No results yet</h2><span>Add your lab results or a daily log to see your levels.</span>'
     : !bad.length ? `<h2 class="c0">All ${all.length} latest results are normal</h2>`
     : `<h2>${bad.length} of ${all.length} latest results need attention</h2>` + bad.map(([k, L], i) => `<button class="chip${i < few(bad.map(b => b[1].r.level)) ? '' : ' x'}" data-test="${k}">${TESTS[k].name} ${show(k, L.v)} ${pill(L.r.level)}</button>`).join('') + (few(bad.map(b => b[1].r.level)) < bad.length ? `<button class="btn" id="allbtn" data-act="allres" aria-expanded="${$('summary').classList.contains('all')}">${$('summary').classList.contains('all') ? 'Show fewer' : `Show all ${bad.length}`}</button>` : '');
@@ -1642,8 +1770,8 @@ const HOWTO = [
   ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li>Press the <b>feet</b> for a daily foot check, important with diabetes.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar. On a phone, press <b>More</b> to see every button.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
   ['Medicines, alarms and appointments', () => `<ol><li>In <b>Medicines</b>, add each one with its times. Press Taken or Skip when it is due.</li><li>In <b>Alarms and appointments</b>, add reminders to check blood pressure or sugar, eat, or exercise, and add your doctor visits.</li><li>An alarm says the time and what it is for. To hear the time during the day too, turn on the <b>Talking clock</b> in <b>Sound and voice</b>.</li><li>Press anywhere on the page once so the browser allows sound.</li></ol><div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For anything you must not miss, also save the phone calendar file or set an alarm on your phone.</div>`, () => [['Medicines', 'meds'], ['Alarms and appointments', 'alarms'], ['Sound and voice', 'sound']]],
   ['Trends and Doctor PDF', () => `<ol><li><b>Trends</b> draws a chart once a test has 2 or more results. The green area is normal.</li><li><b>Doctor PDF</b> makes one page for your visit: results outside normal, trends, medicines and your questions.</li></ol>`, () => [['Trends', 'trends'], ['Doctor PDF', 'doctor']]],
-  ['Family and other devices', () => `<ol><li>Press <b>+ Person</b> to add a family member. Switch people with the name box in the top bar.</li><li>Each phone or PC keeps its own data. To move it, open <b>Backup</b>, save a file with a password, and open that file on the other device.</li><li>Save a backup often. A lost password cannot be recovered.</li></ol>`, () => [['Add a person', 'newprofile'], ['Backup', 'data']]],
-  ['Privacy and safety', () => `<ul><li>What you type stays in this browser. This page does not send it anywhere.</li><li>Anyone who can use this browser can open it, so do not use a shared computer.</li><li>Clearing your browser data erases everything. A backup file brings it back.</li><li>This page is for learning. It is not a diagnosis and does not replace your doctor. Never start, stop or change a medicine because of it.</li></ul><div class="box b3"><b>Call 911</b> for chest pain, trouble breathing, fainting, sudden weakness on one side, or trouble speaking.</div>`, () => [['Backup', 'data']]],
+  ['Family and other devices', () => `<ol><li>Press <b>+ Person</b> to add a family member. Switch people with the name box in the top bar.</li><li>Each phone or PC keeps its own data, so a new device starts empty. To move it, open <b>Backup and CSV</b>, save a file with a password, send it to the other device, and press <b>I have a file to restore</b> there.</li><li><b>Export CSV</b> saves one person in a file for Excel. It has no password, so keep it private.</li><li>Save a backup often. A lost password cannot be recovered.</li></ol>`, () => [['Add a person', 'newprofile'], ['Backup and CSV', 'data']]],
+  ['Privacy and safety', () => `<ul><li>What you type stays in this browser. This page does not send it anywhere.</li><li>Anyone who can use this browser can open it, so do not use a shared computer.</li><li>Clearing your browser data erases everything. A backup file brings it back.</li><li>This page is for learning. It is not a diagnosis and does not replace your doctor. Never start, stop or change a medicine because of it.</li></ul><div class="box b3"><b>Call 911</b> for chest pain, trouble breathing, fainting, sudden weakness on one side, or trouble speaking.</div>`, () => [['Backup and CSV', 'data']]],
 ];
 function openGuide(i = 0) {
   if (!D.guide) { D.guide = 1; save(); render(); }
@@ -2196,24 +2324,77 @@ async function unseal(text, pw) {
   return JSON.parse(new TextDecoder().decode(raw));
 }
 function openData() {
-  open('Backup and move to another device', `<p>Your data is only in this browser. Clearing browser data erases it, so save a backup often. To use it on your phone, save a file here, send it to the phone, and open it there.</p>
+  const ps = D.profiles.filter(p => !p.del), p = me();
+  open('Backup, CSV and restore', `<p>Your data is only in this browser. Clearing browser data erases it, so save a backup often. To use it on another device, save a file here, send it there, and restore it.</p>
     <p><b>Last backup: ${D.backup ? when(localNow(new Date(D.backup))) : 'never'}</b></p>
-    <form id="bsave" class="box" novalidate><h3>Save a backup file</h3><div class="two"><div class="field"><label for="b-1">Password (8 or more characters)</label><input id="b-1" type="password" autocomplete="new-password"></div><div class="field"><label for="b-2">Same password again</label><input id="b-2" type="password" autocomplete="new-password"></div></div><p style="margin:8px 0">All people are included. There is no way to recover a forgotten password.</p><div class="err" id="berr" role="alert"></div><button class="btn main">Save backup</button></form>
-    <form id="bload" class="box" novalidate><h3>Open a backup file</h3><div class="two"><div class="field"><label for="b-f">File</label><input id="b-f" type="file" accept=".json"></div><div class="field"><label for="b-3">Password</label><input id="b-3" type="password" autocomplete="off"></div></div><p style="margin:8px 0">It is added to what is here. Where both have the same entry, the newest one is kept.</p><div class="err" id="lerr" role="alert"></div><button class="btn main">Open backup</button></form>`);
+    <form id="bsave" class="box" novalidate><h3>Save a backup: everyone, with a password</h3><div class="two"><div class="field"><label for="b-1">Password (8 or more characters)</label><input id="b-1" type="password" autocomplete="new-password"></div><div class="field"><label for="b-2">Same password again</label><input id="b-2" type="password" autocomplete="new-password"></div></div><p style="margin:8px 0">All people are included. There is no way to recover a forgotten password.</p><div class="err" id="berr" role="alert"></div><button class="btn main">Save backup</button></form>
+    ${p ? `<form id="csave" class="box" novalidate><h3>Export CSV: one person, opens in Excel</h3><div class="field"><label for="c-who">Person</label><select id="c-who">${ps.map(q => `<option value="${esc(q.id)}" ${q === p ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></div>
+      <p style="margin:8px 0"><b class="nt">No password: anyone who gets this file can read it</b>, medicines and health conditions included. To send data by email or chat, use the backup above.</p><label class="sw"><input type="checkbox" id="c-nm"><span>Put the person's name in the file name</span></label><button class="btn main" style="margin-top:8px">Save CSV file</button></form>` : ''}
+    ${loadForm()}
+    <div class="box"><h3>Type in old lab results</h3><p>Save this blank form, fill it in with Excel or another spreadsheet, then restore it above. You see what will be added first.</p><button class="btn" data-act="csvform" style="margin-top:8px">Save blank form</button></div>`);
 }
+const loadForm = () => `<form id="bload" class="box" novalidate><h3>Restore or import a file</h3><div class="field"><label for="b-f">Backup file (.json) or CSV file (.csv)</label><input id="b-f" type="file" accept=".json,.csv,application/json,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain"></div><div class="field" id="b-pw" hidden><label for="b-3">Password of the backup</label><input id="b-3" type="password" autocomplete="off"></div>
+    <p style="margin:8px 0">It is added to what is here. Where both have the same entry, the newest one is kept.</p><div class="err" id="lerr" role="alert"></div><button class="btn main">Open file</button></form>`;
+const openRestore = () => open('Restore from a file', `<p>Choose the file you saved on your other device. It is read on this device only and is not sent anywhere.</p>${loadForm()}<p>No file yet? On the device that has your data, press <b>Backup and CSV</b> (on a phone, press <b>More</b> first), save a file, and send it to this device.</p>`);
+const isCSV = f => /\.(csv|txt|tsv)$/i.test(f.name);
 async function doSave() {
   const a = $('b-1').value; if (a.length < 8) return void ($('berr').textContent = 'Use 8 or more characters.'); if (a !== $('b-2').value) return void ($('berr').textContent = 'The two passwords are different.');
   const text = await seal({ profiles: D.profiles }, a), name = `FOCUS_BodyLab_Backup_${fileStamp()}.json`;
   download(text, 'application/json', name);
   D.backup = Date.now(); save(); open('Backup saved', `<p><b>${esc(name)}</b> is in your downloads folder.</p><p>Keep the password safe. Without it the file cannot be opened.</p>`);
 }
+function saveCSV() {
+  const p = D.profiles.find(q => q.id === $('c-who').value && !q.del); if (!p) return; const who = $('c-nm').checked ? p.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') : '', name = `FOCUS_BodyLab_${who || 'Profile'}_${fileStamp()}.csv`;
+  download(toCSV(p), 'text/csv', name);
+  open('CSV file saved', `<p><b>${esc(name)}</b> is in your downloads folder.</p><div class="box b1"><b>This file has no password.</b> Anyone who gets it can read ${esc(p.name)}'s results and medicines. Delete it when you no longer need it.</div><p>If you change it in Excel, save it as <b>CSV UTF-8</b> and leave the "Do not change" column alone.</p>`);
+}
+/* Excel may save in the old Windows alphabet or as Unicode text */
+function fileText(buf) { const b = new Uint8Array(buf); if (b[0] === 255 && b[1] === 254) return new TextDecoder('utf-16le').decode(buf); try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); } }
 async function doLoad() {
-  const f = $('b-f').files[0]; if (!f) return void ($('lerr').textContent = 'Choose a backup file.');
+  const f = $('b-f').files[0], fail = m => { $('lerr').textContent = m; }; if (!f) return fail('Choose a file.'); if (f.size > 2e7) return fail('This file is too large to be one of ours.');
   try {
-    const got = cleanProfiles((await unseal(await f.text(), $('b-3').value)).profiles), n = got.filter(p => !p.del);
+    const text = fileText(await f.arrayBuffer()); if (!/^\uFEFF?\s*\{/.test(text)) return previewCSV(text);
+    if ($('b-pw').hidden) { $('b-pw').hidden = false; $('b-3').focus(); return fail('This is a backup file. Type its password.'); }
+    if (!$('b-3').value) { $('b-3').focus(); return fail('This is a backup file. Type its password.'); }
+    const got = cleanProfiles((await unseal(text, $('b-3').value)).profiles); let n = got.filter(p => !p.del);
+    const dead = n.filter(p => D.profiles.some(q => q.id === p.id && q.del && q.m >= p.m));      // deleted here after the backup was saved
+    if (dead.length) { if (confirm(`${dead.map(p => p.name).join(', ')}: deleted on this device. Bring back from this file?`)) dead.forEach(p => { p.m = Date.now(); }); else n = n.filter(p => !dead.includes(p)); }
     D.profiles = merge(D.profiles, got); loadFailed = false; if (!me() || me().sample) D.cur = n[0]?.id || D.cur;
-    const ok = save(); render(); open('Backup opened', `<p><b>${n.length} ${n.length === 1 ? 'person' : 'people'}:</b> ${n.map(p => `${esc(p.name)} (${live(p).length} entries)`).join(', ')}.</p>${ok ? '' : '<p class="err">It is showing, but this browser could not save it.</p>'}`);
-  } catch (e) { $('lerr').textContent = e.message; }
+    const ok = save(); render(); open('Backup opened', `<p><b>${n.length} ${n.length === 1 ? 'person' : 'people'}${n.length ? ':' : ' added.'}</b> ${n.map(p => `${esc(p.name)} (${live(p).length} entries)`).join(', ')}</p>${ok ? '' : '<p class="err">It is showing, but this browser could not save it.</p>'}`);
+  } catch (e) { fail(e.message); }
+}
+/* Nothing is saved until Add is pressed */
+let imp = null;
+const impName = { entries: ['result entry', 'result entries'], meds: ['medicine', 'medicines'], doses: ['logged dose', 'logged doses'], alarms: ['alarm', 'alarms'], appts: ['appointment', 'appointments'] };
+function previewCSV(text) {
+  const got = readCSV(text), all = D.profiles.filter(p => !p.del), hit = got.p.id && D.profiles.find(p => p.id === got.p.id);
+  if (!got.prof.name && !LISTS.some(k => got.p[k].length) && !got.skip.length) throw new Error('There is nothing to add in this file. If it is the blank form, fill in Date and Value first.');
+  imp = { got, to: hit ? hit.id : got.p.id ? 'new' : me() && !me().sample ? D.cur : 'new' };
+  const real = all.filter(p => !p.sample || p === hit), nm = got.prof.name, twin = !hit && nm && real.find(p => p.name.toLowerCase() === nm.toLowerCase());
+  open('Check before adding', `${twin ? `<div class="box b1">${esc(nm)} is already on this device as a separate profile. To keep one profile, choose <b>${esc(nm)}</b> below, not New person.</div>` : ''}
+    ${got.guessed ? '<div class="box b1">Dates such as 5/4/2026 are read as <b>month / day / year</b>. If your file uses day first, press Cancel.</div>' : ''}
+    <div class="two"><div class="field"><label for="i-to">Add to</label><select id="i-to">${hit ? `<option value="${esc(hit.id)}" selected>${esc(hit.del ? nm || 'Person' : hit.name)}${hit.del ? ' (deleted here, will come back)' : ''}</option>` : `<option value="new">New person${nm ? ': ' + esc(nm) : ''}</option>${real.map(p => `<option value="${esc(p.id)}" ${imp.to === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}`}</select></div>
+      ${nm || hit ? '' : '<div class="field" id="i-nmf"><label for="i-nm">Name of the new person</label><input id="i-nm" maxlength="40"></div>'}</div>
+    <div id="i-plan"></div>
+    ${got.skip.length ? `<div class="box b2"><h3>${got.skip.length} ${got.skip.length === 1 ? 'row' : 'rows'} cannot be added</h3><p>Row numbers are the ones in your spreadsheet. Everything else can still be added.</p>${ul(got.skip.slice(0, 20).map(([r, w]) => `Row ${r}: ${w}`))}${got.skip.length > 20 ? `<p>And ${got.skip.length - 20} more.</p>` : ''}</div>` : ''}
+    <div class="err" id="ierr" role="alert"></div><div class="acts"><button class="btn main" data-act="impok" id="i-ok">Add them</button><button class="btn" data-act="close">Cancel</button></div>`);
+  showPlan();
+}
+const impPlan = () => { const here = D.profiles.find(p => p.id === imp.to), g = imp.got; return planImport(here || null, g, here ? here.id : g.p.id && !D.profiles.some(p => p.id === g.p.id) ? g.p.id : uid()); };
+function showPlan() {
+  const r = impPlan(), rows = LISTS.filter(k => Object.values(r.n[k]).some(Boolean)).map(k => [k, r.n[k]]), sum = f => LISTS.reduce((a, k) => a + r.n[k][f], 0), older = sum('older'), gone = sum('deleted'), work = sum('fresh') + sum('changed');
+  if ($('i-nmf')) $('i-nmf').hidden = imp.to !== 'new';
+  $('i-plan').innerHTML = `${rows.length ? `<div class="scroll"><table><tr><th>In this file</th><th>New</th><th>Changed</th><th>Already here</th></tr>${rows.map(([k, c]) => `<tr><td>${impName[k][1][0].toUpperCase() + impName[k][1].slice(1)}</td><td><b>${c.fresh}</b></td><td><b>${c.changed}</b></td><td>${c.same + c.older + c.deleted}</td></tr>`).join('')}</table></div>` : ''}
+    ${r.isNew ? '<p><b>A new person will be added</b>, with the profile details in the file.</p>' : r.details ? '<p><b>Profile details will change</b> to the ones in the file.</p>' : '<p>Profile details stay as they are here.</p>'}
+    ${older ? `<p>${older} ${older === 1 ? 'is' : 'are'} older than what is here, so the one here is kept.</p>` : ''}${gone ? `<p>${gone} ${gone === 1 ? 'was' : 'were'} deleted on this device and will stay deleted.</p>` : ''}${work || r.isNew || r.details ? '' : `<p><b>${imp.got.skip.length ? 'Nothing new to add. Fix the rows below, then open the file again.' : 'Everything in this file is already here.'}</b></p>`}`;
+  $('i-ok').disabled = !(work || r.isNew || r.details);
+}
+function doImport() {
+  if (!imp) return; const nm = $('i-nm'); if (imp.to === 'new' && nm && !nm.value.trim()) { $('ierr').textContent = 'Enter a name.'; return nm.focus(); }
+  if (imp.to === 'new' && nm) imp.got.prof.name = nm.value.trim();
+  const r = impPlan(), i = D.profiles.findIndex(p => p.id === r.p.id); if (i < 0) D.profiles.push(r.p); else D.profiles[i] = r.p;
+  D.cur = r.p.id; loadFailed = false; imp = null; const ok = save(), add = LISTS.filter(k => r.n[k].fresh + r.n[k].changed).map(k => { const c = r.n[k].fresh + r.n[k].changed; return `${c} ${impName[k][c === 1 ? 0 : 1]}`; }); render(); navigator.storage?.persist?.();
+  open('File added', `<p><b>${esc(r.p.name)}:</b> ${add.length ? add.join(', ') + ' added or changed.' : 'profile saved.'}</p><p>Results outside normal are listed at the top of the page. Please look at them.</p>${ok ? '' : '<p class="err">It is showing, but this browser could not save it.</p>'}<button class="btn main" data-act="close">See the page</button>`);
 }
 
 /* ---- events ---- */
@@ -2224,7 +2405,7 @@ const ACT = { menu: () => flipAll('bar', 'menubtn', 'Fewer buttons', 'More'), al
   copyaddr: async () => { const b = document.querySelector('[data-act=copyaddr]'); try { await navigator.clipboard.writeText($('addr').textContent); b.textContent = 'Copied. Paste it into your browser.'; } catch { getSelection().selectAllChildren($('addr')); b.textContent = document.execCommand('copy') ? 'Copied. Paste it into your browser.' : 'Could not copy. Press and hold the address.'; } },
   feet: openFeet, lessons: () => openLesson(), guide: () => openGuide(), gobody: () => { dlg.close(); $('body').scrollIntoView({ block: 'start' }); }, lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
   addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.querySelector('input').focus(); } },
-  testring: () => { bell(); if (sound().voice) sayTimer = setTimeout(() => say(`${sayTime(new Date())} ${me().name}, time for your medicine.`, `${sayTime(new Date())} You have a reminder. Please look at the screen.`), 2000); }, sound: openSound, hush, saytime: () => { if (!loud()) { $('mutenote').textContent = 'Sound is off. Raise the volume or turn off Mute to hear it.'; return $('mutenote').scrollIntoView({ block: 'center' }); } const t = sayTime(new Date()); say(t, t); }, testsound: () => { hush(); chime(2); sayTimer = setTimeout(() => say('This is how loud and how fast I will speak.', 'This is how loud and how fast I will speak.'), 800); },
+  testring: () => { bell(); if (sound().voice) sayTimer = setTimeout(() => say(`${sayTime(new Date())} ${me().name}, time for your medicine.`, `${sayTime(new Date())} You have a reminder. Please look at the screen.`), 2000); }, restore: openRestore, impok: doImport, csvform: () => download(csvTemplate(), 'text/csv', `FOCUS_BodyLab_BlankForm_${fileStamp()}.csv`), sound: openSound, hush, saytime: () => { if (!loud()) { $('mutenote').textContent = 'Sound is off. Raise the volume or turn off Mute to hear it.'; return $('mutenote').scrollIntoView({ block: 'center' }); } const t = sayTime(new Date()); say(t, t); }, testsound: () => { hush(); chime(2); sayTimer = setTimeout(() => say('This is how loud and how fast I will speak.', 'This is how loud and how fast I will speak.'), 800); },
   allon: () => { setSound({ off: {} }); dlg.querySelectorAll('[data-snd^="t:"]').forEach(x => { x.checked = true; }); offCount(); }, alloff: () => { if (!confirm('Turn off the sound for every test, Critical ones too? Warnings will still show on the screen.')) return; setSound({ off: Object.fromEntries(Object.keys(TESTS).map(k => [k, true])) }); dlg.querySelectorAll('[data-snd^="t:"]').forEach(x => { x.checked = false; }); offCount(); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
   motion: () => { D.motion = !motion(); save(); render(); },
   theme: () => { D.theme = theme() === 'dark' ? 'light' : 'dark'; save(); render(); },
@@ -2254,12 +2435,12 @@ document.addEventListener('click', e => {
   else if (d.del) { const en = p.entries.find(q => q.id === d.del); if (confirm(`Delete the entry from ${when(en.t)}? This cannot be undone.`)) { Object.assign(en, { del: true, m: Date.now(), vals: {}, note: '' }); save(); render(); openHistory(); } }
 });
 document.addEventListener('keydown', e => { const g = e.target.closest?.('g.org, g.feet'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dataset.org ? openOrgan(g.dataset.org) : openFeet(); } });
-document.addEventListener('change', e => { if (e.target.id === 'p-wu') $('p-htf').innerHTML = heightField(e.target.value, readHeight()); if (e.target.id === 's-vol') { setSound({ vol: +e.target.value }); hush(); chime(2); talkNote(); } if (e.target.dataset.snd) sndChange(e.target); });
+document.addEventListener('change', e => { if (e.target.id === 'p-wu') $('p-htf').innerHTML = heightField(e.target.value, readHeight()); if (e.target.id === 's-vol') { setSound({ vol: +e.target.value }); hush(); chime(2); talkNote(); } if (e.target.dataset.snd) sndChange(e.target); if (e.target.id === 'b-f') { const f = e.target.files[0]; $('b-pw').hidden = !f || isCSV(f); $('lerr').textContent = ''; } if (e.target.id === 'i-to') { imp.to = e.target.value; showPlan(); } });
 dlg.addEventListener('close', () => { if (!ringKeys) hush(); });
 try { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => { if (dlg.open && $('s-uri')?.disabled && voices().length) openSound(); }); } catch (e) { /* no voice here */ }   // voices load late in some browsers
 document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
 document.addEventListener('input', e => { if (e.target.id === 'i-t') tTouched = true; if (e.target.id === 's-vol') $('volp').textContent = Math.round(e.target.value * 100) + '%'; if (e.target.dataset.in) hints(); });
-document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, exf: saveEx, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad })[e.target.id]?.(); });
+document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, exf: saveEx, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad, csave: saveCSV })[e.target.id]?.(); });
 $('who').onchange = e => { D.cur = e.target.value; save(); render(); };
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); render(); } });   // another tab saved
 const tick = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('en-US'); $('today').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); if (d.getSeconds() % 15 === 0) today(); checkRing(); talk(d); };
