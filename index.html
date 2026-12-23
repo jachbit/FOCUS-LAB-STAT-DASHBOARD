@@ -182,6 +182,9 @@
     #wires { display: none; }
     .col { justify-content: flex-start; } #body { max-height: 86vh; }
   }
+  .vol { width: 100%; min-height: 44px; padding: 0; accent-color: var(--accent); }
+  .sw { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; font-weight: 600; } .sw input { appearance: none; flex: none; width: 44px; height: 24px; margin: 0; border-radius: 12px; border: 2px solid var(--ink); background: var(--card2); position: relative; cursor: pointer; } .sw input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); } .sw input:checked { background: #15803d; } .sw input:checked::after { left: 23px; background: #fff; }
+  .sw input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } .lvrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0; } .swg { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; } .swg fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; } .swg legend { font-weight: 700; color: var(--accent); padding: 0 4px; }
   #menubtn, #allbtn { display: none; } #inapp { margin: 12px 16px 0; } #inapp[hidden] { display: none; } #inapp .btn { display: block; margin-top: 8px; } #addr { font-weight: 700; user-select: all; overflow-wrap: anywhere; }
   @media (max-width: 680px) {
     .bar .x, #summary .x { display: none; } .bar.all .x, #summary.all .x { display: revert; } #menubtn, #allbtn { display: block; } #menubtn { border-color: var(--accent); }
@@ -216,6 +219,7 @@
   <button class="btn x" data-act="lessons">Body lessons</button>
   <button class="btn x" data-act="links">Videos and reading</button>
   <button class="btn" data-act="alarms">Alarms and appointments</button>
+  <button class="btn x" data-act="sound">Sound and voice</button>
   <button class="btn x" data-act="history">History</button>
   <button class="btn x" data-act="doctor">Doctor PDF</button>
   <button class="btn push x" data-act="profile">Profile</button>
@@ -225,7 +229,7 @@
   <button class="btn" data-act="menu" id="menubtn" aria-expanded="false">More</button>
 </nav>
 <div id="warn" role="alert"></div>
-<button id="soundnote">Click here once so alarms can make sound. Browsers block sound until you click.</button>
+<button id="soundnote">Click here once so alarms and the talking clock can make sound. Browsers block sound until you click.</button>
 <section id="summary" aria-live="polite"></section>
 <section id="today-strip" aria-label="Today"></section>
 <main class="stage" id="stage">
@@ -242,7 +246,7 @@
 
 <script id="engine">
 'use strict';
-const VERSION = '2.0.1';
+const VERSION = '2.2.0';
 const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
 const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
 
@@ -1253,7 +1257,7 @@ function cleanProfiles(list) {
     times: [...new Set(arr(x.times).filter(t => hm.test(t)))].sort().slice(0, 8), days: [...new Set(arr(x.days).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort() });
   return list.filter(p => p && id(p.id)).map(p => ({
     meds: arr(p.meds).filter(x => x && id(x.id)).map(x => ({ ...plan(x), name: str(x.name, 60), dose: str(x.dose, 60), note: str(x.note, 200), per: num(x.per) && x.per > 0 ? x.per : 1, left: num(x.left) && x.left >= 0 ? x.left : null, countAt: num(x.countAt) ? x.countAt : 0 })),
-    alarms: arr(p.alarms).filter(x => x && id(x.id)).map(x => ({ ...plan(x), type: Object.hasOwn(ALARMS, x.type) ? x.type : 'other', label: str(x.label, 60) })),
+    alarms: arr(p.alarms).filter(x => x && id(x.id)).map(x => ({ ...plan(x), type: Object.hasOwn(ALARMS, x.type) ? x.type : 'other', label: str(x.label, 60), say: x.say === true })),
     appts: arr(p.appts).filter(x => x && id(x.id) && stamp.test(`${x.date}T${x.time}`) && isFinite(startOf(x))).map(x => ({ id: x.id, m: num(x.m) ? x.m : 0, del: !!x.del, on: x.on !== false, since: stamp.test(x.since || '') ? x.since : '',
       date: x.date, time: x.time, before: REMIND.map(q => q[0]).filter(b => arr(x.before).includes(b)), name: str(x.name, 60), place: str(x.place, 80), note: str(x.note, 200) })),
     doses: arr(p.doses).filter(x => x && id(x.id) && id(x.med) && stamp.test(x.t || '') && ['taken', 'skipped'].includes(x.s)).map(x => ({ id: x.id, m: num(x.m) ? x.m : 0, del: !!x.del, med: x.med, t: x.t, s: x.s, at: num(x.at) ? x.at : 0 })),
@@ -1282,6 +1286,34 @@ function merge(a, b) {
 const few = levels => { const n = Math.max(3, levels.filter(l => l >= 2).length); return levels.length - n < 2 ? levels.length : n; };
 /* Opened inside Messenger, Facebook, Instagram or another app's own small browser? */
 const inApp = ua => /FBAN|FBAV|FB_IAB|Instagram|; wv\)/.test(ua);
+/* ---- spoken results: what the voice says. The screen always shows everything; these settings change sound only ---- */
+const SAYNAME = { gluR: 'Sugar after a meal or random', a1c: 'Hemoglobin A 1 C', wbc: 'White blood cells', bnp: 'B N P', bun: 'B U N', spo2: 'Oxygen level', ldl: 'L D L cholesterol', hdl: 'H D L cholesterol', alt: 'A L T', ast: 'A S T', tsh: 'T S H', ft4: 'Free T 4', b12: 'Vitamin B 12' };
+const PRIVATE = 'A result needs your attention. Please look at the screen now.';
+const isHM = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+/* Settings from storage, with anything odd put back to the safe default: everything speaks */
+const soundSet = s => { s = s && typeof s === 'object' ? s : {}; const o = s.off && typeof s.off === 'object' ? s.off : {}; return { vol: Number.isFinite(s.vol) ? Math.max(0, Math.min(1, s.vol)) : .8, mute: s.mute === true, voice: s.voice !== false, res: s.res !== false, priv: s.priv === true, rate: ['slow', 'fast'].includes(s.rate) ? s.rate : 'normal', uri: typeof s.uri === 'string' ? s.uri : '', every: [15, 30, 60].includes(s.every) ? s.every : 0, quiet: s.quiet !== false, qf: isHM(s.qf) ? s.qf : '22:00', qt: isHM(s.qt) ? s.qt : '07:00', lv: [1, 2, 3].reduce((a, l) => (a[l] = !(s.lv && s.lv[l] === false), a), {}), off: Object.fromEntries(Object.keys(TESTS).filter(k => o[k] === true).map(k => [k, true])) }; };
+/* hits: [test, shown value, rating], worst first. Keeps the ones whose level and test have sound on */
+const heard = (hits, s) => hits.filter(([k, , r]) => r.level && s.lv[r.level] && !s.off[k]);
+const sayable = t => t.replace(/(\d) g of/g, '$1 grams of').replace(/(\d) F\b/g, '$1 degrees Fahrenheit').replace('sign below', 'sign on the screen');
+function spoken(hits, priv) {
+  if (!hits.length) return ''; if (priv) return PRIVATE;
+  const top = hits[0][2].level, say = ([k, v, r]) => `${SAYNAME[k] || TESTS[k].name}, ${String(v).replace('/', ' over ')}. ${LEVEL[r.level]}${r.side && k !== 'bp' ? ', ' + r.side : ''}.`;
+  const what = top === 3 ? sayable(guide(hits[0][0], hits[0][2].side)?.now || 'Call your doctor now.') : top === 2 ? 'Please call your doctor soon.' : 'Please read the tips on the screen.', rest = hits.slice(1, 3), more = hits.length - 3;
+  return [say(hits[0]), top === 3 ? what : '', ...rest.map(say), more > 0 ? `And ${more} more.` : '', top === 3 ? (hits.length > 1 ? 'Read what to do on the screen.' : '') : what].filter(Boolean).join(' ');
+}
+/* ---- talking clock: times are the device's own clock ---- */
+const sayTime = d => `It's ${clock12(`${p2(d.getHours())}:${p2(d.getMinutes())}`).replace(':00', '')}.`;
+/* Quiet hours may cross midnight. Same start and end = no quiet hours */
+const isQuiet = (d, s) => { const t = `${p2(d.getHours())}:${p2(d.getMinutes())}`; return s.quiet && (s.qf < s.qt ? t >= s.qf && t < s.qt : s.qf > s.qt && (t >= s.qf || t < s.qt)); };
+/* '' or a key for this minute, so each time is said once */
+const talkDue = (d, s) => s.every && d.getMinutes() % s.every === 0 && !isQuiet(d, s) ? `${dayStr(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}` : '';
+function nextTalk(d, s) { if (!s.every) return null; const x = new Date(d); x.setSeconds(0, 0); for (let i = 0; i < 2880; i++) { x.setMinutes(x.getMinutes() + 1); if (talkDue(x, s)) return x; } return null; }
+/* Alarm words. A person's own label is spoken only if they chose it for that alarm; medicine and appointment names never */
+function ringWords(ev, d) {
+  const names = [...new Set(ev.map(x => x.p.name))].join(' and '), own = x => x.item.say && x.item.label;
+  const what = [...new Set(ev.map(x => x.kind === 'med' ? 'time for your medicine' : x.kind === 'appt' ? 'you have an appointment' : x.item.type === 'other' ? own(x) || 'you have a reminder' : ALARMS[x.item.type][0].toLowerCase() + (own(x) ? ': ' + own(x) : '')))].join(', and ');
+  return `${sayTime(d)} ${names}, ${what}.`;
+}
 </script>
 
 <script id="pics">
@@ -1461,6 +1493,7 @@ const theme = () => D.theme || (matchMedia('(prefers-color-scheme: light)').matc
 /* ---- dialogs ---- */
 const dlg = $('dlg');
 function open(title, html) {
+  if (!ringKeys) hush();
   dlg.innerHTML = `<div class="dh"><h2 id="dlgt" tabindex="-1">${title}</h2><button class="btn" data-act="close">Close</button></div><div class="db">${html}</div>`;
   if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
 }
@@ -1604,10 +1637,10 @@ document.addEventListener('input', e => { const k = e.target.dataset.lrange; if 
 const HOWTO = [
   ['Start here', () => `<ol><li>Press <b>Create my profile</b>. Add a name, birth date, sex and height: some normal ranges depend on them.</li><li>Tick any health conditions. Foods, drinks and exercises that may be unsafe for you are then left out.</li><li>Just looking? Try the sample person. A yellow box at the top removes it when you are done.</li></ol>`,
     () => people().some(p => p.sample) ? [['Remove sample data', 'unsample'], ['Create a profile', 'newprofile']] : me() ? [['Open my profile', 'profile']] : [['Create my profile', 'newprofile'], ['Try the sample person', 'sample']]],
-  ['Add your results', () => `<ol><li><b>+ Lab results</b> is for the numbers on your lab report. Fill in only the ones you have.</li><li><b>+ Daily log</b> is for home checks: blood pressure, sugar, weight, oxygen and exercise minutes.</li><li>Check that the units match your report. A label beside the box rates the number as you type.</li><li>Made a mistake? Open <b>History</b>, then press Edit or Delete.</li></ol>`, () => [['Add lab results', 'lab'], ['Add a daily log', 'daily'], ['Open History', 'history']]],
+  ['Add your results', () => `<ol><li><b>+ Lab results</b> is for the numbers on your lab report. Fill in only the ones you have.</li><li><b>+ Daily log</b> is for home checks: blood pressure, sugar, weight, oxygen and exercise minutes.</li><li>Check that the units match your report. A label beside the box rates the number as you type.</li><li>Made a mistake? Open <b>History</b>, then press Edit or Delete.</li><li>A result outside normal plays a chime and is spoken. In <b>Sound and voice</b> you can set the volume, choose a voice, make it private, or turn any test on or off.</li></ol>`, () => [['Add lab results', 'lab'], ['Add a daily log', 'daily'], ['Sound and voice', 'sound'], ['Open History', 'history']]],
   ['Read the colors', () => `<ul class="foods"><li>${pill(0)} In the usual range. Keep going.</li><li>${pill(1)} A little outside. Read the tips and bring it up at your next visit.</li><li>${pill(2)} Well outside. Call your doctor soon.</li><li>${pill(3)} Could be dangerous. Follow the instructions on the screen right away.</li></ul><p>Each result also shows which numbers belong to each level. If your doctor gave you your own range or target, add it in Profile.</p>`, () => [['Open my profile', 'profile']]],
   ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li>Press the <b>feet</b> for a daily foot check, important with diabetes.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar. On a phone, press <b>More</b> to see every button.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
-  ['Medicines, alarms and appointments', () => `<ol><li>In <b>Medicines</b>, add each one with its times. Press Taken or Skip when it is due.</li><li>In <b>Alarms and appointments</b>, add reminders to check blood pressure or sugar, eat, or exercise, and add your doctor visits.</li><li>Press anywhere on the page once so the browser allows sound.</li></ol><div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For anything you must not miss, also save the phone calendar file or set an alarm on your phone.</div>`, () => [['Medicines', 'meds'], ['Alarms and appointments', 'alarms']]],
+  ['Medicines, alarms and appointments', () => `<ol><li>In <b>Medicines</b>, add each one with its times. Press Taken or Skip when it is due.</li><li>In <b>Alarms and appointments</b>, add reminders to check blood pressure or sugar, eat, or exercise, and add your doctor visits.</li><li>An alarm says the time and what it is for. To hear the time during the day too, turn on the <b>Talking clock</b> in <b>Sound and voice</b>.</li><li>Press anywhere on the page once so the browser allows sound.</li></ol><div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For anything you must not miss, also save the phone calendar file or set an alarm on your phone.</div>`, () => [['Medicines', 'meds'], ['Alarms and appointments', 'alarms'], ['Sound and voice', 'sound']]],
   ['Trends and Doctor PDF', () => `<ol><li><b>Trends</b> draws a chart once a test has 2 or more results. The green area is normal.</li><li><b>Doctor PDF</b> makes one page for your visit: results outside normal, trends, medicines and your questions.</li></ol>`, () => [['Trends', 'trends'], ['Doctor PDF', 'doctor']]],
   ['Family and other devices', () => `<ol><li>Press <b>+ Person</b> to add a family member. Switch people with the name box in the top bar.</li><li>Each phone or PC keeps its own data. To move it, open <b>Backup</b>, save a file with a password, and open that file on the other device.</li><li>Save a backup often. A lost password cannot be recovered.</li></ol>`, () => [['Add a person', 'newprofile'], ['Backup', 'data']]],
   ['Privacy and safety', () => `<ul><li>What you type stays in this browser. This page does not send it anywhere.</li><li>Anyone who can use this browser can open it, so do not use a shared computer.</li><li>Clearing your browser data erases everything. A backup file brings it back.</li><li>This page is for learning. It is not a diagnosis and does not replace your doctor. Never start, stop or change a medicine because of it.</li></ul><div class="box b3"><b>Call 911</b> for chest pain, trouble breathing, fainting, sudden weakness on one side, or trouble speaking.</div>`, () => [['Backup', 'data']]],
@@ -1683,6 +1716,7 @@ function openTest(key) {
   const rows = key === 'bp' ? BPROWS.map(([n, l, x]) => [l, n, (p.flags.includes('preg') && l === 3) ? '160 or higher, or 110 or higher (pregnancy)' : x, L && L.r.cat === n]) : bands(key, p).map(b => [b[0], b[1] ? (b[1] === 'low' ? 'Low' : 'High') : '', b[4] + ' ' + t.unit, L && b[0] === r.level && b[1] === r.side]);
   const hist = live(p).filter(e => valueOf(key, e.vals) != null).slice(0, 12), n = notes(key, r, p);
   open(esc(t.full), `${L ? `<div class="box b${r.level}"><div class="big">${show(key, L.v)} <small style="font-size:16px">${t.unit}</small></div>${pill(r.level, r.cat ? ` (${r.cat})` : r.side ? ` (${r.side})` : '')} &middot; ${when(L.t)}<p style="margin-top:6px"><b>How it was rated:</b> ${esc(r.why)}</p></div>` : '<p>No result yet for this test.</p>'}
+    <div class="acts">${L ? sayB([[key, show(key, L.v), r]], 'Speak this result') : ''}${soundB(key)}<button class="btn" data-act="sound">Sound and voice</button></div>
     ${n.length ? `<div class="box b1">${n.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
     ${r.level ? advice(key, r, p) : ''}${LESSONOF[key] ? `<button class="btn" data-les="${LESSONOF[key]}">Lesson: ${LESSON[LESSONOF[key]].name} in the body</button>` : ''}
     <div><h3>Levels${limits(key, p).own ? ' (normal range from your lab)' : ''}</h3><div class="scroll"><table><tr><th>Level</th><th>Range</th></tr>${rows.map(([l, nm, x, on]) => `<tr class="${on ? 'on' : ''}"><td>${pill(l, nm ? ` (${nm})` : '')}</td><td>${esc(x)}</td></tr>`).join('')}</table></div></div>
@@ -1835,12 +1869,79 @@ function saveEntry(form) {
   editing = null; save(); render();
   const hit = Object.keys(TESTS).map(k => [k, valueOf(k, vals)]).filter(x => x[1] != null).map(([k, v]) => [k, v, rate(k, v, p)]).filter(x => x[2].level).sort((a, b) => b[2].level - a[2].level);
   if (!hit.length) return dlg.close();
-  if (hit[0][2].level >= 2) chime(hit[0][2].level);
-  open(hit[0][2].level === 3 ? 'Critical result: act now' : 'Saved. These need attention', hit.map(([k, v, r]) => { const g = guide(k, r.side); return `<div class="box b${r.level}"><b>${TESTS[k].full}: ${show(k, v)} ${TESTS[k].unit}</b> ${pill(r.level, r.side ? ` (${r.side})` : '')}<p>${esc(r.why)}</p>${r.level === 3 ? `<p style="margin-top:6px"><b>${esc(g.now || 'Call your doctor now.')}</b></p><p><b>Call 911 for:</b> ${esc(g.sos)}.</p>` : ''}<button class="btn" data-rated="${k}" data-side="${r.side}" data-level="${r.level}" style="margin-top:8px">Effects, what to do and avoid</button></div>`; }).join(''));
+  const hs = hit.map(([k, v, r]) => [k, show(k, v), r]);
+  open(hit[0][2].level === 3 ? 'Critical result: act now' : 'Saved. These need attention', `<div class="acts">${sayB(hs, 'Speak these results')}<button class="btn" data-act="hush">Stop</button><button class="btn" data-act="sound">Sound and voice</button></div>` + hit.map(([k, v, r]) => { const g = guide(k, r.side); return `<div class="box b${r.level}"><b>${TESTS[k].full}: ${show(k, v)} ${TESTS[k].unit}</b> ${pill(r.level, r.side ? ` (${r.side})` : '')}<p>${esc(r.why)}</p>${r.level === 3 ? `<p style="margin-top:6px"><b>${esc(g.now || 'Call your doctor now.')}</b></p><p><b>Call 911 for:</b> ${esc(g.sos)}.</p>` : ''}<button class="btn" data-rated="${k}" data-side="${r.side}" data-level="${r.level}" style="margin-top:8px">Effects, what to do and avoid</button></div>`; }).join(''));
+  alertResults(hs);
 }
+/* ---- sound and voice ---- */
+const sound = () => soundSet(D.sound), loud = () => { const s = sound(); return s.mute ? 0 : s.vol; }, RATE = { slow: .8, normal: 1, fast: 1.25 };
+const setSound = x => { D.sound = { ...sound(), ...x }; save(); today(); };
+/* Only voices stored on this device: an online voice would send the words to a company */
+const voices = () => { try { return speechSynthesis.getVoices().filter(v => v.localService); } catch (e) { return []; } };
+const voiceNow = () => { const v = voices(), en = v.filter(x => /^en/i.test(x.lang)); return v.find(x => x.voiceURI === sound().uri) || en.find(x => x.default) || en[0]; };
+let sayBtn = null, sayTimer = 0, sayUntil = 0;      // sayUntil: an alarm waits (20 s at most) while a result is being spoken
+const sayEnd = () => { if (sayBtn) { sayBtn.textContent = sayBtn.dataset.lbl; sayBtn = null; } };
+function hush() { clearTimeout(sayTimer); sayUntil = 0; try { speechSynthesis.cancel(); } catch (e) { /* no voice here */ } sayEnd(); }
+/* text = full words. plain = safe words, used when no voice on this device is known to stay on it */
+function say(text, plain = PRIVATE, btn) {
+  hush(); if (!loud()) return false;
+  try { const v = voiceNow(), u = new SpeechSynthesisUtterance(v ? text : plain); if (v) { u.voice = v; u.lang = v.lang; } u.volume = loud(); u.rate = RATE[sound().rate];
+    if (btn) { btn.dataset.lbl = btn.textContent; btn.textContent = 'Stop'; sayBtn = btn; }
+    u.onend = u.onerror = () => { sayUntil = 0; if (sayBtn === btn) sayEnd(); }; speechSynthesis.speak(u); return true; } catch (e) { return false; }
+}
+/* Level 1: one soft note. 2: two notes. 3: six louder notes */
 function chime(level) {
-  try { ac = ac || new AudioContext(); const n = level === 3 ? 6 : 2;
-    for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + i * .28; o.frequency.value = i % 2 ? 660 : 880; g.gain.setValueAtTime(.18, s); g.gain.exponentialRampToValueAtTime(.001, s + .25); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .26); } } catch (e) { /* no sound device */ }
+  const v = loud() * [0, .15, .25, .45][level]; if (!v) return;
+  try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume(); const n = [0, 1, 2, 6][level];
+    for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + i * .28; o.frequency.value = i % 2 ? 660 : 880; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.001, s + .25); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .26); } } catch (e) { /* no sound device */ }
+}
+function alertResults(hits, btn) {          // chime, then the voice
+  const s = sound(), h = heard(hits, s); if (!h.length) return; const lv = h[0][2].level;
+  chime(lv); if (s.res && loud()) { sayUntil = Date.now() + 20000; sayTimer = setTimeout(() => { say(spoken(h, s.priv), PRIVATE, btn); sayUntil = Date.now() + 20000; }, [0, 500, 800, 1900][lv]); }
+}
+const sayB = (hits, label = 'Speak') => `<button class="btn" data-say="${esc(spoken(hits, false))}">${label}</button>`;
+const soundB = k => { const on = !sound().off[k]; return `<button class="btn" data-mutetest="${k}" aria-pressed="${on}">Sound for this test: ${on ? 'On' : 'Off'}</button>`; };
+const SAMPLE = { 1: ['gluF', 108], 2: ['bp', { sys: 146, dia: 91 }], 3: ['k', 6.8] }, sampleHit = l => { const [k, v] = SAMPLE[l]; return [[k, show(k, v), rate(k, v, blank)]]; };
+function openSound() {
+  const s = sound(), vs = voices(), cur = voiceNow(), sw = (id, on, t) => `<label class="sw"><input type="checkbox" data-snd="${id}" ${on ? 'checked' : ''}><span>${t}</span></label>`;
+  open('Sound and voice', `<p>These settings change <b>sound only</b>. Colors, warnings and the "What to do now" box always show. Changes save by themselves, on this device.</p>
+    <div class="box"><h3>Volume: <span id="volp">${Math.round(s.vol * 100)}%</span></h3><input id="s-vol" type="range" min="0" max="1" step="0.05" value="${s.vol}" aria-label="Volume" class="vol"><div class="acts"><button class="btn main" data-act="testsound">Test the sound</button><button class="btn" data-act="hush">Stop</button></div>
+      ${sw('mute', s.mute, '<b>Mute everything</b>, medicine alarms too')}<p id="mutenote" class="nt">${s.mute ? MUTED : ''}</p></div>
+    <div class="box"><h3>Voice</h3>${sw('res', s.res, 'Speak results when I save them')}${sw('voice', s.voice, "Speak alarms: the time, the person's name and the type of reminder")}${sw('priv', s.priv, `<b>Private voice.</b> When I save, say only: "${PRIVATE}"`)}
+      <div class="two"><div class="field"><label for="s-rate">Speed</label><select id="s-rate" data-snd="rate">${[['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']].map(([v, t]) => `<option value="${v}" ${s.rate === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="field"><label for="s-uri">Voice</label><select id="s-uri" data-snd="uri" ${vs.length ? '' : 'disabled'}>${vs.length ? [...vs].sort((a, b) => /^en/i.test(b.lang) - /^en/i.test(a.lang)).map(v => `<option value="${esc(v.voiceURI)}" ${v === cur ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') : '<option>None found on this device</option>'}</select></div></div>
+      <p class="small">${cur ? 'Only voices stored on this device are listed, so your results are not sent to an online voice service.' : 'No English voice stored on this device was found. To keep your results private, the voice then says only general words, never your name or numbers.'} Medicine and appointment names are never spoken.</p></div>
+    <div class="box"><h3>Talking clock</h3><div class="field"><label for="s-every">Say the time</label><select id="s-every" data-snd="every">${[[0, 'Off'], [15, 'Every 15 minutes'], [30, 'Every 30 minutes'], [60, 'Every hour']].map(([v, t]) => `<option value="${v}" ${s.every === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      ${sw('quiet', s.quiet, 'Quiet hours: do not say the time. <b>Alarms still ring.</b>')}<div class="two"><div class="field"><label for="s-qf">Quiet from</label><input type="time" id="s-qf" data-snd="qf" value="${s.qf}"></div><div class="field"><label for="s-qt">Until</label><input type="time" id="s-qt" data-snd="qt" value="${s.qt}"></div></div>
+      <p><b id="talkn" role="status"></b></p><button class="btn" data-act="saytime">Say the time now</button><p class="small">Works while this page is open. If the FOCUS Talking Clock is open too, use only one of them, or you will hear the time twice.</p></div>
+    <div class="box"><h3>Which levels make a sound</h3>${[1, 2, 3].map(l => `<div class="lvrow">${sw('lv' + l, s.lv[l], pill(l))}<button class="btn" data-hear="${l}">Hear a sample</button></div>`).join('')}</div>
+    <div class="box"><h3>Which tests make a sound</h3><p id="offn"></p><div class="acts"><button class="btn" data-act="allon">All on</button><button class="btn" data-act="alloff">All off</button></div>
+      <div class="swg">${[...CARDS, ...MORE].map(([n, ks]) => `<fieldset><legend>${n}</legend>${ks.map(k => sw('t:' + k, !s.off[k], TESTS[k].name)).join('')}</fieldset>`).join('')}</div></div>
+    <button class="btn" data-act="alarms">Alarms and appointments</button>`);
+  offCount(); talkNote();
+}
+/* Says the time once per slot. An alarm says the time itself, and a result being read goes first */
+let talked = '';
+function talk(d) {
+  const s = sound(), k = talkDue(d, s); if (!k || k === talked || !loud()) return;
+  if (ringKeys) { talked = k; return; }
+  if (Date.now() < sayUntil || sayBtn || speechSynthesis.speaking) return;
+  talked = k; say(sayTime(d), sayTime(d));
+}
+const talkNote = () => { const s = sound(), n = nextTalk(new Date(), s), c = t => clock12(t); if (!$('talkn')) return;
+  $('talkn').textContent = !s.every ? 'Off. Alarms still say the time when they ring.' : `${!loud() ? 'Sound is off, so nothing will be heard. ' : ''}${n ? `Next: ${n.toDateString() === new Date().toDateString() ? 'today' : 'tomorrow'} at ${c(`${pad(n.getHours())}:${pad(n.getMinutes())}`)}.` : 'Nothing to say: the quiet hours cover every slot.'}${s.quiet && s.qf !== s.qt ? ` Quiet from ${c(s.qf)} to ${c(s.qt)}.` : ''}`; };
+const MUTED = 'Sound is muted. Medicine alarms will only show on the screen.';
+const offCount = () => { const n = Object.keys(sound().off).length, t = Object.keys(TESTS).length; if ($('offn')) $('offn').innerHTML = `<b>${t - n} of ${t} tests have sound on.</b>${n ? ' The others still show on the screen.' : ''}`; };
+function sndChange(el) {
+  const id = el.dataset.snd, on = el.checked, s = sound();
+  if (id === 'lv3' && !on && !confirm('Turn off the sound for Critical results? They may need care right away. The warning will still show on the screen.')) { el.checked = true; return; }
+  if (id === 'rate' || id === 'uri') setSound({ [id]: el.value });
+  else if (id === 'every') setSound({ every: +el.value });
+  else if (id === 'qf' || id === 'qt') { if (!isHM(el.value)) el.value = s[id]; else setSound({ [id]: el.value }); }
+  else if (id.startsWith('lv')) setSound({ lv: { ...s.lv, [id[2]]: on } });
+  else if (id.startsWith('t:')) { const off = { ...s.off }; if (on) delete off[id.slice(2)]; else off[id.slice(2)] = true; setSound({ off }); offCount(); }
+  else { setSound({ [id]: on }); if (id === 'mute') { $('mutenote').textContent = on ? MUTED : ''; if (on) hush(); } }
+  talkNote();
 }
 
 function openHistory() {
@@ -1962,10 +2063,10 @@ function openAlarms() {
   open(`Alarms and appointments: ${esc(p.name)}`, `<div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For a medicine or appointment you must not miss, also use the phone calendar file below or your phone's own alarm.</div>
     <div class="acts"><button class="btn main" data-act="newalarm">+ Add alarm</button><button class="btn main" data-act="newappt">+ Add appointment</button><button class="btn" data-act="testring">Test the sound</button></div>
     <div><h3>Appointments</h3>${soon.map(apptBox).join('') || '<p>No appointments coming up.</p>'}${past.length ? `<details><summary class="lbl">Past appointments (${past.length})</summary>${past.map(apptBox).join('')}</details>` : ''}</div>
-    <h3>Repeating alarms</h3>${al.map(a => `<div class="box med"><div class="t"><b>${esc(a.label || ALARMS[a.type][0])}</b>${a.on ? '' : '<span class="pill c1">Off</span>'}</div><p>${planText(a)}</p><div class="acts"><button class="btn" data-editalarm="${esc(a.id)}">Edit</button><button class="btn" data-toggle="alarms" data-id="${esc(a.id)}">${a.on ? 'Turn off' : 'Turn on'}</button><button class="btn danger" data-remove="alarms" data-id="${esc(a.id)}">Delete</button></div></div>`).join('') || '<p>No check, meal or weight alarms yet.</p>'}
+    <h3>Repeating alarms</h3>${al.map(a => `<div class="box med"><div class="t"><b>${esc(a.label || ALARMS[a.type][0])}</b>${a.on ? '' : '<span class="pill c1">Off</span>'}</div><p>${planText(a)}${a.say && a.label ? '. Your own words are spoken.' : ''}</p><div class="acts"><button class="btn" data-editalarm="${esc(a.id)}">Edit</button><button class="btn" data-toggle="alarms" data-id="${esc(a.id)}">${a.on ? 'Turn off' : 'Turn on'}</button><button class="btn danger" data-remove="alarms" data-id="${esc(a.id)}">Delete</button></div></div>`).join('') || '<p>No check, meal or weight alarms yet.</p>'}
     <div><h3>Medicine alarms</h3>${md.length ? ul(md.map(m => `${m.name}: ${planText(m)}`)) : '<p>None. They are set in Medicines.</p>'}</div>
-    <div class="box"><h3>Sound on this device</h3><div class="two"><div class="field"><label for="s-vol">Volume</label><input id="s-vol" type="range" min="0" max="1" step="0.05" value="${S.vol}"></div><div class="checks"><label><input type="checkbox" id="s-voice" ${S.voice ? 'checked' : ''}>Speak the reminder</label></div></div>
-      <p>The voice says the person's name and the type of reminder, never the medicine or appointment name.</p>${'Notification' in window && Notification.permission === 'default' ? '<button class="btn" data-act="notify" style="margin-top:8px">Also show pop-up notices</button>' : 'Notification' in window && Notification.permission === 'granted' ? '<p><b>Pop-up notices are on.</b></p>' : ''}</div>
+    <div class="box"><h3>Sound on this device</h3><p>${S.mute || !S.vol ? '<b class="nt">Sound is off.</b> Alarms will only show on the screen.' : `Volume ${Math.round(S.vol * 100)}%. Voice for alarms: ${S.voice ? 'on' : 'off'}.`}</p><button class="btn" data-act="sound">Sound and voice</button>
+      ${'Notification' in window && Notification.permission === 'default' ? '<button class="btn" data-act="notify" style="margin-top:8px">Also show pop-up notices</button>' : 'Notification' in window && Notification.permission === 'granted' ? '<p><b>Pop-up notices are on.</b></p>' : ''}</div>
     <form id="calf" class="box" novalidate><h3>Phone calendar file</h3><p>Saves ${esc(p.name)}'s alarms and coming appointments as calendar events, so the phone alerts even when this page is closed.</p>
       <div class="checks"><label><input type="checkbox" id="c-names">Include medicine and appointment names</label></div><p>Most calendars are stored online by Apple, Google or Microsoft, and other people may see them. Leave this off to show only "Medicine time" and "Appointment".</p>
       <p>iPhone: send yourself the file and open it. Google Calendar: import it at calendar.google.com on a computer. If you change anything later, delete the old events before adding a new file.</p><div class="err" id="cerr" role="alert"></div><button class="btn main" style="margin-top:8px">Save calendar file</button></form>`);
@@ -2000,13 +2101,13 @@ function openAlarm(a) {
   editId = a ? a.id : ''; const x = a || { ...freshPlan, type: 'bp', label: '' };
   open(`${a ? 'Edit' : 'Add'} alarm: ${esc(me().name)}`, `<form id="almf" novalidate><div class="db" style="padding:0"><div class="two">
     <div class="field"><label for="a-type">Reminder</label><select id="a-type">${Object.entries(ALARMS).map(([k, [n]]) => `<option value="${k}" ${x.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-    <div class="field"><label for="a-label">Your own words (optional)</label><input id="a-label" maxlength="60" value="${esc(x.label)}"></div></div>${planFields(x)}
+    <div class="field"><label for="a-label">Your own words (optional)</label><input id="a-label" maxlength="60" value="${esc(x.label)}"></div></div><label class="sw"><input type="checkbox" id="a-say" ${x.say ? 'checked' : ''}><span>Speak my own words when it rings</span></label><p class="small">People nearby can hear it. Do not put a medicine, clinic or health condition here if you turn this on.</p>${planFields(x)}
     <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button>${a ? delBtn('alarms', a, 'alarm') : ''}</div></div></form>`);
 }
 function saveAlarm() {
   const p = me(), old = p.alarms.find(x => x.id === editId), plan = readPlan();
   if (!plan.times.length || !plan.days.length) { $('err').textContent = 'Choose at least one time and one day.'; return; }
-  const x = { ...plan, type: $('a-type').value, label: $('a-label').value.trim(), m: Date.now() };
+  const x = { ...plan, type: $('a-type').value, label: $('a-label').value.trim(), say: $('a-say').checked, m: Date.now() };
   if (!old || !samePlan(old, plan)) x.since = localNow();
   if (old) Object.assign(old, x); else p.alarms.push({ id: uid(), del: false, on: true, ...x });
   save(); render(); openAlarms();
@@ -2023,7 +2124,7 @@ function saveCalendar() {
 }
 
 /* ---- ringing ---- */
-const RKEY = 'focus_body_lab_rung', sound = () => ({ vol: 0.8, voice: true, ...D.sound });
+const RKEY = 'focus_body_lab_rung';
 let rungMem = {};                                   // shared by all tabs, so handling an alarm in one stops it in the others
 const rung = () => { try { rungMem = { ...rungMem, ...JSON.parse(localStorage.getItem(RKEY) || '{}') }; } catch (e) { /* keep memory copy */ } return Object.fromEntries(Object.entries(rungMem).map(([k, v]) => [k, v[0]])); };
 function setRung(key, until) {
@@ -2032,16 +2133,15 @@ function setRung(key, until) {
 }
 const ringDlg = $('ring'); let ringKeys = '', ringStart = 0, ringLast = 0, after = null;
 const evText = x => x.kind === 'appt' ? x.item.name : x.kind === 'med' ? `${x.item.name}${x.item.dose ? ' ' + x.item.dose : ''}` : x.item.label || ALARMS[x.item.type][0];
-function say(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.volume = sound().vol; speechSynthesis.speak(u); } catch (e) { /* no voice here */ } }
 function bell() {
-  try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume(); const v = sound().vol * .4; if (!v) return;
+  try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume(); const v = loud() * .4; if (!v) return;
     [880, 1175, 1568, 880, 1175, 1568].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + i * .22 + (i > 2 ? .3 : 0); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + .5); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .55); }); } catch (e) { /* no sound device */ }
 }
 function checkRing() {
   const now = Date.now(), ev = ringing(D.profiles, now, rung()), keys = ev.map(x => x.key).join();
   if (keys !== ringKeys) {
     const old = ringKeys.split(','), fresh = ev.some(x => !old.includes(x.key)); ringKeys = keys;
-    if (!ev.length) { if (ringDlg.open) ringDlg.close(); try { speechSynthesis.cancel(); } catch (e) { /* none */ } today(); if (after) { const f = after; after = null; f(); } return; }
+    if (!ev.length) { if (ringDlg.open) ringDlg.close(); if (now > sayUntil) hush(); today(); if (after) { const f = after; after = null; f(); } return; }
     ringDlg.innerHTML = `<div class="dh"><h2 id="ringt" tabindex="-1" autofocus>\u23F0 Time for</h2></div><div class="db">${ev.map(x => `<div class="box b1"><p><b>${esc(x.p.name)}</b> &middot; ${clock12(x.time)}</p><div class="big" style="font-size:26px;text-align:left">${esc(evText(x))}</div>${x.kind === 'appt' ? `<p><b>${apptWhen(x.item)}</b>${x.item.place ? `. ${esc(x.item.place)}` : ''}</p>` : ''}${x.kind !== 'alarm' && x.item.note ? `<p>${esc(x.item.note)}</p>` : ''}
       <div class="acts" style="margin-top:8px">${x.kind === 'med' ? `<button class="btn main" data-ring="taken" data-k="${esc(x.key)}">Taken</button><button class="btn" data-ring="skipped" data-k="${esc(x.key)}">Skip</button>` : `${x.kind === 'alarm' && ALARMS[x.item.type][1] ? `<button class="btn main" data-ring="enter" data-k="${esc(x.key)}">Enter it now</button>` : ''}<button class="btn" data-ring="done" data-k="${esc(x.key)}">Done</button>`}</div></div>`).join('')}
       <button class="btn" data-ring="snooze">Snooze 10 minutes (Esc)</button><p>Sounds every 30 seconds for 5 minutes, then waits quietly.</p></div>`;
@@ -2050,9 +2150,9 @@ function checkRing() {
       try { if (Notification.permission === 'granted') { const n = new Notification('Human Body Lab', { body: ev.some(x => x.kind === 'med') ? 'Medicine time' : 'Reminder', tag: 'bodylab' }); n.onclick = () => { focus(); n.close(); }; } } catch (e) { /* not available here */ } }
     today();
   }
-  if (ev.length && now - ringStart < 5 * MIN && now - ringLast >= 30000) {
-    ringLast = now; bell(); const names = [...new Set(ev.map(x => x.p.name))].join(' and '), what = [...new Set(ev.map(x => x.kind === 'med' ? 'time for your medicine' : x.kind === 'appt' ? 'you have an appointment' : x.item.type === 'other' ? 'you have a reminder' : ALARMS[x.item.type][0].toLowerCase()))].join(', and ');
-    if (sound().voice) setTimeout(() => { if (ringKeys) say(`${names}, ${what}.`); }, 2000);
+  if (ev.length && now - ringStart < 5 * MIN && now - ringLast >= 30000 && now > sayUntil) {
+    ringLast = now; bell();
+    if (sound().voice) setTimeout(() => { if (ringKeys && Date.now() > sayUntil) say(ringWords(ev, new Date()), `${sayTime(new Date())} You have a reminder. Please look at the screen.`); }, 2000);
   }
   document.title = (ev.length ? '\u23F0 Alarm: ' : '') + 'F.O.C.U.S.\u00A9 Human Body Lab';
 }
@@ -2076,8 +2176,9 @@ function today() {
     const all = meds.flatMap(m => slots(m, t0, now)), open = all.filter(x => !log.has(x.key));
     if (open.length) h += `<button class="chip" data-act="meds"><i class="c2">${open.length} of ${all.length} doses so far today not logged</i></button>`; else if (all.length) h += `<button class="chip" data-act="meds"><i class="c0">\u2713 ${all.length} of ${all.length} doses so far today logged</i></button>`;
     meds.forEach(m => { const u = m.on && supply(p, m); if (u && u.low) h += `<button class="chip" data-act="meds"><i class="c2">Refill ${esc(m.name)}: ${u.days != null ? `${u.days} ${u.days === 1 ? 'day' : 'days'} left` : `${trim(u.left)} left`}</i></button>`; }); }
+  if (!loud()) h += '<button class="chip" data-act="sound"><i class="c2">Sound is off. Press to change</i></button>';
   if ($('today-strip').innerHTML !== h) $('today-strip').innerHTML = h;
-  $('soundnote').style.display = n && sound().vol > 0 && !(ac && ac.state === 'running') ? 'block' : 'none';
+  $('soundnote').style.display = (n || sound().every) && loud() > 0 && !(ac && ac.state === 'running') ? 'block' : 'none';
 }
 const unlock = () => { try { ac = ac || new AudioContext(); if (ac.state !== 'running') ac.resume().then(() => today()); } catch (e) { /* no sound device */ } };
 
@@ -2123,13 +2224,17 @@ const ACT = { menu: () => flipAll('bar', 'menubtn', 'Fewer buttons', 'More'), al
   copyaddr: async () => { const b = document.querySelector('[data-act=copyaddr]'); try { await navigator.clipboard.writeText($('addr').textContent); b.textContent = 'Copied. Paste it into your browser.'; } catch { getSelection().selectAllChildren($('addr')); b.textContent = document.execCommand('copy') ? 'Copied. Paste it into your browser.' : 'Could not copy. Press and hold the address.'; } },
   feet: openFeet, lessons: () => openLesson(), guide: () => openGuide(), gobody: () => { dlg.close(); $('body').scrollIntoView({ block: 'start' }); }, lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
   addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.querySelector('input').focus(); } },
-  testring: () => { bell(); if (sound().voice) setTimeout(() => say(`${me().name}, time for your medicine.`), 2000); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
+  testring: () => { bell(); if (sound().voice) sayTimer = setTimeout(() => say(`${sayTime(new Date())} ${me().name}, time for your medicine.`, `${sayTime(new Date())} You have a reminder. Please look at the screen.`), 2000); }, sound: openSound, hush, saytime: () => { if (!loud()) { $('mutenote').textContent = 'Sound is off. Raise the volume or turn off Mute to hear it.'; return $('mutenote').scrollIntoView({ block: 'center' }); } const t = sayTime(new Date()); say(t, t); }, testsound: () => { hush(); chime(2); sayTimer = setTimeout(() => say('This is how loud and how fast I will speak.', 'This is how loud and how fast I will speak.'), 800); },
+  allon: () => { setSound({ off: {} }); dlg.querySelectorAll('[data-snd^="t:"]').forEach(x => { x.checked = true; }); offCount(); }, alloff: () => { if (!confirm('Turn off the sound for every test, Critical ones too? Warnings will still show on the screen.')) return; setSound({ off: Object.fromEntries(Object.keys(TESTS).map(k => [k, true])) }); dlg.querySelectorAll('[data-snd^="t:"]').forEach(x => { x.checked = false; }); offCount(); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
   motion: () => { D.motion = !motion(); save(); render(); },
   theme: () => { D.theme = theme() === 'dark' ? 'light' : 'dark'; save(); render(); },
   unsample: () => { if (!confirm('Remove the sample person and anything typed under it? People you added yourself stay.')) return; people().filter(p => p.sample).forEach(erase); D.cur = ''; save(); render(); dlg.close(); scrollTo(0, 0); },
   newappt: () => openAppt(), delprofile: () => { const p = me(); if (!confirm(`Delete ${p.name} and all ${live(p).length} entries from this browser? This cannot be undone.`)) return; erase(p); D.cur = ''; save(); render(); dlg.close(); } };
 document.addEventListener('click', e => {
-  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],[data-food],[data-exer],[data-logex],[data-link],[data-guide],[data-les],[data-lset],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
+  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],[data-food],[data-exer],[data-logex],[data-link],[data-guide],[data-les],[data-lset],[data-say],[data-hear],[data-mutetest],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
+  if (d.say) { if (sayBtn === x) return hush(); if (!loud()) return openSound(); return say(d.say, PRIVATE, x); }
+  if (d.hear) { hush(); if (!loud()) { $('mutenote').textContent = 'Sound is off. Raise the volume or turn off Mute to hear it.'; return $('mutenote').scrollIntoView({ block: 'center' }); } const q = sampleHit(+d.hear); chime(+d.hear); sayTimer = setTimeout(() => say('Sample only. ' + spoken(q, sound().priv), PRIVATE), [0, 500, 800, 1900][+d.hear]); return; }
+  if (d.mutetest) { const off = { ...sound().off }, k = d.mutetest; if (off[k]) delete off[k]; else off[k] = true; setSound({ off }); x.textContent = `Sound for this test: ${off[k] ? 'Off' : 'On'}`; return x.setAttribute('aria-pressed', !off[k]); }
   if (d.days) { days = +d.days; return openTrends(); }
   if (d.food) return openFoods(d.food); if (d.exer) return openExercise(d.exer); if (d.logex) return openLogEx(d.logex); if (d.link) return openLinks(d.link); if (d.guide) return openGuide(+d.guide); if (d.les) return openLesson(d.les); if (d.lset) return lesSet(d.lset);
   if (d.rmtime != null) { x.closest('.timerow').remove(); return document.querySelector('[data-act=addtime]').focus(); }
@@ -2149,13 +2254,15 @@ document.addEventListener('click', e => {
   else if (d.del) { const en = p.entries.find(q => q.id === d.del); if (confirm(`Delete the entry from ${when(en.t)}? This cannot be undone.`)) { Object.assign(en, { del: true, m: Date.now(), vals: {}, note: '' }); save(); render(); openHistory(); } }
 });
 document.addEventListener('keydown', e => { const g = e.target.closest?.('g.org, g.feet'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dataset.org ? openOrgan(g.dataset.org) : openFeet(); } });
-document.addEventListener('change', e => { if (e.target.id === 'p-wu') $('p-htf').innerHTML = heightField(e.target.value, readHeight()); if (e.target.id === 's-vol' || e.target.id === 's-voice') { D.sound = { vol: +$('s-vol').value, voice: $('s-voice').checked }; save(); today(); if (e.target.id === 's-vol') bell(); } });
+document.addEventListener('change', e => { if (e.target.id === 'p-wu') $('p-htf').innerHTML = heightField(e.target.value, readHeight()); if (e.target.id === 's-vol') { setSound({ vol: +e.target.value }); hush(); chime(2); talkNote(); } if (e.target.dataset.snd) sndChange(e.target); });
+dlg.addEventListener('close', () => { if (!ringKeys) hush(); });
+try { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => { if (dlg.open && $('s-uri')?.disabled && voices().length) openSound(); }); } catch (e) { /* no voice here */ }   // voices load late in some browsers
 document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
-document.addEventListener('input', e => { if (e.target.id === 'i-t') tTouched = true; if (e.target.dataset.in) hints(); });
+document.addEventListener('input', e => { if (e.target.id === 'i-t') tTouched = true; if (e.target.id === 's-vol') $('volp').textContent = Math.round(e.target.value * 100) + '%'; if (e.target.dataset.in) hints(); });
 document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, exf: saveEx, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad })[e.target.id]?.(); });
 $('who').onchange = e => { D.cur = e.target.value; save(); render(); };
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); render(); } });   // another tab saved
-const tick = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('en-US'); $('today').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); if (d.getSeconds() % 15 === 0) today(); checkRing(); };
+const tick = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('en-US'); $('today').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); if (d.getSeconds() % 15 === 0) today(); checkRing(); talk(d); };
 $('ver').textContent = 'v' + VERSION; drawArt(); drawBody(); render(); if (loadFailed) save(); tick(); setInterval(tick, 1000);
 new ResizeObserver(wires).observe($('stage'));
 let lastW = innerWidth; addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; drawCharts(); } });

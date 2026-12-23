@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const E = new Function(src + '; return { few, inApp, LESSON, LESSONOF, lesVal, lesPos, MEALS, HABITS, habitCurve, sugarAt, DAMAGE, feelOf, SUGARQUIZ, DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
+const E = new Function(src + '; return { few, inApp, sayTime, isQuiet, talkDue, nextTalk, ringWords, soundSet, heard, spoken, PRIVATE, LESSON, LESSONOF, lesVal, lesPos, MEALS, HABITS, habitCurve, sugarAt, DAMAGE, feelOf, SUGARQUIZ, DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
 const P = (x = {}) => ({ sex: 'M', flags: [], ranges: {}, entries: [], meds: [], alarms: [], doses: [], ...x });
 const lv = (k, v, p = P()) => { const r = E.rate(k, v, p); return r.level + r.side; };
 const eq = (k, table, p) => { for (const [v, want] of table) assert.equal(lv(k, v, p), want, `${k} ${JSON.stringify(v)}`); };
@@ -185,4 +185,35 @@ for (const [nm, p, q] of [['normal', { ...full, meds: [med({ name: 'Lisinopril' 
 for (const [lv2, want] of [[[], 0], [[1], 1], [[2, 1, 1, 1], 4], [[2, 2, 1, 1, 1, 1], 3], [[3, 2, 2, 2, 2, 1, 1], 5], [[3, 3, 2, 2], 4]]) assert.equal(E.few(lv2), want, lv2.join());
 for (const ua of ['Mozilla/5.0 (Linux; Android 14; SM-S901U; wv) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36 [FB_IAB/Orca-Android;FBAV/460.0]', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/MessengerLiteForiOS;FBAV/460]']) assert(E.inApp(ua));
 for (const ua of ['Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36 EdgA/126.0', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36']) assert(!E.inApp(ua));
+// spoken results
+{
+  const hit = (k, v, p = P()) => [k, k === 'bp' ? `${v.sys}/${v.dia}` : String(v), E.rate(k, v, p)], d = E.soundSet();
+  assert.equal(E.spoken([hit('gluF', 108)]), 'Fasting sugar, 108. Borderline, high. Please read the tips on the screen.');
+  assert.equal(E.spoken([hit('bp', bp(146, 91))]), 'Blood pressure, 146 over 91. High Risk. Please call your doctor soon.');
+  const crit = E.spoken([hit('k', 6.8), hit('gluF', 108), hit('a1c', 6.1), hit('ldl', 142), hit('chol', 224)]);
+  assert(crit.startsWith('Potassium, 6.8. Critical, high. ' + E.guide('k', 'high').now)); assert(crit.includes('And 2 more.') && crit.endsWith('Read what to do on the screen.'));
+  assert(E.spoken([hit('gluF', 45)]).includes('15 grams of fast sugar')); assert.equal(E.spoken([]), '');
+  const priv = E.spoken([hit('k', 6.8)], true); assert.equal(priv, E.PRIVATE); assert(!/\d|otassium|ritical/.test(priv));
+  for (const k in E.TESTS) for (const s of ['low', 'high']) for (const l of [1, 2, 3]) { const t = E.spoken([[k, k === 'bp' ? '190/125' : '5', { level: l, side: s }]]); assert(!/undefined|null|[\u2080-\u2089/<>&]|below/.test(t), `${k} ${s} ${l}: ${t}`); }
+  // settings: everything speaks by default, odd stored values cannot silence it, a switch silences only its own test or level
+  for (const bad of [null, 5, { vol: 'x', lv: 0, off: 'k', rate: 9, mute: 'no', res: 0 }]) { const s = E.soundSet(bad); assert(s.vol === .8 && !s.mute && s.res && s.voice && s.lv[1] && s.lv[2] && s.lv[3] && !Object.keys(s.off).length && s.rate === 'normal'); }
+  assert.deepEqual(E.soundSet({ vol: .3, voice: false }).voice, false); assert.equal(E.soundSet({ vol: 7 }).vol, 1);
+  const hs = [hit('k', 6.8), hit('gluF', 108), hit('mg', 2)], ks = x => E.heard(hs, E.soundSet(x)).map(h => h[0]).join();
+  assert.equal(ks(), 'k,gluF'); assert.equal(ks({ off: { k: true } }), 'gluF'); assert.equal(ks({ lv: { 1: false } }), 'k'); assert.equal(ks({ lv: { 3: false }, off: { gluF: true } }), '');
+}
+// talking clock
+{
+  const at = (h, m, d = 22) => new Date(2026, 11, d, h, m, 20), s = x => E.soundSet({ every: 30, ...x });
+  assert.deepEqual([at(20, 0), at(8, 30), at(0, 0), at(12, 5)].map(E.sayTime), ["It's 8 PM.", "It's 8:30 AM.", "It's 12 AM.", "It's 12:05 PM."]);
+  assert.equal(E.soundSet().every, 0); assert.equal(E.soundSet({ every: 7, qf: '25:00', qt: 5 }).every, 0); assert.equal(E.soundSet({ qf: '25:00' }).qf, '22:00');
+  assert.equal(E.talkDue(at(8, 30), E.soundSet()), ''); assert(E.talkDue(at(8, 30), s())); assert.equal(E.talkDue(at(8, 31), s()), ''); assert.equal(E.talkDue(at(8, 15), s()), ''); assert(E.talkDue(at(8, 15), s({ every: 15 }))); assert.equal(E.talkDue(at(8, 30), s({ every: 60 })), '');
+  assert.deepEqual([21, 22, 23, 0, 6, 7].map(h => !!E.talkDue(at(h, 0), s())), [true, false, false, false, false, true]);
+  assert(E.talkDue(at(23, 0), s({ quiet: false }))); assert(E.talkDue(at(23, 0), s({ qf: '09:00', qt: '09:00' }))); assert.equal(E.talkDue(at(13, 0), s({ qf: '12:00', qt: '14:00' })), '');
+  const n = E.nextTalk(at(21, 40), s()); assert.deepEqual([n.getDate(), n.getHours(), n.getMinutes()], [23, 7, 0]); assert.equal(E.nextTalk(at(9, 0), E.soundSet()), null); assert.equal(E.nextTalk(at(9, 0), s({ qf: '00:00', qt: '23:59' })), null);
+  const p = { name: 'Sam' }, w = (...ev) => E.ringWords(ev.map(([kind, item]) => ({ p, kind, item })), at(20, 0));
+  assert.equal(w(['med', { name: 'Secretol', say: true, label: 'Secretol' }]), "It's 8 PM. Sam, time for your medicine."); assert(!w(['appt', { name: 'Dr Hidden', say: true, label: 'Dr Hidden' }]).includes('Hidden'));
+  assert.equal(w(['alarm', { type: 'bp', label: 'left arm' }]), "It's 8 PM. Sam, check blood pressure."); assert.equal(w(['alarm', { type: 'bp', label: 'left arm', say: true }]), "It's 8 PM. Sam, check blood pressure: left arm.");
+  assert.equal(w(['alarm', { type: 'other', label: 'water the plants', say: true }]), "It's 8 PM. Sam, water the plants."); assert.equal(w(['alarm', { type: 'other', label: 'x' }]), "It's 8 PM. Sam, you have a reminder.");
+  const c = E.cleanProfiles([{ id: 'abc', alarms: [{ id: 'aaa', type: 'bp', say: true }, { id: 'bbb', type: 'bp', say: 'yes' }] }])[0].alarms; assert.deepEqual(c.map(a => a.say), [true, false]);
+}
 console.log('All engine checks passed.');

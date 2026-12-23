@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v2.0.1
+# F.O.C.U.S.© Human Body Lab v2.2.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -67,6 +67,17 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 
 ## Narrow windows (v1.8.1)
 - Cards and their lines stay beside the body down to a window 760 pixels wide (it was 1,060). Below that, and on phones, the cards sit under the body without lines.
+
+## Talking clock (v2.2.0)
+- Alarms say the time first: "It's 8 PM. Sam, time for your medicine."
+- Sound and voice > Talking clock says the time every 15, 30 or 60 minutes. Off by default. Quiet hours (10 PM to 7 AM to start) stop the time only; alarms still ring.
+- Each repeating alarm can speak your own words, off by default. Medicine and appointment names are still never spoken.
+
+## Voice alerts (v2.1.0)
+- Saving a result outside normal plays a chime and speaks the test, the number and the level, most serious first. For Critical it also reads the "What to do now" line. Any result can be spoken again or stopped with a button.
+- Sound and voice: volume, mute, speed, voice, private voice, a switch for each level and one for each of the 31 tests. They change sound only: colors, warnings and instructions always show.
+- Only voices stored on the device speak names and results. If the browser has none, the voice says general words only. Medicine and appointment names are never spoken.
+- An alarm waits while a result is being spoken.
 
 ## Phones (v2.0.1)
 - Shorter menu: the main buttons show, the rest open with More.
