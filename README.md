@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v1.4.0
+# F.O.C.U.S.© Human Body Lab v1.6.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -24,6 +24,32 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 - The voice and pop-up say only that there is an appointment. The calendar file writes "Appointment" unless names are ticked, and has no past appointments.
 - Remove button beside each alarm or medicine time; Delete inside each edit window; "Remove sample data and start fresh" at the top while the sample person is shown.
 - A version older than 1.4.0 ignores appointments in a backup file, so update every device first.
+
+## Foods (v1.5.0)
+- "What to eat" under each abnormal result, and a Foods button: by result, nutrient or goal, diabetes food lists, natural supplements. Whole foods first; no doses anywhere.
+- Amount in a serving = USDA amount per 100 g x serving grams / 100, compared with the FDA daily value. Serving weights are typical sizes. Foods without a stored amount (oats, tofu, beef, liver, quinoa and others) say so.
+- Foods are left out, with the reason, using Profile and every latest result: potassium 200 mg or more a serving (National Kidney Foundation line) for kidney disease, high creatinine, low eGFR, high potassium, or a BP pill that raises potassium; phosphorus 150 mg (ours); magnesium, calcium, vitamin D, iron and sodium at 20% of the daily value (the FDA "high" line). Also purines, star fruit, grapefruit, and liver in pregnancy.
+- With a kidney problem no list is given for eating more potassium, phosphorus, magnesium, calcium, vitamin D or protein. A Critical result shows "get care first" instead of a list, except low sugar, which shows fast sugar.
+- Exotic fruits and gourds with no checked potassium amount are left out for people who must limit it.
+- The food and supplement texts are general education, not reviewed by a clinician. General knowledge without a source checked here: raw-food safety, liver in pregnancy, alcohol, thyroid medicine timing, and the garlic, turmeric, tart cherry, amla, jamun and licorice-potassium cautions, bitter melon with diabetes medicine or in pregnancy, and fish oil with an uneven heartbeat.
+- Sources read as search summaries, not full pages, on 2026-12-22. Amounts: https://fdc.nal.usda.gov ; daily values: https://www.fda.gov/food/nutrition-facts-label/daily-value-nutrition-and-supplement-facts-labels
+- Kidney: https://www.kidney.org/kidney-topics/potassium-your-ckd-diet , https://www.kidney.org/kidney-topics/phosphorus-and-your-ckd-diet , https://www.kidney.org/kidney-topics/why-you-should-avoid-eating-starfruit
+- Diabetes: https://diabetes.org/food-nutrition/food-and-blood-sugar/diabetes-superstar-foods ; low sugar: https://www.cdc.gov/diabetes/treatment/treatment-low-blood-sugar-hypoglycemia.html ; with kidney disease: https://albertahealthservices.ca/assets/info/nutrition/if-nfs-low-blood-sugar-and-kidney-disease.pdf
+- DASH: https://www.nhlbi.nih.gov/education/dash/living-with-dash ; gout: https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/gout-diet/art-20048524 ; low phosphorus: https://www.msdmanuals.com/professional/nephrology/electrolyte-disorders/hypophosphatemia
+- Grapefruit: https://www.health.harvard.edu/heart-health/grapefruit-and-medication-a-cautionary-note ; warfarin: https://www.cedars-sinai.org/health-topics/for-warfarin-eating-a-consistent-vitamin-k-diet
+- Supplements: https://www.nccih.nih.gov/health/providers/digest/type-2-diabetes-and-dietary-supplements-science , https://nccih.nih.gov/health/fenugreek , https://www.nccih.nih.gov/health/in-the-news-berberine , https://www.nccih.nih.gov/health/red-yeast-rice , https://www.nccih.nih.gov/health/omega3-supplements-in-depth , https://ods.od.nih.gov/factsheets/Magnesium-Consumer/ , https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-E/section-101.81 (psyllium)
+
+## Exercise, drinks, videos and reading (v1.6.0)
+- Exercise: 15 exercises with moving figures, by body part or by result; steps, how much, and an easier version. The figures stop with "Pause motion", which then shows both positions.
+- No exercises are shown for: any Critical result (except A1C, creatinine, BUN and triglycerides, which ask for a doctor's OK and gentle ones only); potassium, magnesium, sodium, calcium, oxygen or a fast pulse at High Risk; BP 180 or 110 and up, or very low; low sugar, or sugar over 300. A newer, safer reading opens the list again. The 110 is ours (stricter than the source's 120), and so is the choice of tests.
+- Gentle ones only, after a doctor's OK: heart failure, heart disease or stroke, pregnancy, lung disease, and High Risk hemoglobin, BNP, free T4, phosphorus, WBC, albumin, pulse or low TSH.
+- New Profile choices leave unsafe moves out, with the reason: falls or poor balance, joint or back problems, weak bones, nerve damage or foot sores, eye damage from diabetes.
+- Log: aerobic minutes in the last 7 days / 150 = percent, and strength days out of 2 (CDC goal for adults). Reminder type "Time to exercise".
+- Drinks: good drinks, ask first, and limit or avoid, checked against Profile and latest results. A fluid limit note comes first with heart failure, a kidney problem or low sodium.
+- Videos and reading: plain links that open in a new tab; nothing plays inside the page, so it still contacts no server. Each video's owner was checked on 2026-12-22 (the videos were not watched).
+- General education, not reviewed by a clinician. General knowledge without a source checked here: breath-holding, creatine, ginger with warfarin, licorice, hibiscus in pregnancy, tooth enamel, tea and iron, caffeine and pulse.
+- Exercise sources (mostly read as search summaries): https://www.cdc.gov/physical-activity-basics/guidelines/adults.html , https://www.ihs.gov/diabetes/clinician-resources/soc/physical-activity1/ , https://pmc.ncbi.nlm.nih.gov/articles/PMC6908414/ , https://www.sutterhealth.org/health/exercising-with-high-blood-pressure , https://www.lung.org/lung-health-diseases/wellness/breathing-exercises , https://www.bonehealthandosteoporosis.org/wp-content/uploads/MovingSafely.pdf
+- Drink sources: https://www.kidney.org/news-stories/healthy-hydration-your-kidneys-what-to-sip-and-what-to-skip and https://www.kidneyfund.org/article/top-5-healthy-drinks-people-kidney-disease (read in full), https://www.kidney.org/kidney-topics/herbal-supplements-and-kidney-disease , https://www.nccih.nih.gov/health/green-tea , https://www.health.harvard.edu/nutrition/the-health-benefits-of-3-herbal-teas
 
 ## Trends, calculated numbers, doctor PDF (v1.2.0)
 - Trends: one chart per test with 2 or more results; 30 days, 90 days, 1 year or all. Green area = normal.
@@ -91,4 +117,4 @@ Blood pressure: 2025 AHA/ACC categories; over 180 or over 120 is Critical (pregn
 - The effects, to-do and avoid texts are general health education written for this project. They have not been reviewed by a clinician.
 
 ## Next phases
-Not approved yet: putting it online (GitHub Pages), fitness data, optional cloud login.
+Not approved yet: fitness data, optional cloud login.

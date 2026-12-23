@@ -146,6 +146,12 @@
   .big { font-size: 34px; font-weight: 800; line-height: 1.1; }
   .box { border: 2px solid var(--line); border-radius: 10px; padding: 11px 14px; background: var(--card); }
   .box.b3 { border-color: var(--l3); } .box.b2 { border-color: var(--l2); } .box.b1 { border-color: var(--l1); } .box.b0 { border-color: var(--l0); }
+  .db.in { padding: 0; } .foods { list-style: none; padding: 0 !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; } .food { border-left: 3px solid var(--l0); padding: 4px 10px; background: var(--card2); border-radius: 6px; }
+  .mth { display: block; } .nt { color: var(--l1); font-weight: 700; } .chip.sel { border: 2px solid var(--accent); color: var(--accent); }
+  .food.no { border-left-color: var(--l3); } .ex { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: start; } .ex ol { padding-left: 20px; margin: 6px 0; } .food a { color: var(--accent); font-weight: 700; }
+  .fig { width: 100%; background: var(--card2); border-radius: 8px; } .fig polyline, .fig path { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .fig .fx { stroke: var(--line); stroke-width: 3; } .fig circle { fill: var(--accent); } .fig .gh { opacity: .35; }
+  .bar7 { height: 14px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 4px 0; } .bar7 i { display: block; height: 100%; background: var(--l0); }
+  @media (max-width: 560px) { .ex { grid-template-columns: 1fr; } .fig { max-width: 170px; margin: auto; display: block; } }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th { text-align: left; color: var(--head); } th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -185,6 +191,9 @@
   <button class="btn main" data-act="daily">+ Daily log</button>
   <button class="btn" data-act="trends">Trends</button>
   <button class="btn" data-act="meds">Medicines</button>
+  <button class="btn" data-act="foods">Foods and drinks</button>
+  <button class="btn" data-act="exer">Exercise</button>
+  <button class="btn" data-act="links">Videos and reading</button>
   <button class="btn" data-act="alarms">Alarms and appointments</button>
   <button class="btn" data-act="history">History</button>
   <button class="btn" data-act="doctor">Doctor PDF</button>
@@ -211,7 +220,7 @@
 
 <script id="engine">
 'use strict';
-const VERSION = '1.4.0';
+const VERSION = '1.6.0';
 const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
 const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
 
@@ -260,7 +269,7 @@ const CARDS = [
 const MORE = [['Cholesterol', ['chol', 'ldl', 'hdl', 'tg']], ['Liver', ['alt', 'ast', 'bili', 'alb']], ['Thyroid', ['tsh', 'ft4']],
   ['Vitamins', ['vitd', 'b12']], ['Iron stores', ['ferr']], ['Uric acid and urine protein', ['uric', 'uacr']]];
 const FLAGS = { diab: 'Diabetes', htn: 'High blood pressure', ckd: 'Kidney disease', hf: 'Heart failure', copd: 'COPD or other lung disease',
-  kmed: 'Takes a BP pill that raises potassium (ACE inhibitor, ARB, spironolactone)', cvd: 'Heart disease or past stroke', stat: 'Takes a statin or other cholesterol medicine', thy: 'Takes thyroid medicine', war: 'Takes warfarin', glumed: 'Takes insulin or a sugar-lowering pill', preg: 'Pregnant' };
+  kmed: 'Takes a BP pill that raises potassium (ACE inhibitor, ARB, spironolactone)', cvd: 'Heart disease or past stroke', stat: 'Takes a statin or other cholesterol medicine', thy: 'Takes thyroid medicine', war: 'Takes warfarin', glumed: 'Takes insulin or a sugar-lowering pill', fall: 'Falls or poor balance', joint: 'Joint or back problems', osteo: 'Weak bones (osteoporosis)', dneu: 'Nerve damage or foot sores', deye: 'Eye damage from diabetes', preg: 'Pregnant' };
 
 const fmt = (v, d) => (+v).toFixed(d);
 const trim = v => String(+(+v).toFixed(2));
@@ -374,7 +383,7 @@ const GUIDE = {
       sos: 'cannot swallow, passing out, a seizure, or no improvement after treatment', now: 'Treat it right now with 15 g of fast sugar if awake and able to swallow. Recheck in 15 minutes.' },
     high: { org: ['pancreas', 'vessels', 'eyes', 'kidneys', 'nerves', 'heart'], fx: 'Over time high sugar damages small blood vessels in the eyes, kidneys, nerves and heart. Very high sugar causes thirst, frequent urination and dehydration.',
       todo: ['Repeat the test and ask your doctor about an A1C.', 'Choose vegetables, beans, whole grains and lean protein.', 'A 10-15 minute walk after meals helps lower sugar.', ['Drink water through the day.', ['hf', 'ckd']]],
-      avoid: ['Soda, juice, sweets and large portions of white rice or bread.', 'Stopping or changing diabetes medicine on your own.', 'Hard exercise when sugar is very high and you feel ill.'],
+      avoid: ['Large portions of white rice, bread and sweets.', 'Stopping or changing diabetes medicine on your own.', 'Hard exercise when sugar is very high and you feel ill.'],
       sos: 'vomiting, belly pain, fast breathing, fruity breath, confusion or extreme sleepiness', now: 'Call your doctor or go to urgent care now, even if you feel well.' } },
   a1c: { high: { org: ['pancreas', 'vessels', 'eyes', 'kidneys', 'nerves', 'heart', 'liver'], fx: 'Average sugar has been high for about 3 months. This raises the risk of heart, kidney, eye and nerve damage.',
       todo: ['Ask your doctor to confirm it and set your personal target.', 'Losing 5-7% of body weight, if overweight, lowers diabetes risk.', 'Aim for 150 minutes of activity a week.', 'Ask about a yearly eye exam and kidney test.'],
@@ -382,14 +391,14 @@ const GUIDE = {
       sos: 'vomiting, confusion, fast breathing or extreme sleepiness', now: 'Call your doctor this week for a treatment plan. Check your sugar today; if it is over 400 or you feel ill, get care now.' } },
   k: {
     low: { org: ['heart', 'muscles', 'gut'], fx: 'Can cause muscle weakness, cramps, constipation and an uneven heartbeat.',
-      todo: ['Call your doctor: vomiting, diarrhea and water pills are common causes.', ['Potassium foods: banana, potato, beans, spinach, orange.', ['ckd', 'kmed']], 'Ask whether magnesium should be checked too.'],
+      todo: ['Call your doctor: vomiting, diarrhea and water pills are common causes.', 'Ask whether magnesium should be checked too.'],
       avoid: ['Potassium pills unless your doctor prescribes them.', 'Laxative overuse and heavy alcohol.'], sos: 'a pounding or uneven heartbeat, fainting, severe weakness or trouble breathing', now: 'This can affect the heart rhythm. Get medical care now, even if you feel fine.' },
     high: { org: ['heart', 'muscles', 'kidneys'], fx: 'Can slow or upset the heart rhythm, often without any warning. Kidney problems and some BP pills are common causes.',
       todo: ['Call your doctor today and ask about repeating the test; a damaged blood sample can read falsely high.', 'Review all medicines and supplements with your doctor or pharmacist.', 'Ask whether you need a low-potassium diet.'],
       avoid: ['Salt substitutes: most are made of potassium.', 'Potassium supplements.', 'Ibuprofen and naproxen unless your doctor agrees.', 'Stopping a prescribed medicine without calling first.'], sos: 'chest pain, an uneven or very slow heartbeat, fainting or severe weakness', now: 'This can stop the heart. Go to an emergency room now, even if you feel fine.' } },
   mg: {
     low: { org: ['nerves', 'muscles', 'heart'], fx: 'Can cause cramps, tremor, twitching and an uneven heartbeat. It also pulls potassium and calcium down.',
-      todo: ['Ask your doctor about the cause; water pills, acid reducers and alcohol can lower it.', ['Magnesium foods: nuts, seeds, beans, leafy greens, whole grains.', ['ckd']], 'Ask whether potassium and calcium should be checked.'],
+      todo: ['Ask your doctor about the cause; water pills, acid reducers and alcohol can lower it.', 'Ask whether potassium and calcium should be checked.'],
       avoid: ['Heavy alcohol.', ['High-dose supplements without advice; they can cause diarrhea.', []]], sos: 'a seizure, fainting or an uneven heartbeat', now: 'Get medical care now. Low magnesium can upset the heart rhythm.' },
     high: { org: ['nerves', 'heart', 'muscles', 'kidneys'], fx: 'Can cause drowsiness, weakness, low blood pressure and slow breathing. It is usually linked to kidney problems or supplements.',
       todo: ['Call your doctor and list every supplement, antacid and laxative you take.', 'Ask for a kidney function test.'], avoid: ['Magnesium supplements, milk of magnesia, some antacids and Epsom salt taken by mouth.'],
@@ -413,7 +422,7 @@ const GUIDE = {
       todo: ['Sit or lie down and recheck in 5 minutes.', 'Stand up slowly.', ['Drink water.', ['hf', 'ckd']], 'If you take BP medicine, call your doctor before the next dose.'], avoid: ['Standing up fast, hot showers and alcohol.', 'Driving while dizzy.'],
       sos: 'fainting, chest pain, confusion, cold clammy skin or bleeding', now: 'Get emergency care now.' },
     high: { org: ['heart', 'vessels', 'brain', 'kidneys', 'eyes'], fx: 'Strains the heart and vessels. Over time it raises the risk of stroke, heart attack, kidney disease and vision loss.',
-      todo: ['Rest 5 minutes, then recheck with feet flat and arm at heart level. Log it twice a day.', 'Cut sodium: aim for under 1,500 mg a day, or as your doctor advises.', 'Eat more vegetables, fruit, beans and low-fat dairy (DASH style).', 'Move 150 minutes a week and limit alcohol.', 'Take BP medicine as prescribed.'],
+      todo: ['Rest 5 minutes, then recheck with feet flat and arm at heart level. Log it twice a day.', 'Cut sodium: aim for under 1,500 mg a day, or as your doctor advises.', 'Follow the DASH eating style.', 'Move 150 minutes a week and limit alcohol.', 'Take BP medicine as prescribed.'],
       avoid: ['Caffeine, smoking or exercise in the 30 minutes before a reading.', 'Decongestants and frequent ibuprofen or naproxen.', ['Salt substitutes with potassium.', []], 'Stopping BP medicine suddenly.'],
       sos: 'chest pain, back pain, shortness of breath, numbness, weakness, vision change or trouble speaking', now: 'With any warning sign below, call 911 now. With no signs, rest, recheck after a few minutes, and if it is still this high contact your doctor immediately.' } },
   pulse: {
@@ -429,16 +438,16 @@ const GUIDE = {
       todo: ['Ask your doctor for your eGFR, a urine albumin test and a repeat test.', 'Control blood pressure and sugar.', 'Tell every doctor and pharmacist about this result.'], avoid: ['Ibuprofen and naproxen.', 'Creatine and high-protein supplements.', 'Contrast dye scans without telling staff.'],
       sos: 'very little urine, swelling, confusion or trouble breathing', now: 'Get medical care now, unless your kidney doctor already knows this is your usual level.' } },
   phos: {
-    low: { org: ['muscles', 'bones', 'lungs'], fx: 'Can cause weakness and bone pain. Very low levels can weaken the breathing muscles.', todo: ['Ask your doctor about the cause and vitamin D.', ['Phosphorus foods: dairy, fish, eggs, beans, nuts.', ['ckd']]], avoid: ['Heavy alcohol.', 'Long-term antacid use without advice.'], sos: 'trouble breathing, severe weakness or confusion', now: 'Get medical care now.' },
+    low: { org: ['muscles', 'bones', 'lungs'], fx: 'Can cause weakness and bone pain. Very low levels can weaken the breathing muscles.', todo: ['Ask your doctor about the cause and vitamin D.'], avoid: ['Heavy alcohol.', 'Long-term antacid use without advice.'], sos: 'trouble breathing, severe weakness or confusion', now: 'Get medical care now.' },
     high: { org: ['bones', 'vessels', 'kidneys'], fx: 'Often linked to kidney disease. Over time it weakens bone and hardens blood vessels.', todo: ['Ask your doctor for kidney and calcium tests.', 'Read labels for ingredients containing "phos".'], avoid: ['Dark cola, processed meat and packaged foods with phosphate additives.', 'Phosphate laxatives or enemas.'], sos: 'muscle spasms, a seizure or an uneven heartbeat', now: 'Call your doctor or get urgent care now.' } },
   ca: {
-    low: { org: ['nerves', 'muscles', 'heart', 'bones'], fx: 'Can cause tingling around the mouth and fingers, cramps and spasms.', todo: ['Ask your doctor about albumin, vitamin D and magnesium; low albumin can make total calcium look low.', ['Calcium foods: dairy, fortified milk, tofu, leafy greens.', ['ckd']]], avoid: ['High-dose calcium pills without advice.'], sos: 'spasms, a seizure, throat tightness or an uneven heartbeat', now: 'Get emergency care now.' },
+    low: { org: ['nerves', 'muscles', 'heart', 'bones'], fx: 'Can cause tingling around the mouth and fingers, cramps and spasms.', todo: ['Ask your doctor about albumin, vitamin D and magnesium; low albumin can make total calcium look low.'], avoid: ['High-dose calcium pills without advice.'], sos: 'spasms, a seizure, throat tightness or an uneven heartbeat', now: 'Get emergency care now.' },
     high: { org: ['bones', 'kidneys', 'gut', 'brain', 'heart'], fx: 'Can cause thirst, constipation, kidney stones, tiredness and confusion. An overactive parathyroid gland is a common cause.', todo: ['Ask your doctor for a repeat test and a parathyroid hormone (PTH) test.', ['Drink plenty of water.', ['hf', 'ckd']]], avoid: ['Calcium, vitamin D and calcium antacids until your doctor advises.', 'Long bed rest.'], sos: 'confusion, extreme sleepiness, repeated vomiting or an uneven heartbeat', now: 'Get emergency care now.' } },
   bun: {
     low: { org: ['liver'], fx: 'Usually harmless. Seen with low protein intake, extra fluid or liver problems.', todo: ['Mention it at your next visit.'], avoid: ['Very low protein diets without advice.'], sos: 'none from this result alone' },
     high: { org: ['kidneys', 'brain'], fx: 'Can mean dehydration, a high-protein diet, stomach bleeding or reduced kidney function.', todo: ['Compare it with creatinine.', ['Drink enough water.', ['hf', 'ckd']], 'Ask your doctor about a repeat test.'], avoid: ['Ibuprofen and naproxen.', 'Protein supplements.'], sos: 'black stools, confusion, very little urine or repeated vomiting', now: 'Get medical care now, unless your kidney doctor already knows this is your usual level.' } },
   hgb: {
-    low: { org: ['marrow', 'heart', 'lungs', 'brain', 'muscles'], fx: 'The blood carries less oxygen (anemia). You may feel tired, pale, dizzy or short of breath.', todo: ['Ask your doctor to find the cause: iron, B12, folate, kidney tests and a check for bleeding.', 'Iron foods: lean red meat, beans, lentils, fortified cereal, with vitamin C.', ['Leafy greens add folate.', ['war']]], avoid: ['Iron pills before testing; too much is harmful.', 'Tea or coffee with iron-rich meals.'], sos: 'chest pain, fainting, trouble breathing, black stools or heavy bleeding', now: 'Get emergency care now. You may need a transfusion.' },
+    low: { org: ['marrow', 'heart', 'lungs', 'brain', 'muscles'], fx: 'The blood carries less oxygen (anemia). You may feel tired, pale, dizzy or short of breath.', todo: ['Ask your doctor to find the cause: iron, B12, folate, kidney tests and a check for bleeding.', ['Leafy greens add folate.', ['war']]], avoid: ['Iron pills before testing; too much is harmful.', 'Tea or coffee with iron-rich meals.'], sos: 'chest pain, fainting, trouble breathing, black stools or heavy bleeding', now: 'Get emergency care now. You may need a transfusion.' },
     high: { org: ['vessels', 'heart', 'brain'], fx: 'Thicker blood raises clot risk. Causes include dehydration, smoking, sleep apnea, lung disease and high altitude.', todo: ['Ask your doctor for a repeat test.', 'Ask about sleep apnea if you snore.'], avoid: ['Smoking.', 'Iron supplements.', 'Testosterone without monitoring.'], sos: 'chest pain, one-sided weakness, trouble speaking, vision loss or a swollen painful leg', now: 'Get medical care now.' } },
   spo2: { low: { org: ['lungs', 'heart', 'brain'], fx: 'Less oxygen is reaching the body. Cold fingers, nail polish and movement can also give a false low reading; darker skin can give a false high one.', todo: ['Warm your hands, remove nail polish, sit upright and recheck.', 'Call your doctor if it stays at 92 or lower.', 'If you have oxygen at home, use it exactly as prescribed.'], avoid: ['Smoking and smoky air.', 'Lying flat if it is hard to breathe.', 'Turning home oxygen up on your own.'], sos: 'trouble breathing, blue lips, chest pain or confusion', now: 'Recheck right away. If it is still this low, call 911 unless your doctor has given you a lower personal target.' } },
   chol: { high: { org: ['vessels', 'heart', 'brain', 'liver'], fx: 'Extra cholesterol can build up in artery walls and slowly narrow them. This raises the risk of heart attack and stroke.',
@@ -455,7 +464,7 @@ const GUIDE = {
   bili: { high: { org: ['liver', 'gut', 'marrow'], fx: 'Bilirubin is a yellow waste product. High levels can turn skin and eyes yellow. Causes include a harmless inherited trait (Gilbert), gallstones, liver disease and red cell breakdown.',
     todo: ['Ask your doctor for direct and indirect bilirubin.', 'Look for yellow eyes, dark urine or pale stools and report them.'], avoid: ['Alcohol.', 'Long fasting, which can raise it in Gilbert syndrome.'], sos: 'yellow skin with fever, confusion or severe belly pain', now: 'Get medical care today.' } },
   alb: { low: { org: ['liver', 'kidneys', 'gut'], fx: 'This protein keeps fluid inside the blood vessels. Low levels can cause swelling. Causes include illness, liver disease, kidney protein loss and poor nutrition.',
-    todo: ['Ask your doctor for liver tests and a urine protein test.', ['Eat protein at each meal: eggs, fish, chicken, beans.', ['ckd']], 'Watch for swelling in the legs or belly.'], avoid: ['Alcohol.', 'Salty food if you have swelling.'], sos: 'trouble breathing or fast swelling' },
+    todo: ['Ask your doctor for liver tests and a urine protein test.', 'Watch for swelling in the legs or belly.'], avoid: ['Alcohol.', 'Salty food if you have swelling.'], sos: 'trouble breathing or fast swelling' },
     high: { org: ['kidneys'], fx: 'Usually a sign of dehydration.', todo: [['Drink enough water.', ['hf', 'ckd']], 'Ask your doctor about a repeat test.'], avoid: ['Heavy sweating without replacing fluids.'], sos: 'confusion, fainting or being unable to drink' } },
   tsh: { low: { org: ['thyroid', 'heart', 'bones'], fx: 'A low TSH usually means too much thyroid hormone. It can cause a fast heartbeat, weight loss, shaking and, over time, bone loss.',
     todo: ['Ask your doctor for free T4 and T3, and a repeat test.', 'Tell the lab if you take biotin; it can make the result falsely low. Many labs ask you to stop it 2 days before.', 'If you take thyroid medicine, ask whether the dose is too high.'], avoid: ['Changing thyroid medicine on your own.', 'Kelp and iodine supplements.', 'Too much caffeine.'], sos: 'a racing uneven heartbeat, chest pain, high fever or confusion' },
@@ -463,11 +472,11 @@ const GUIDE = {
     todo: ['Ask your doctor for free T4 and thyroid antibodies.', 'If you take thyroid medicine, take it on an empty stomach the same way each day.', 'Ask when to repeat the test; doctors often recheck before treating.'], avoid: ['Taking calcium or iron within 4 hours of thyroid medicine.', 'Kelp and iodine supplements.', 'Changing thyroid medicine on your own.'], sos: 'extreme sleepiness, confusion, very low body temperature or slow breathing' } },
   ft4: { low: { org: ['thyroid', 'heart', 'brain'], fx: 'The body has too little thyroid hormone, so it runs slowly.', todo: ['See your doctor soon with your TSH result.', 'Take thyroid medicine exactly as prescribed.'], avoid: ['Taking calcium or iron within 4 hours of thyroid medicine.', 'Changing thyroid medicine on your own.'], sos: 'extreme sleepiness, confusion, very low body temperature or slow breathing' },
     high: { org: ['thyroid', 'heart', 'muscles'], fx: 'The body has too much thyroid hormone, so it runs too fast.', todo: ['See your doctor soon with your TSH result.', 'Tell the lab if you take biotin; it can change the result.', 'Check your pulse at rest and log it.'], avoid: ['Changing thyroid medicine on your own.', 'Kelp and iodine supplements.', 'Caffeine and decongestants.'], sos: 'a racing uneven heartbeat, chest pain, high fever or confusion' } },
-  vitd: { low: { org: ['bones', 'muscles'], fx: 'The body absorbs less calcium. Over time bones can weaken and muscles may ache.', todo: ['Ask your doctor what dose to take and when to recheck.', ['Vitamin D foods: salmon, sardines, egg yolk, fortified milk.', ['ckd']], 'Get short, safe time in the sun.'], avoid: ['High-dose vitamin D without a blood test.', 'Sunburn.'], sos: 'none from this result alone' },
+  vitd: { low: { org: ['bones', 'muscles'], fx: 'The body absorbs less calcium. Over time bones can weaken and muscles may ache.', todo: ['Ask your doctor what dose to take and when to recheck.', 'Get short, safe time in the sun.'], avoid: ['High-dose vitamin D without a blood test.', 'Sunburn.'], sos: 'none from this result alone' },
     high: { org: ['kidneys', 'bones', 'gut'], fx: 'Too much vitamin D raises calcium, which can cause nausea, thirst and kidney stones. It nearly always comes from supplements.', todo: ['Ask your doctor whether to stop vitamin D, and for a calcium test.', 'Bring all your supplement bottles to the visit.'], avoid: ['Vitamin D, cod liver oil and calcium pills until your doctor advises.'], sos: 'confusion, repeated vomiting or an uneven heartbeat' } },
-  b12: { low: { org: ['nerves', 'marrow', 'brain'], fx: 'Nerves and red blood cells need B12. Low levels can cause numb hands or feet, tiredness, poor balance and memory trouble. Nerve damage can become permanent.', todo: ['Ask your doctor about a methylmalonic acid (MMA) test and treatment.', 'B12 foods: fish, meat, eggs, dairy, fortified cereal.', 'If you are vegan, ask about a daily supplement.'], avoid: ['Taking folic acid alone; it can hide low B12.', 'Long-term acid reducers without review.', 'Heavy alcohol.'], sos: 'sudden weakness, trouble walking or confusion' },
+  b12: { low: { org: ['nerves', 'marrow', 'brain'], fx: 'Nerves and red blood cells need B12. Low levels can cause numb hands or feet, tiredness, poor balance and memory trouble. Nerve damage can become permanent.', todo: ['Ask your doctor about a methylmalonic acid (MMA) test and treatment.', 'If you are vegan, ask about a daily supplement.'], avoid: ['Taking folic acid alone; it can hide low B12.', 'Long-term acid reducers without review.', 'Heavy alcohol.'], sos: 'sudden weakness, trouble walking or confusion' },
     high: { org: ['liver', 'marrow'], fx: 'Most often from supplements or B12 shots. Without them, doctors may check the liver and blood.', todo: ['Tell your doctor about all supplements.', 'If you take none, ask whether more tests are needed.'], avoid: ['Extra B12 you do not need.'], sos: 'none from this result alone' } },
-  ferr: { low: { org: ['marrow', 'heart', 'muscles', 'brain'], fx: 'Iron stores are low, often before anemia shows. You may feel tired, get short of breath or have restless legs.', todo: ['Ask your doctor why; in adults, bleeding in the gut must be ruled out.', 'Iron foods: lean red meat, beans, lentils, fortified cereal, with vitamin C.', 'Ask about iron pills and when to recheck.'], avoid: ['Tea or coffee with iron-rich meals.', 'Frequent ibuprofen or naproxen, which can cause bleeding.', 'Keeping iron pills where children can reach them.'], sos: 'black stools, vomiting blood, chest pain or fainting' },
+  ferr: { low: { org: ['marrow', 'heart', 'muscles', 'brain'], fx: 'Iron stores are low, often before anemia shows. You may feel tired, get short of breath or have restless legs.', todo: ['Ask your doctor why; in adults, bleeding in the gut must be ruled out.', 'Ask about iron pills and when to recheck.'], avoid: ['Tea or coffee with iron-rich meals.', 'Frequent ibuprofen or naproxen, which can cause bleeding.', 'Keeping iron pills where children can reach them.'], sos: 'black stools, vomiting blood, chest pain or fainting' },
     high: { org: ['liver', 'heart', 'pancreas', 'bones'], fx: 'Often from inflammation, fatty liver or alcohol. It can also mean iron overload, which can harm the liver, heart and joints.', todo: ['Ask your doctor for transferrin saturation, a repeat test and liver tests.', 'Mention any family history of hemochromatosis.'], avoid: ['Iron pills and multivitamins with iron.', 'Vitamin C pills until checked.', 'Alcohol.', 'Raw shellfish if iron overload is suspected.'], sos: 'chest pain, trouble breathing or confusion' } },
   uric: { low: { org: ['kidneys'], fx: 'Usually harmless.', todo: ['Mention it at your next visit.'], avoid: ['Changing gout medicine on your own.'], sos: 'none from this result alone' },
     high: { org: ['bones', 'kidneys'], fx: 'Crystals can form in joints (gout) and kidneys (stones). Many people with a high level never have symptoms.', todo: ['Ask your doctor whether it needs treatment; without symptoms it often does not.', ['Drink water through the day.', ['hf', 'ckd']], 'Lose extra weight slowly.'], avoid: ['Beer and spirits.', 'Organ meats, sardines and large portions of red meat.', 'Sweet drinks with fructose.', 'Low-dose aspirin changes on your own; it can raise uric acid but may protect your heart.'], sos: 'fever with a hot swollen joint, or severe side pain with vomiting' } },
@@ -521,12 +530,12 @@ function organLevels(p) {
   }
   return o;
 }
-const NUMKEYS = { ...Object.fromEntries(Object.entries(TESTS).filter(([, t]) => !t.bp).map(([k, t]) => [k, [t.min, t.max]])), sys: [40, 300], dia: [20, 200], wt: [20, 1000] };
+const NUMKEYS = { ...Object.fromEntries(Object.entries(TESTS).filter(([, t]) => !t.bp).map(([k, t]) => [k, [t.min, t.max]])), sys: [40, 300], dia: [20, 200], wt: [20, 1000], ex: [1, 600], exs: [1, 600] };
 
 /* ---- schedules (medicines and alarms share them) ----
    item = { id, on, del, times: ['08:00'], days: [0-6], since: local start; nothing before it counts }. Times are this device's local time. */
 const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MIN = 60000, DAY = 864e5;
-const ALARMS = { bp: ['Check blood pressure', 'sys'], sugar: ['Check blood sugar', 'gluF'], weight: ['Weigh in', 'wt'], oxygen: ['Check oxygen', 'spo2'], meal: ['Meal time', ''], other: ['Reminder', ''] };
+const ALARMS = { bp: ['Check blood pressure', 'sys'], sugar: ['Check blood sugar', 'gluF'], weight: ['Weigh in', 'wt'], oxygen: ['Check oxygen', 'spo2'], meal: ['Meal time', ''], move: ['Time to exercise', ''], other: ['Reminder', ''] };
 const p2 = n => String(n).padStart(2, '0');
 const dayStr = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const clock12 = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${p2(m)} ${h < 12 ? 'AM' : 'PM'}`; };
@@ -622,6 +631,386 @@ function calendar(p, withNames, now) {
     L.push('END:VEVENT'); }
   return { count: n, visits, text: [...L, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n' };
 }
+
+/* ---- foods. Amounts per 100 g: USDA FoodData Central (SR Legacy); a food without amounts shows none. Daily targets: FDA Daily Values.
+   v order = NKEYS. hi = nutrients it is known to be rich in when no amount is stored. tag: pur purines, sat saturated fat, liver, star, gf grapefruit ---- */
+const NKEYS = ['k', 'phos', 'mg', 'ca', 'fe', 'vitd', 'b12', 'pro', 'fib', 'carb', 'na', 'vk'];
+const NUT = { k: ['Potassium', 4700, 'mg'], phos: ['Phosphorus', 1250, 'mg'], mg: ['Magnesium', 420, 'mg'], ca: ['Calcium', 1300, 'mg'], fe: ['Iron', 18, 'mg'], vitd: ['Vitamin D', 20, 'mcg'],
+  b12: ['Vitamin B12', 2.4, 'mcg'], pro: ['Protein', 50, 'g'], fib: ['Fiber', 28, 'g'], carb: ['Carbs', 275, 'g'], na: ['Sodium', 2300, 'mg'], vk: ['Vitamin K', 120, 'mcg'] };
+const FOODS = {
+  spinach: { n: 'Spinach, cooked', s: '1/2 cup', g: 90, v: [466, 56, 87, 136, 3.57, 0, 0, 2.97, 2.4, 3.75, 70, 494] },
+  kale: { n: 'Kale, cooked', s: '1/2 cup', g: 65, v: [144, 42, 25, 150, 0.84, 0, 0, 2.94, 4, 5.3, 16, 418] },
+  broccoli: { n: 'Broccoli, cooked', s: '1/2 cup', g: 78, v: [293, 67, 21, 40, 0.67, 0, 0, 2.38, 3.3, 7.18, 41, 141] },
+  brussels: { n: 'Brussels sprouts, cooked', s: '1/2 cup', g: 78, v: [317, 56, 20, 36, 1.2, 0, 0, 2.55, 2.6, 7.1, 21, 140] },
+  cabbage: { n: 'Cabbage, raw', s: '1/2 cup', g: 35, v: [170, 26, 12, 40, 0.47, 0, 0, 1.28, 2.5, 5.8, 18, 76] },
+  cauliflower: { n: 'Cauliflower, raw', s: '1/2 cup', g: 54, v: [299, 44, 15, 22, 0.42, 0, 0, 1.92, 2, 4.97, 30, 15.5] },
+  cucumber: { n: 'Cucumber with peel', s: '1/2 cup', g: 52, v: [147, 24, 13, 16, 0.28, 0, 0, 0.65, 0.5, 3.63, 2, 16.4] },
+  carrot: { n: 'Carrot, raw', s: '1 medium', g: 61, v: [320, 35, 12, 33, 0.3, 0, 0, 0.93, 2.8, 9.58, 69, 13.2] },
+  zucchini: { n: 'Zucchini, raw', s: '1/2 cup', g: 62, v: [261, 38, 18, 16, 0.37, 0, 0, 1.21, 1, 3.11, 8, 4.3] },
+  asparagus: { n: 'Asparagus, raw', s: '1/2 cup', g: 67, v: [202, 52, 14, 24, 2.14, 0, 0, 2.2, 2.1, 3.88, 2, 41.6] },
+  okra: { n: 'Okra, raw', s: '1/2 cup', g: 50, v: [299, 61, 57, 82, 0.62, 0, 0, 1.93, 3.2, 7.45, 7, 31.3] },
+  greenbeans: { n: 'Green beans, cooked', s: '1/2 cup', g: 62, v: [146, 29, 18, 44, 0.65, 0, 0, 1.89, 3.2, 7.88, 1, 47.9] },
+  beet: { n: 'Beets, cooked', s: '1/2 cup', g: 85, v: [305, 38, 23, 16, 0.79, 0, 0, 1.68, 2, 9.96, 77, 0.2] },
+  onion: { n: 'Onion, raw', s: '1/4 cup', g: 40, v: [146, 29, 10, 23, 0.21, 0, 0, 1.1, 1.7, 9.34, 4, 0.4] },
+  tomato: { n: 'Crushed tomatoes, canned', s: '1/2 cup', g: 121, v: [293, 32, 20, 34, 1.3, 0, 0, 1.64, 1.9, 7.29, 186, 5.3] },
+  peas: { n: 'Green peas, cooked', s: '1/2 cup', g: 80, v: [271, 117, 39, 27, 1.54, 0, 0, 5.36, 5.5, 15.6, 3, 25.9] },
+  potato: { n: 'Baked potato with skin', s: '1 medium', g: 173, v: [535, 70, 28, 15, 1.08, 0, 0, 2.5, 2.2, 21.2, 10, 2] },
+  sweetpotato: { n: 'Baked sweet potato', s: '1 medium', g: 114, v: [475, 54, 27, 38, 0.69, 0, 0, 2.01, 3.3, 20.7, 36, 2.3] },
+  lentils: { n: 'Lentils, cooked', s: '1/2 cup', g: 99, v: [369, 180, 36, 19, 3.33, 0, 0, 9.02, 7.9, 20.1, 2, 1.7] },
+  blackbeans: { n: 'Black beans, cooked', s: '1/2 cup', g: 86, v: [355, 140, 70, 27, 2.1, 0, 0, 8.86, 8.7, 23.7, 1, 3.3] },
+  kidneybeans: { n: 'Kidney beans, cooked', s: '1/2 cup', g: 89, v: [403, 142, 45, 28, 2.94, 0, 0, 8.67, 7.4, 22.8, 2, 8.4] },
+  whitebeans: { n: 'White beans, cooked', s: '1/2 cup', g: 90, v: [561, 113, 63, 90, 3.7, 0, 0, 9.73, 6.3, 25.1, 6, 3.5] },
+  chickpeas: { n: 'Chickpeas, cooked', s: '1/2 cup', g: 82, v: [291, 168, 48, 49, 2.89, 0, 0, 8.86, 7.6, 27.4, 7, 4] },
+  edamame: { n: 'Edamame (green soybeans)', s: '1/2 cup', g: 90, v: [539, 158, 60, 145, 2.5, 0, 0, 12.4, 4.2, 11, 14, null] },
+  banana: { n: 'Banana', s: '1 medium', g: 118, v: [358, 22, 27, 5, 0.26, 0, 0, 1.09, 2.6, 22.8, 1, 0.5] },
+  avocado: { n: 'Avocado', s: 'half', g: 100, v: [485, 52, 29, 12, 0.55, 0, 0, 2, 6.7, 8.53, 7, 21] },
+  apple: { n: 'Apple with skin', s: '1 medium', g: 182, v: [107, 11, 5, 6, 0.12, 0, 0, 0.26, 2.4, 13.8, 1, 2.2] },
+  pear: { n: 'Pear', s: '1 medium', g: 178, v: [116, 12, 7, 9, 0.18, 0, 0, 0.36, 3.1, 15.2, 1, 4.4] },
+  orange: { n: 'Orange', s: '1 medium', g: 141, v: [169, 12, 10, 43, 0.09, 0, 0, 0.7, 2.4, 11.5, 0, 0] },
+  kiwi: { n: 'Kiwi', s: '1', g: 69, v: [312, 34, 17, 34, 0.31, 0, 0, 1.14, 3, 14.7, 3, 40.3] },
+  guava: { n: 'Guava', s: '1', g: 55, v: [417, 40, 22, 18, 0.26, 0, 0, 2.55, 5.4, 14.3, 2, 2.6] },
+  plum: { n: 'Plum', s: '1', g: 66, v: [157, 16, 7, 6, 0.17, 0, 0, 0.7, 1.4, 11.4, 0, 6.4] },
+  grape: { n: 'Grapes', s: '1/2 cup', g: 46, v: [191, 10, 5, 14, 0.29, 0, 0, 0.63, 0.9, 17.2, 2, 14.6] },
+  cantaloupe: { n: 'Cantaloupe', s: '1/2 cup', g: 80, v: [267, 15, 12, 9, 0.21, 0, 0, 0.84, 0.9, 8.16, 16, 2.5] },
+  watermelon: { n: 'Watermelon', s: '1 cup', g: 152, v: [112, 11, 10, 7, 0.24, 0, 0, 0.61, 0.4, 7.55, 1, 0.1] },
+  blueberry: { n: 'Blueberries', s: '1/2 cup', g: 74, v: [77, 12, 6, 6, 0.28, 0, 0, 0.74, 2.4, 14.5, 1, 19.3] },
+  strawberry: { n: 'Strawberries', s: '1/2 cup', g: 76, v: [153, 24, 13, 16, 0.41, 0, 0, 0.67, 2, 7.68, 1, 2.2] },
+  raspberry: { n: 'Raspberries', s: '1/2 cup', g: 62, v: [151, 29, 22, 25, 0.69, 0, 0, 1.2, 6.5, 11.9, 1, 7.8] },
+  blackberry: { n: 'Blackberries', s: '1/2 cup', g: 72, v: [162, 22, 20, 29, 0.62, 0, 0, 1.39, 5.3, 9.61, 1, 19.8] },
+  salmon: { n: 'Sockeye salmon, cooked', s: '3 oz', g: 85, v: [436, 305, 36, 11, 0.52, 16.7, 4.47, 26.5, 0, 0, 92, 0.1] },
+  cansalmon: { n: 'Canned pink salmon with bones', s: '3 oz', g: 85, v: [333, 379, 32, 283, 0.77, 14.5, 4.95, 23.1, 0, 0, 381, 0.1] },
+  sardine: { n: 'Sardines, canned in oil', s: '1 can', g: 92, tag: 'pur', v: [397, 490, 39, 382, 2.92, 4.8, 8.94, 24.6, 0, 0, 307, 2.6] },
+  tuna: { n: 'Light tuna, canned in oil', s: '3 oz', g: 85, v: [207, 311, 31, 13, 1.39, 6.7, 2.2, 29.1, 0, 0, 416, 44] },
+  clam: { n: 'Clams, cooked', s: '3 oz', g: 85, tag: 'pur', v: [628, 338, 18, 92, 2.81, null, 98.9, 25.6, 0, 5.13, 1200, null] },
+  chicken: { n: 'Chicken breast, no skin', s: '3 oz', g: 85, v: [256, 228, 29, 15, 1.04, 0.1, 0.34, 31, 0, 0, 74, 0.3] },
+  egg: { n: 'Egg, hard-boiled', s: '1 large', g: 50, v: [126, 172, 10, 50, 1.19, 2.2, 1.11, 12.6, 0, 1.12, 124, 0.3] },
+  greek: { n: 'Greek yogurt, plain low-fat', s: '6 oz', g: 170, v: [141, 137, 11, 115, 0.04, 0, 0.52, 9.95, 0, 3.94, 34, 0.2] },
+  yogurt: { n: 'Yogurt, plain low-fat', s: '6 oz', g: 170, v: [234, 144, 17, 183, 0.08, 0, 0.56, 5.25, 0, 7.04, 70, 0.2] },
+  milk: { n: 'Milk, 1%, with vitamin D', s: '1 cup', g: 244, v: [150, 95, 11, 125, 0.03, 1.2, 0.47, 3.37, 0, 4.99, 44, 0.1] },
+  mozzarella: { n: 'Mozzarella', s: '1 oz', g: 28, tag: 'sat', v: [75, 412, 21, 575, 0.2, 0.5, 0.73, 21.6, 0, 2.47, 710, 2.5] },
+  almond: { n: 'Almonds, unsalted', s: '1 oz', g: 28, v: [733, 481, 270, 269, 3.71, 0, 0, 21.2, 12.5, 21.6, 1, 0] },
+  walnut: { n: 'Walnuts', s: '1 oz', g: 28, v: [441, 346, 158, 98, 2.91, 0, 0, 15.2, 6.7, 13.7, 2, 2.7] },
+  peanut: { n: 'Peanuts, unsalted', s: '1 oz', g: 28, v: [634, 363, 178, 58, 1.58, 0, 0, 24.4, 8.4, 21.3, 6, 0] },
+  pumpkinseed: { n: 'Pumpkin seed kernels', s: '1 oz', g: 28, v: [788, 1170, 550, 52, 8.07, 0, 0, 29.8, 6.5, 14.7, 18, 4.5] },
+  sunflower: { n: 'Sunflower seeds, unsalted', s: '1 oz', g: 28, v: [850, 1160, 129, 70, 3.8, 0, 0, 19.3, 11.1, 24.1, 3, 2.7] },
+  maitake: { n: 'Maitake mushrooms', s: '1 cup', g: 70, v: [204, 74, 10, 1, 0.3, 28.1, 0, 1.94, 2.7, 6.97, 1, 0] },
+  oats: { n: 'Oatmeal, plain', s: '1/2 cup cooked', hi: ['phos'] }, tofu: { n: 'Tofu, firm', s: '1/2 cup', hi: ['ca', 'phos', 'mg', 'k'] }, beef: { n: 'Lean beef', s: '3 oz cooked', hi: ['phos', 'k', 'fe'], tag: 'pur sat' },
+  liver: { n: 'Beef liver', s: '3 oz cooked', hi: ['phos', 'k', 'fe'], tag: 'pur sat liver' }, pepper: { n: 'Bell pepper', s: '1/2 cup', hi: [] }, brice: { n: 'Brown rice', s: '1/2 cup cooked', hi: ['phos'] },
+  quinoa: { n: 'Quinoa', s: '1/2 cup cooked', hi: ['phos', 'mg'] }, cherry: { n: 'Cherries', s: '1/2 cup', hi: [] }, olive: { n: 'Olive oil', s: '1 tablespoon', hi: [] }, lettuce: { n: 'Lettuce', s: '1 cup', hi: ['vk'] },
+  cereal: { n: 'Fortified whole-grain cereal', s: 'see the label', hi: ['phos', 'fe'] }, soymilk: { n: 'Fortified soy milk', s: '1 cup', hi: ['ca', 'phos', 'k', 'vitd'] }, grapefruit: { n: 'Grapefruit', s: 'half', hi: [], tag: 'gf' }, starfruit: { n: 'Star fruit', s: 'any', hi: [], tag: 'star' },
+};
+const nfmt = v => (v >= 100 ? Math.round(v) : v >= 10 ? +v.toFixed(0) : +v.toFixed(1)).toLocaleString('en-US');
+const foodAmt = (id, n) => { const f = FOODS[id], x = f.v && f.v[NKEYS.indexOf(n)]; return x == null ? null : x * f.g / 100; };
+function foodMath(id, n) {
+  const a = foodAmt(id, n), f = FOODS[id], [, dv, u] = NUT[n]; if (a == null) return null;
+  const pct = Math.round(a / dv * 100);
+  return { a, pct, text: `${nfmt(a)} ${u}`, why: `${f.v[NKEYS.indexOf(n)]} ${u} per 100 g x ${f.g} g / 100 = ${nfmt(a)} ${u}` + (n === 'carb' ? '' : `; ${nfmt(a)} / ${dv.toLocaleString('en-US')} ${u} = ${pct}%`) };
+}
+const rv = (k, v) => k === 'bp' ? `${v.sys}/${v.dia}` : fmt(v, TESTS[k].dec);
+/* Why this person's kidneys count as a concern, or '' */
+function kidney(p) {
+  if ((p.flags || []).includes('ckd')) return 'Profile says kidney disease';
+  const c = latest('cr', p); if (c && c.r.side === 'high') return `your last creatinine was high (${rv('cr', c.v)})`;
+  const e = calcs(p, Date.now()).find(x => x.key === 'egfr'); return e && e.level ? `your last kidney filter rate was low (${e.v})` : '';
+}
+/* What to keep low for one person, from Profile and from every latest result: [{ n, max, why }] or [{ tag, why }] */
+function foodRules(p) {
+  const f = new Set(p.flags || []), R = [], kd = kidney(p);
+  const last = (k, side = 'high') => { const L = latest(k, p); return L && L.r.side === side ? `your last ${TESTS[k].name || k} was ${side} (${rv(k, L.v)})` : ''; };
+  const add = (n, max, ...w) => { const why = w.find(Boolean); if (why) R.push({ n, max, why }); }, tag = (t, ...w) => { const why = w.find(Boolean); if (why) R.push({ tag: t, why }); };
+  add('k', 200, last('k'), kd, f.has('kmed') && 'you take a BP pill that raises potassium');
+  add('phos', 150, last('phos'), kd); add('mg', 84, last('mg'), kd); add('ca', 260, last('ca')); add('vitd', 4, last('ca'), last('vitd')); add('fe', 3.6, last('ferr'));
+  add('na', 460, last('bp'), last('na'), last('bnp'), f.has('hf') && 'Profile says heart failure', f.has('htn') && 'Profile says high blood pressure', kd);
+  tag('pur', last('uric')); tag('star', kd); tag('liver', f.has('preg') && 'too much vitamin A in pregnancy');
+  tag('gf', f.has('stat') && 'it changes the level of some cholesterol medicines; ask your pharmacist', (f.has('htn') || f.has('kmed')) && 'it changes the level of some BP pills; ask your pharmacist');
+  return R;
+}
+/* '' = fine for this person, else the reason it is left out */
+function foodCheck(id, rules) {
+  const f = FOODS[id], tags = (f.tag || '').split(' ');
+  for (const r of rules) {
+    if (r.tag) { if (tags.includes(r.tag)) return r.tag === 'star' ? `Dangerous with kidney problems (${r.why})` : r.tag === 'pur' ? `High in purines, and ${r.why}` : r.why; continue; }
+    const a = foodAmt(id, r.n), [nm, , u] = NUT[r.n];
+    if (a != null ? a >= r.max : !f.v && f.hi.includes(r.n)) return `${a != null ? `${nfmt(a)} ${u} ${nm.toLowerCase()} a serving, limit used here is under ${r.max} ${u}` : `Rich in ${nm.toLowerCase()}`} (${r.why})`;
+  }
+  return '';
+}
+function foodNotes(id, p) {
+  const f = new Set(p.flags || []), o = [], c = foodAmt(id, 'carb'), tags = (FOODS[id].tag || '').split(' '), hi = k => latest(k, p)?.r.side === 'high';
+  if (f.has('war') && (foodAmt(id, 'vk') >= 24 || (FOODS[id].hi || []).includes('vk'))) o.push('Warfarin: high in vitamin K, so eat about the same amount each week.');
+  if (c >= 15 && (f.has('diab') || f.has('glumed') || hi('gluF') || hi('gluR') || hi('a1c'))) o.push(`Counts as a carb: ${nfmt(c)} g.`);
+  if (tags.includes('sat') && (hi('ldl') || hi('chol') || f.has('cvd'))) o.push('Has saturated fat: small portion, not every day.');
+  return o;
+}
+const NEED = { k: 'k', phos: 'phos', mg: 'mg', ca: 'ca', vitd: 'vitd', b12: 'b12', alb: 'pro', ferr: 'fe', hgb: 'fe' };   // test with a low result -> nutrient to eat
+const NLEAD = {
+  k: 'Food helps a mildly low result, but the cause must be found: water pills, vomiting and diarrhea are common ones.', phos: 'Food is usually enough when it is mildly low. Your doctor still needs to find the cause.',
+  mg: 'Nuts, seeds, beans and greens are the best sources.', ca: 'Your body needs vitamin D to use calcium. Spinach has calcium, but very little of it is absorbed.', vitd: 'Few foods have much vitamin D, so food alone may not fix a low result.',
+  b12: 'Only animal foods and fortified foods have B12. If your body cannot absorb it, food will not fix it: ask your doctor.', pro: 'Low albumin is more often caused by illness, liver or kidney problems than by food. Eat some protein at each meal.',
+  fe: 'Iron foods help only if iron is what is low, so ask for a ferritin test. Vitamin C with the meal (pepper, orange, berries) helps your body take in iron from plants; tea and coffee block it.',
+  fib: 'Add fiber slowly and drink fluids unless your doctor limits them.', vk: 'If you take warfarin, do not cut these out or suddenly eat more. Keep the amount steady.' };
+/* Foods richest in one nutrient that suit this person, best first; out = left out, with the reason */
+function foodRank(n, p, max = 8, extra = []) {
+  const kd = kidney(p), f = p.flags || [], fe = n === 'fe' && latest('ferr', p)?.r.side === 'high', bad = foodRules(p).find(r => r.n === n);
+  const stop = kd && ['k', 'phos', 'mg', 'ca', 'vitd', 'pro'].includes(n) ? kd : n === 'k' && f.includes('kmed') ? 'you take a BP pill that raises potassium' : fe || bad ? bad.why : '';
+  if (stop) return { n, lead: `No list here, because ${stop}. Eating more ${NUT[n][0].toLowerCase()} could harm you. Ask your doctor or a dietitian what is right for you.`, eat: [], out: [], limit: [], avoid: [], stop };
+  const rules = foodRules(p), all = Object.keys(FOODS).filter(id => foodMath(id, n)?.pct >= 5).sort((a, b) => foodAmt(b, n) - foodAmt(a, n)), eat = [], out = [];
+  for (const id of all) { if (eat.length >= max) break; const w = foodCheck(id, rules); if (w) out.push([id, w]); else eat.push(id); }
+  for (const id of extra) { const w = foodCheck(id, rules); if (w) out.push([id, w]); else if (!eat.includes(id)) eat.push(id); }
+  return { n, show: [n], lead: NLEAD[n] || '', eat, out, limit: [], avoid: [] };
+}
+const NMORE = { fe: ['beef', 'cereal'], ca: ['tofu', 'soymilk'], mg: ['quinoa'], pro: ['tofu', 'beef'], vitd: ['soymilk'], b12: ['beef', 'cereal'], fib: ['oats'] };
+const NAVOID = { k: ['Potassium pills or salt substitutes unless your doctor says so.', 'Heavy alcohol.'], phos: ['Heavy alcohol.', 'Frequent antacids: some block phosphorus.'], mg: ['Heavy alcohol.'], ca: ['High-dose calcium pills without advice.', 'Too much salt: it makes you lose calcium.'],
+  vitd: ['High-dose vitamin D without a blood test.'], b12: [], pro: ['Protein powders without advice.', 'Alcohol.'], fe: ['Tea or coffee with the meal.', 'Iron pills before testing.'] };
+const LOWK = ['apple', 'blueberry', 'raspberry', 'strawberry', 'grape', 'cabbage', 'cucumber', 'cauliflower', 'greenbeans', 'onion', 'pepper', 'egg', 'olive'];
+const SWEET = 'Regular soda, juice, candy, donuts, cupcakes, cookies, ice cream, syrup and milkshakes, except when you need fast sugar to treat a low.';
+/* Patterns that are not about one nutrient */
+const PLAN = {
+  sugar: { show: ['carb', 'fib'], lead: 'Fill half the plate with non-starchy vegetables, a quarter with lean protein and a quarter with a high-fiber carb.',
+    eat: ['broccoli', 'cauliflower', 'greenbeans', 'spinach', 'cabbage', 'cucumber', 'pepper', 'lentils', 'blackbeans', 'salmon', 'chicken', 'egg', 'greek', 'almond', 'blueberry', 'apple', 'oats'],
+    limit: ['White rice, pasta, bread, bagels, crackers, corn and potatoes: about a quarter of the plate.', 'Sweeter fruit such as mango, banana, grapes and pineapple: small portions.', 'Granola, smoothies and flavored yogurt: often have added sugar.'],
+    avoid: [SWEET, 'Fries, pizza, burgers, hot dogs and nachos as regular meals.', 'Alcohol on an empty stomach: it can cause a low.'] },
+  bp: { show: ['k', 'na'], lead: 'This follows the DASH eating plan: vegetables, fruit, beans, nuts, fish and low-fat dairy, with little salt.', eat: ['spinach', 'broccoli', 'banana', 'sweetpotato', 'kidneybeans', 'lentils', 'yogurt', 'milk', 'salmon', 'almond', 'blueberry', 'apple', 'cabbage', 'oats'],
+    limit: ['Bread, cheese, sauces and canned soup: compare the sodium on the label. 20% or more a serving is high.', 'Caffeine, if it raises your pressure.'], avoid: ['Processed meat, chips, pickles, instant noodles and fast food.', 'Black licorice: it can raise blood pressure and lower potassium.', 'Heavy alcohol.', 'Salt substitutes, unless your doctor says yes: most are potassium.'] },
+  lipid: { show: ['fib'], lead: 'Soluble fiber and unsaturated fats lower LDL. Swap foods, do not just add them.', eat: ['oats', 'lentils', 'blackbeans', 'chickpeas', 'apple', 'pear', 'brussels', 'avocado', 'almond', 'walnut', 'salmon', 'olive', 'broccoli'],
+    limit: ['Cheese, whole milk and fatty red meat.', 'Coconut and palm oil.'], avoid: ['Butter, fried food, pastries, sausage and bacon.', 'Anything with "partially hydrogenated oil" on the label.'] },
+  tg: { show: ['carb', 'fib'], lead: 'Sugar and alcohol raise triglycerides the most.', eat: ['salmon', 'sardine', 'walnut', 'broccoli', 'greenbeans', 'lentils', 'chicken', 'oats', 'raspberry', 'olive'],
+    limit: ['White bread, rice, pasta and potatoes.', 'Dried fruit and large fruit portions.'], avoid: ['Alcohol.', SWEET, 'Fried food.'] },
+  uric: { show: ['pro'], lead: 'Food changes help, but they rarely lower uric acid enough to treat gout alone.', eat: ['milk', 'yogurt', 'cherry', 'egg', 'spinach', 'asparagus', 'broccoli', 'apple', 'almond', 'lentils', 'oats'],
+    limit: ['Beef, lamb and pork.', 'Tuna, cod, clams and other shellfish.'], avoid: ['Liver, kidney and sweetbreads.', 'Anchovies and sardines.', 'Beer, liquor, and drinks sweetened with sugar or high-fructose corn syrup.'] },
+  kidney: { show: ['k', 'phos', 'na'], force: ['k', 'phos', 'na'], lead: 'What you should eat depends on your kidney stage and your blood results. Use this only until you can talk to a kidney dietitian.', eat: LOWK,
+    limit: ['Meat, fish, dairy, beans and nuts: ask how much protein is right for you.', 'Salt: compare labels.'], avoid: ['Star fruit: it can cause confusion, seizures and death when kidneys are weak.', 'Salt substitutes made of potassium.', 'Dark cola and foods with "phos" in the ingredients.', 'Protein powders.'] },
+  highk: { show: ['k'], force: ['k'], lead: 'The foods below have under 200 mg of potassium a serving. A double portion counts twice.', eat: LOWK,
+    limit: ['Banana, orange, melon, potato, tomato, spinach, beans, avocado and dried fruit.', 'Milk and yogurt.'], avoid: ['Salt substitutes: most are potassium.', 'Coconut water, and vegetable or orange juice.', 'Star fruit, if you have any kidney problem.'] },
+  highphos: { show: ['phos'], force: ['phos'], lead: 'Added phosphate is absorbed almost completely, so packaged food matters most.', eat: LOWK, limit: ['Dairy, nuts, beans, meat and bran cereal: ask how much you can have.'],
+    avoid: ['Dark cola, processed cheese, hot dogs, ham and frozen dinners.', 'Any food with "phos" in the ingredients.'] },
+  highca: { lead: 'High calcium usually comes from a gland, a medicine or supplements, not from normal food. Do not cut out dairy unless your doctor tells you to.', eat: [], limit: [], avoid: ['Calcium, vitamin D and cod liver oil supplements, and calcium antacids.'] },
+  highmg: { lead: 'High magnesium almost never comes from food.', eat: [], limit: [], avoid: ['Magnesium supplements, milk of magnesia, and Epsom salt by mouth.'] },
+  liver: { show: ['fib'], lead: 'Plain, plant-rich meals and no alcohol give the liver the best chance to recover.', eat: ['broccoli', 'cabbage', 'cauliflower', 'oats', 'lentils', 'salmon', 'walnut', 'blueberry', 'apple', 'olive'],
+    limit: ['Sweets, white bread and fried food.'], avoid: ['Alcohol, any amount.', 'Raw oysters and other raw shellfish.', 'Herbal extracts such as green tea, kava and turmeric pills: some have harmed the liver.'] },
+  wbc: { lead: 'No food raises white blood cells quickly. Safe food matters more while they are low.', eat: [], limit: [], avoid: ['Raw or undercooked meat, eggs, fish and sprouts.', 'Unpasteurized milk, juice and soft cheese.', 'Unwashed fruit and vegetables.'] },
+  salt: { lead: 'A low sodium result usually means too much water or a medicine effect, not too little salt.', eat: [], limit: [], avoid: ['Adding salt or salt tablets on your own.', 'Drinking large amounts of plain water.'] },
+  thyroid: { lead: 'No food treats the thyroid.', eat: [], limit: ['If you take thyroid medicine: coffee, soy, high-fiber meals, calcium and iron can block it. Take it alone, on an empty stomach.'], avoid: ['Kelp, seaweed pills and iodine drops.'] },
+  low: { fast: true, lead: 'Take fast sugar now, only if the person is awake and can swallow. Recheck in 15 minutes and repeat if still under 70.', eat: [], limit: ['Chocolate, nuts, milk and cheese are too slow as the first treatment.'], avoid: ['Diet drinks: they have no sugar to raise it.', 'Giving food or drink to someone who is confused, drowsy or cannot swallow. Call 911.'] },
+};
+const PLANOF = { 'gluF low': 'low', 'gluR low': 'low', 'gluF high': 'sugar', 'gluR high': 'sugar', 'a1c high': 'sugar', 'bp high': 'bp', 'bnp high': 'bp', 'na high': 'bp', 'na low': 'salt', 'chol high': 'lipid', 'ldl high': 'lipid', 'hdl low': 'lipid', 'tg high': 'tg',
+  'uric high': 'uric', 'cr high': 'kidney', 'bun high': 'kidney', 'uacr high': 'kidney', 'k high': 'highk', 'phos high': 'highphos', 'ca high': 'highca', 'vitd high': 'highca', 'mg high': 'highmg', 'alt high': 'liver', 'ast high': 'liver', 'bili high': 'liver',
+  'wbc low': 'wbc', 'tsh low': 'thyroid', 'tsh high': 'thyroid', 'ft4 low': 'thyroid', 'ft4 high': 'thyroid' };
+/* The food advice for one result, or null when food is not part of the answer */
+function foodPlan(key, side, p) {
+  if (side === 'low' && NEED[key]) { const n = NEED[key], r = foodRank(n, p, 12, NMORE[n]); return r.stop ? r : { ...r, avoid: NAVOID[n] }; }
+  const g = PLANOF[`${key} ${side}`]; if (!g) return null; const q = PLAN[g], rules = foodRules(p), eat = [], out = [];
+  if (g === 'low') { const lowk = rules.find(r => r.n === 'k'); return { ...q, out: [], fast: ['3 or 4 glucose tablets', `4 oz (half a cup) of ${lowk ? 'apple, grape or cranberry juice, not diet. Not orange juice: it is high in potassium' : 'apple, grape, cranberry or orange juice, not diet'}`, '4 oz of regular soda, not diet', '1 tablespoon of sugar or honey'], lead: q.lead + (kidney(p) || (p.flags || []).includes('hf') ? ' If your fluids are limited, use the tablets.' : '') }; }
+  for (const n of q.force || []) if (!rules.some(r => r.n === n)) rules.push({ n, max: { k: 200, phos: 150, na: 460 }[n], why: 'this list is for keeping it low' });
+  for (const id of q.eat) { const w = foodCheck(id, rules); if (w) out.push([id, w]); else eat.push(id); }
+  return { ...q, eat, out };
+}
+/* The diabetes lists: [name, food id or '', tags]. K = high potassium, ? = potassium not checked, V = vitamin K, S = star fruit, G = grapefruit */
+const DLIST = [
+  ['Vegetables: fill half the plate', 'Low in carbs. Fresh, frozen or canned without salt.', [['Spinach', 'spinach', 'V'], ['Broccoli', 'broccoli', 'V'], ['Kale', 'kale', 'V'], ['Cauliflower', 'cauliflower'], ['Cabbage', 'cabbage', 'V'], ['Cucumber', 'cucumber'], ['Zucchini', 'zucchini'], ['Bell pepper', 'pepper'], ['Green beans (French beans)', 'greenbeans', 'V'], ['Asparagus', 'asparagus', 'V'], ['Brussels sprouts', 'brussels', 'V'], ['Lettuce', 'lettuce', 'V'], ['Okra', 'okra'], ['Eggplant', ''], ['Tomato', 'tomato'], ['Radish', ''], ['Turnip', ''], ['Mushrooms', '', 'K'], ['Onion', 'onion'], ['Garlic', ''], ['Fenugreek leaves', '', '?'], ['Bitter gourd', '', '?'], ['Bottle gourd', '', '?'], ['Chili pepper', ''], ['Parsley', '', 'V'], ['Celery', '']]],
+  ['Vegetables: fine, but sweeter', 'More carbs than the group above. About half a cup.', [['Carrot', 'carrot'], ['Beetroot', 'beet'], ['Pumpkin', '', 'K']]],
+  ['Fruit: good choices', 'Whole fruit, not juice. One small piece or about half a cup.', [['Strawberries', 'strawberry'], ['Blueberries', 'blueberry'], ['Blackberries', 'blackberry'], ['Raspberries', 'raspberry'], ['Cranberries, unsweetened', ''], ['Mulberries', '', '?'], ['Apple', 'apple'], ['Pear', 'pear'], ['Orange', 'orange'], ['Clementine', ''], ['Tangerine', ''], ['Lemon', ''], ['Grapefruit (ask your pharmacist if you take any medicine)', 'grapefruit'], ['Guava', 'guava'], ['Kiwi', 'kiwi'], ['Peach', '', 'K'], ['Plum', 'plum'], ['Apricot', '', 'K'], ['Cherries', 'cherry'], ['Papaya', '', 'K'], ['Pomegranate', '', 'K'], ['Passion fruit', '', 'K'], ['Avocado', 'avocado'], ['Cantaloupe', 'cantaloupe'], ['Honeydew', '', 'K'], ['Dragon fruit', '', '?'], ['Amla', '', '?'], ['Jamun', '', '?'], ['Jabuticaba', '', '?'], ['Star fruit (never with a kidney problem)', 'starfruit']]],
+  ['Fruit: smaller portions', 'More sugar per bite, or raises sugar faster. Eat it with a meal.', [['Watermelon', 'watermelon'], ['Mango', '', 'K'], ['Red grapes', 'grape'], ['Fig', '', 'K'], ['Persimmon', '', 'K'], ['Banana', 'banana'], ['Pineapple', '']]],
+  ['Eat often', 'Protein, healthy fat and high-fiber carbs.', [['Salmon', 'salmon'], ['Chicken', 'chicken'], ['Eggs', 'egg'], ['Walnuts', 'walnut'], ['Almonds', 'almond'], ['Lentils', 'lentils'], ['Beans', 'blackbeans'], ['Plain yogurt', 'yogurt'], ['Oatmeal, plain', 'oats']]],
+  ['Limit', 'Rice, pasta, potato, corn, bread, bagels and crackers: a quarter of the plate, whole grain when you can. Granola and smoothies: check for added sugar. Plain popcorn is a whole grain; skip the butter and salt. Milk: a cup has about 12 g of carbs. Cheese and peanuts are low in carbs; limit them for the salt, fat and calories, not the sugar.', []],
+  ['Avoid, or keep for rare treats', 'Soda, candy, donuts, cupcakes, cookies, brownies, ice cream, milkshakes, syrup, chocolate, fries, pizza, burgers, hot dogs, nachos and alcohol. One exception: regular soda, juice or candy is the right choice to treat a low blood sugar.', []],
+];
+function foodLists(p) {
+  const rules = foodRules(p), rk = rules.find(r => r.n === 'k'), war = (p.flags || []).includes('war');
+  return DLIST.map(([title, text, items]) => { const ok = [], out = [];
+    for (const [n, id, t = ''] of items) { const w = (id && foodCheck(id, rules)) || (rk && t.includes('K') ? `High in potassium (${rk.why})` : rk && t.includes('?') ? 'Potassium amount not checked: ask your dietitian' : ''); if (w) out.push([n, w]); else ok.push(n + (war && t.includes('V') ? ' (vitamin K)' : '')); }
+    return { title, text, ok, out }; });
+}
+/* Supplements: [name, what people use it for, evidence, cautions, { flags -> stop }, { test + side -> stop }]. No doses, on purpose. */
+const SUPPS = [
+  ['Psyllium fiber', 'Cholesterol, constipation', 'Good: lowers LDL a little', 'Always with plenty of water. Not with trouble swallowing or a bowel blockage. Take it apart from medicines.', ['hf'], []],
+  ['Omega-3 (fish oil)', 'High triglycerides', 'Good for triglycerides, unclear for preventing heart disease', 'Can add to bleeding with blood thinners. High doses may trigger an uneven heartbeat.', ['war'], []],
+  ['Magnesium', 'Low magnesium, cramps', 'Good if a test shows it is low; weak for cramps', 'Can cause diarrhea and block some antibiotics. Builds up when kidneys are weak.', ['ckd'], ['mg high', 'cr high']],
+  ['Potassium', 'Low potassium', 'Good, but only as a prescription', 'Too much can stop the heart. Never start it on your own. This includes salt substitutes.', ['ckd', 'kmed'], ['k high', 'cr high']],
+  ['Vitamin D', 'Low vitamin D', 'Good if a test shows it is low', 'Too much raises calcium.', ['ckd'], ['ca high', 'vitd high']],
+  ['Calcium', 'Low intake, bone health', 'Mixed; food is the better source', 'Can cause constipation and kidney stones. Blocks thyroid medicine and iron.', ['ckd', 'thy'], ['ca high']],
+  ['Iron', 'Iron deficiency', 'Good if ferritin is low', 'Harmful if iron is not low. Find the cause of the loss first. Keep away from children: an overdose can kill.', ['thy'], ['ferr high', 'hgb high']],
+  ['Vitamin B12', 'Low B12, vegan diet, long-term metformin or acid reducers', 'Good if a test shows it is low', 'Generally safe. Test first: nerve problems need a doctor.', [], []],
+  ['Cinnamon', 'Blood sugar', 'Weak: studies disagree', 'Large amounts of the common (cassia) type can harm the liver.', ['glumed', 'war'], ['alt high', 'ast high']],
+  ['Fenugreek', 'Blood sugar', 'Weak', 'Can push sugar too low with diabetes medicine and add to bleeding with warfarin. Not in pregnancy beyond normal food amounts.', ['glumed', 'war', 'preg'], []],
+  ['Bitter melon (bitter gourd)', 'Blood sugar', 'Weak: a 3-month trial found no benefit', 'May push sugar too low with diabetes medicine. Not in pregnancy, and not with G6PD deficiency.', ['glumed', 'preg'], []],
+  ['Amla and jamun', 'Blood sugar, cholesterol', 'Weak: few good studies', 'Fine as fruit. As pills or powder, they may push sugar too low with diabetes medicine.', ['glumed', 'preg'], []],
+  ['Berberine', 'Blood sugar, cholesterol', 'Limited', 'Mixes badly with many medicines and can drop sugar or blood pressure too low. Never in pregnancy, while breastfeeding, or for infants.', ['preg', 'glumed', 'stat', 'war', 'kmed', 'htn'], []],
+  ['Chromium', 'Blood sugar', 'Weak: studies disagree', 'Large doses have harmed the kidneys and liver.', ['ckd', 'glumed'], ['cr high', 'alt high', 'ast high']],
+  ['Red yeast rice', 'Cholesterol', 'Can work, because it may contain the same chemical as the drug lovastatin', 'Same side effects as a statin, but the strength is unknown. Some products contain a kidney toxin.', ['stat', 'preg', 'ckd'], ['alt high', 'ast high', 'cr high']],
+  ['Garlic pills', 'Blood pressure, cholesterol', 'Small effect', 'Can add to bleeding. Garlic in food is fine.', ['war'], []],
+  ['Turmeric (curcumin) pills', 'Joint pain, inflammation', 'Limited', 'Strong extracts have been linked to liver injury. The spice in food is fine.', ['war'], ['alt high', 'ast high', 'bili high']],
+  ['Tart cherry', 'Gout', 'Limited: may mean fewer attacks', 'Juice has a lot of sugar.', ['diab', 'glumed'], ['gluF high', 'gluR high', 'a1c high']],
+  ['Licorice root', 'Stomach upset', 'Weak', 'Raises blood pressure and lowers potassium.', ['htn', 'kmed', 'hf', 'ckd', 'cvd', 'preg'], ['bp high', 'k low']],
+];
+/* Same list for one person: stop = why this one is not for them without a doctor's yes */
+function supplements(p) {
+  const f = p.flags || [], kd = kidney(p);
+  return SUPPS.map(([name, use, ev, care, fl, res]) => { const a = fl.find(x => f.includes(x)), b = res.find(x => { const [k, s] = x.split(' '), L = latest(k, p); return L && L.r.side === s; });
+    const stop = a ? `Profile: ${FLAGS[a]}` : b ? `Your last ${TESTS[b.split(' ')[0]].name || b.split(' ')[0]} was ${b.split(' ')[1]}` : kd && fl.includes('ckd') ? kd[0].toUpperCase() + kd.slice(1) : ''; return { name, use, ev, care, stop }; }).sort((x, y) => !!x.stop - !!y.stop);
+}
+
+/* ---- drinks: [name, goals it suits, why, care, profile flags that stop it, results that stop it, food id or list of rich nutrients, milligrams of potassium a cup] ---- */
+const DRINKS = [
+  ['Water', ['sugar', 'bp', 'lipid', 'tg', 'uric', 'kidney', 'highk', 'highphos', 'liver', 'highca'], 'The best everyday drink for kidneys, blood sugar and weight: no sugar, no salt.', 'Drink through the day, not all at once.', [], [], []],
+  ['Sparkling water, plain', ['sugar', 'tg', 'kidney', 'highphos', 'highk'], 'A swap for soda. Add a squeeze of lemon or a few berries.', 'Check the label: some have added sodium or sugar.', [], [], []],
+  ['Lemon water', ['kidney', 'uric'], 'May help people who have had calcium kidney stones.', 'It can wear down tooth enamel, so rinse with water after.', [], [], []],
+  ['Green tea, unsweetened', ['sugar', 'lipid', 'kidney', 'highk', 'highphos'], 'The American Kidney Fund lists it as a good choice with kidney disease. Research on its health effects is not settled.', 'Has caffeine. Drink it between meals if your iron is low. It can weaken the beta blocker nadolol. Skip green tea pills: they have harmed livers.', [], [], []],
+  ['Black coffee, no sugar', ['liver', 'kidney', 'uric', 'sugar'], 'People who drink coffee have less liver disease and may have less kidney disease. This is a link, not proof.', 'Caffeine can raise blood pressure and pulse for a few hours. Large amounts add potassium. Not a reason to start.', [], ['pulse high'], []],
+  ['Black tea, unsweetened', ['sugar', 'lipid'], 'No sugar, and may help cholesterol and blood pressure a little.', 'High in oxalate: ask first if you have had kidney stones. Blocks iron when taken with meals.', [], [], []],
+  ['Hibiscus tea', ['bp'], 'Small studies show it can lower blood pressure a little.', 'Ask first if you take any BP pill, above all hydrochlorothiazide. Not in pregnancy.', ['preg', 'kmed', 'ckd'], ['bp low', 'cr high', 'k high'], []],
+  ['Ginger or peppermint tea', ['sugar', 'gut'], 'No caffeine or sugar. Often used to settle the stomach.', 'Peppermint can worsen heartburn. Large amounts of ginger may add to bleeding with warfarin.', ['war', 'ckd'], ['cr high'], []],
+  ['Low-fat milk', ['bones', 'bp', 'uric', 'k', 'phos', 'b12'], 'Calcium, protein and, when fortified, vitamin D.', 'A cup has about 12 g of carbs.', [], [], 'milk'],
+  ['Fortified soy milk, unsweetened', ['bones', 'lipid'], 'Protein, calcium and vitamin D without dairy.', 'Take thyroid medicine well apart from it.', [], [], 'soymilk'],
+  ['Almond milk, unsweetened', ['kidney', 'highk', 'highphos', 'sugar'], 'Low in potassium and phosphorus: about 76 mg and 73 mg a cup (National Kidney Foundation).', 'Pick one with no "phos" in the ingredients. It has little protein.', [], [], [], 76],
+  ['Unsweetened cranberry juice, small glass', ['kidney', 'highk'], 'Lower in potassium than orange juice: about 195 mg in a full cup, so half a cup is about 97 mg (195 / 2).', 'Still about 15 g of sugar in half a cup. Ask first if you take warfarin.', ['war', 'diab', 'glumed'], ['gluF high', 'gluR high', 'a1c high'], [], 97],
+];
+/* Drinks to limit or avoid: [name, why, goals, profile flags, results]. Flags or results make it a personal "not for you". */
+const DRINKNO = [
+  ['Dark cola', 'Phosphoric acid may harm kidneys, and it has a lot of sugar.', ['ckd'], ['phos high', 'cr high']],
+  ['Regular soda, sweet tea, lemonade and juice drinks', 'They raise sugar, triglycerides and uric acid. The one exception: 4 oz of regular soda or juice to treat a low sugar.', ['diab'], ['gluF high', 'gluR high', 'a1c high', 'tg high', 'uric high']],
+  ['Energy drinks', 'A lot of caffeine and sugar: hard on the heart, blood pressure and kidneys.', ['htn', 'cvd', 'hf', 'ckd', 'preg'], ['bp high', 'pulse high', 'cr high']],
+  ['Alcohol', 'Raises blood pressure, triglycerides and uric acid, harms the liver, and can cause a low sugar hours later.', ['preg', 'glumed', 'war', 'hf'], ['alt high', 'ast high', 'bili high', 'tg high', 'uric high', 'bp high']],
+  ['Orange, tomato and vegetable juice, coconut water', 'High in potassium. Canned vegetable juice is also salty.', ['ckd', 'kmed'], ['k high', 'cr high']],
+  ['Sports drinks', 'Salt and sugar you do not need unless you sweat hard for over an hour.', ['htn', 'hf', 'diab', 'ckd'], ['bp high', 'na high', 'gluF high', 'gluR high']],
+  ['Grapefruit juice', 'Changes the level of many medicines, such as some statins and BP pills. Ask your pharmacist.', ['stat', 'htn', 'kmed'], []],
+  ['Licorice tea', 'Raises blood pressure and lowers potassium.', ['htn', 'hf', 'ckd', 'kmed', 'cvd', 'preg'], ['bp high', 'k low']],
+  ['"Kidney cleanse" and detox teas', 'The National Kidney Foundation says to avoid them: no good evidence, and some herbs build up when kidneys are weak.', ['ckd', 'preg'], ['cr high']],
+];
+/* '' or the first reason in this person's Profile or latest results */
+function whyNot(p, flags, res) {
+  const f = p.flags || [], a = flags.find(x => f.includes(x)), b = res.find(x => { const [k, s] = x.split(' '), L = latest(k, p); return L && L.r.side === s; }), kd = kidney(p);
+  if (a) return `Profile: ${FLAGS[a]}`; if (b) { const k = b.split(' ')[0]; return `Your last ${TESTS[k].name || k} was ${b.split(' ')[1]} (${rv(k, latest(k, p).v)})`; }
+  return kd && flags.includes('ckd') ? kd[0].toUpperCase() + kd.slice(1) : '';
+}
+/* A fluid limit comes before any drink advice */
+function fluidNote(p) {
+  const kd = kidney(p), hf = (p.flags || []).includes('hf') || latest('bnp', p)?.r.side === 'high', na = latest('na', p);
+  return na && na.r.side === 'low' ? `Your last sodium was low (${rv('na', na.v)}). Extra water can make it lower. Ask your doctor how much to drink.` : hf || kd ? `Ask your doctor how much you may drink in a day, because ${hf ? 'your heart may not handle extra fluid' : kd}. All drinks count, water too.` : '';
+}
+function drinks(p, goal = '') {
+  const rules = foodRules(p), good = [], out = [], f = p.flags || [];
+  for (const [name, goals, use, care, fl, res, food] of DRINKS) { if (goal && !goals.includes(goal)) continue;
+    const id = typeof food === 'string' ? food : '', why = whyNot(p, fl, res) || (id && foodCheck(id, rules)) || '';
+    const extra = [name.startsWith('Green') && f.includes('war') && 'Warfarin: keep the amount about the same each week.', /tea|coffee/i.test(name) && !/Hibiscus|Ginger/.test(name) && f.includes('preg') && 'Pregnancy: ask your OB how much caffeine is all right.',
+      /Green|Black/.test(name) && ['ferr', 'hgb'].some(k => latest(k, p)?.r.side === 'low') && 'Your iron or hemoglobin was low: not with meals or iron pills.'].filter(Boolean);
+    (why ? out : good).push(why ? [name, why] : { name, use, care, extra }); }
+  return { good, out, bad: DRINKNO.map(([name, why, fl, res]) => ({ name, why, you: whyNot(p, fl, res) })).sort((a, b) => !!b.you - !!a.you), fluid: fluidNote(p) };
+}
+const DGOAL = { k: 'k', phos: 'phos', ca: 'bones', vitd: 'bones', b12: 'b12' };
+const drinkGoal = (key, side) => side === 'low' && DGOAL[key] || PLANOF[`${key} ${side}`] || '';
+
+/* ---- exercises. t: a = aerobic (counts toward 150 minutes), s = strength, o = breathing, balance, stretching. gentle = suits people who need a doctor's OK first.
+   no = profile flags that leave it out, with the reason. fig = [fixed lines, head A, head B, [[limb A, limb B], ...]] for the moving drawing ---- */
+const CHAIR = 'M40 100V64H70V100M40 64V34', WALL = 'M100 10V100';
+const SEAT = ['50 32 50 64', '50 32 50 64'], SHIN = ['50 64 74 64 74 98', '50 64 74 64 74 98'];
+const EX = {
+  walk: { n: 'Walking', t: 'a', gentle: 1, how: ['Wear supportive shoes and stand tall.', 'Walk so you can talk but not sing.', 'Start slowly for 5 minutes and slow down for the last 5.'], dose: '10 to 30 minutes, most days', easy: 'Three walks of 10 minutes count the same as one of 30. Use a cane or walker if you need it.',
+    fig: ['', [60, 18], [60, 18], [['60 28 60 58', '60 28 60 58'], ['60 34 50 46 44 54', '60 34 70 46 76 54'], ['60 34 70 46 76 54', '60 34 50 46 44 54'], ['60 58 72 76 80 98', '60 58 52 78 40 96'], ['60 58 52 78 40 96', '60 58 72 76 80 98']]] },
+  aftermeal: { n: 'Short walk after meals', t: 'a', gentle: 1, how: ['Start within about 30 minutes after eating.', 'Keep an easy, steady pace.'], dose: '10 to 15 minutes after a meal', easy: 'March in place indoors or in a chair.', fig: 'walk' },
+  seatmarch: { n: 'Seated marching', t: 'a', gentle: 1, how: ['Sit tall near the front of a sturdy chair.', 'Lift one knee, put it down, then the other.', 'Swing your arms and keep breathing.'], dose: '1 to 5 minutes, a few times a day', easy: 'Lift only the heels.',
+    fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 40 60 50 72 44', '50 40 60 54 64 64'], ['50 64 74 64 74 98', '50 64 74 50 78 80'], ['50 64 74 50 78 80', '50 64 74 64 74 98']]] },
+  cycle: { n: 'Stationary cycling', t: 'a', how: ['Set the seat so your knee stays slightly bent at the bottom.', 'Pedal lightly for 5 minutes, then a little harder.', 'You should still be able to talk.'], dose: '10 to 30 minutes, 3 to 5 days a week', easy: 'Use a recumbent bike with a back rest, or foot pedals under a chair.',
+    fig: ['M46 58H62M54 58L62 84M62 84H92M92 84L82 42H92M40 100H100', [68, 20], [68, 20], [['65 30 54 56', '65 30 54 56'], ['64 35 74 44 88 42', '64 35 74 44 88 42'], ['54 56 76 72 70 94', '54 56 80 58 72 76'], ['54 56 80 58 72 76', '54 56 76 72 70 94']]] },
+  sitstand: { n: 'Sit to stand', t: 's', no: { joint: 'it loads the knees and hips' }, how: ['Sit near the front of a sturdy chair that cannot slide, feet flat.', 'Lean forward a little, breathe out and stand up.', 'Breathe in and sit down slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Push up with your hands, or add a firm cushion.',
+    fig: [CHAIR, [50, 22], [76, 16], [['50 32 50 64', '76 26 76 58'], ['50 40 62 48 74 44', '76 34 88 42 98 38'], ['50 64 74 64 74 98', '76 58 77 78 74 98']]] },
+  wallpush: { n: 'Wall push-up', t: 's', no: { deye: 'pushing can raise pressure in the eyes' }, how: ['Stand an arm\u2019s length from a wall, hands flat at chest height.', 'Breathe in and bend your elbows toward the wall.', 'Breathe out and push back. Never hold your breath.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Stand closer to the wall.',
+    fig: [WALL, [64, 22], [80, 25], [['60 31 50 62', '75 33 60 62'], ['59 35 80 36 99 36', '74 37 82 50 99 38'], ['50 62 45 80 40 98', '60 62 50 80 40 98']]] },
+  band: { n: 'Seated band row', t: 's', gentle: 1, no: { deye: 'pulling can raise pressure in the eyes' }, how: ['Sit tall and loop a light band around both feet.', 'Breathe out and pull your elbows back, squeezing the shoulder blades.', 'Breathe in and let go slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Do it with no band.',
+    fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 64 74 72 98 92', '50 64 74 72 98 92'], ['50 40 66 48 82 52', '50 40 36 52 54 56'], ['82 52 98 90', '54 56 98 90']]] },
+  legext: { n: 'Seated knee straightening', t: 's', gentle: 1, how: ['Sit tall with your back supported.', 'Slowly straighten one knee and hold for 1 second.', 'Lower it slowly, then change legs.'], dose: '8 to 12 times each leg, 2 or 3 days a week', easy: 'Straighten only halfway.',
+    fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 40 58 52 62 62', '50 40 58 52 62 62'], SHIN, ['50 64 74 64 74 98', '50 64 74 64 104 58']]] },
+  heel: { n: 'Heel raises', t: 's', no: { dneu: 'your feet may not feel well enough to balance', joint: 'it loads the ankles and knees' }, how: ['Stand behind a sturdy chair or at a counter and hold on.', 'Breathe out and rise onto your toes.', 'Hold for 1 second and lower slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Do it sitting down.',
+    fig: ['M84 100V44M84 66H106V100', [56, 20], [56, 12], [['56 30 56 58', '56 22 56 50'], ['56 36 68 48 84 46', '56 28 68 42 84 46'], ['56 58 57 78 56 98', '56 50 57 70 56 90'], ['56 98 68 98', '56 90 68 98']]] },
+  balance: { n: 'Stand on one foot', t: 'o', no: { fall: 'you could fall: do it only with a physical therapist or helper', dneu: 'your feet may not feel well enough to balance' }, how: ['Hold a counter or sturdy chair the whole time.', 'Lift one foot and hold for up to 10 seconds.', 'Change feet.'], dose: '5 times each foot, most days', easy: 'Keep the toes of the other foot on the floor.',
+    fig: ['M84 100V44M84 66H106V100', [56, 18], [56, 18], [['56 28 56 58', '56 28 56 58'], ['56 34 68 46 84 46', '56 34 68 46 84 46'], ['56 58 56 78 56 98', '56 58 56 78 56 98'], ['56 58 54 78 54 98', '56 58 44 72 32 82']]] },
+  ankle: { n: 'Ankle pumps', t: 'o', gentle: 1, how: ['Sit with one leg out in front.', 'Point your toes away, then pull them toward you.', 'Do one foot, then the other.'], dose: '10 to 20 times each foot, a few times a day', easy: 'Rest your heel on a stool.',
+    fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 40 58 52 62 62', '50 40 58 52 62 62'], ['50 64 74 68 96 82', '50 64 74 68 96 82'], ['96 82 100 70', '96 82 110 82']]] },
+  posture: { n: 'Shoulder blade squeeze', t: 'o', gentle: 1, how: ['Sit or stand tall, chin level.', 'Pull your shoulder blades back and down.', 'Hold for 5 seconds and relax.'], dose: '10 times, once or twice a day', easy: 'Lie back in a chair and press gently into it.',
+    fig: [CHAIR, [53, 22], [50, 21], [SEAT, SHIN, ['50 38 60 50 62 60', '50 38 40 50 52 58']]] },
+  calf: { n: 'Calf stretch at the wall', t: 'o', gentle: 1, no: { fall: 'you stand in a split stance: do it with a helper' }, how: ['Put both hands on a wall, one foot behind the other.', 'Keep the back heel down and lean forward until you feel a stretch.', 'Hold for 15 to 30 seconds. Do not bounce.'], dose: '2 to 4 times each leg, 2 or 3 days a week', easy: 'Sit and pull your toes toward you.',
+    fig: [WALL, [66, 24], [74, 26], [['63 33 56 62', '71 35 62 63'], ['62 38 80 40 99 38', '70 40 84 46 99 38'], ['56 62 70 78 72 98', '62 63 78 78 72 98'], ['56 62 44 80 32 98', '62 63 48 80 32 98']]] },
+  purse: { n: 'Pursed-lip breathing', t: 'o', gentle: 1, how: ['Relax your neck and shoulders.', 'Breathe in slowly through your nose with your mouth closed.', 'Breathe out through pursed lips, as if blowing on hot soup, for longer than you breathed in.'], dose: 'A few minutes, several times a day, and whenever you are short of breath', easy: 'Lean forward with your arms on a table.',
+    fig: [CHAIR, [50, 22], [50, 22], [SEAT, SHIN, ['50 40 60 52 70 62', '50 40 60 52 70 62'], ['62 24 64 24', '62 24 92 24'], ['62 28 64 28', '62 28 86 34']]] },
+  belly: { n: 'Belly breathing', t: 'o', gentle: 1, how: ['Sit back with one hand on your belly.', 'Breathe in through your nose and let the belly rise.', 'Breathe out slowly through pursed lips and let it fall.'], dose: '5 to 10 minutes, once or twice a day', easy: 'Try it lying down with your knees bent, unless you are pregnant.',
+    fig: [CHAIR, [50, 22], [50, 22], [SEAT, SHIN, ['50 42 55 53 50 63', '50 42 72 53 50 63'], ['50 38 66 44 57 53', '50 38 72 42 66 53']]] },
+};
+/* Body part -> what exercise does for it, and which ones */
+const EXORG = {
+  heart: ['Regular movement makes the heart pump with less effort.', ['walk', 'cycle', 'seatmarch', 'band']], vessels: ['Moving helps lower blood pressure and improves cholesterol.', ['walk', 'cycle', 'sitstand', 'band']],
+  pancreas: ['Working muscles take up sugar, during the exercise and for hours after.', ['aftermeal', 'walk', 'sitstand', 'band']], lungs: ['Breathing exercises ease breathlessness. They do not raise a low oxygen level by themselves.', ['purse', 'belly', 'walk']],
+  muscles: ['Strength work keeps muscle and makes daily tasks easier.', ['sitstand', 'wallpush', 'band', 'legext']], bones: ['Bones get stronger when they carry weight, and balance prevents falls.', ['walk', 'sitstand', 'heel', 'band', 'balance']],
+  nerves: ['Movement keeps the ankles loose and trains balance. It does not repair a damaged nerve.', ['ankle', 'posture', 'calf', 'walk', 'balance']], brain: ['Regular activity supports memory, mood and blood flow.', ['walk', 'seatmarch', 'balance']],
+  liver: ['Exercise lowers liver fat, even without weight loss.', ['walk', 'cycle', 'band']], gut: ['A gentle walk helps the bowels move.', ['aftermeal', 'belly']],
+  kidneys: ['Exercise helps the kidneys by lowering blood pressure and blood sugar.', ['walk', 'cycle', 'band', 'legext']],
+  eyes: ['No exercise fixes the eyes. Walking helps blood pressure and sugar, which protects them.', ['walk', 'seatmarch']], thyroid: ['No exercise treats the thyroid. Gentle activity is fine once your doctor agrees.', ['walk', 'seatmarch']],
+  marrow: ['No exercise raises blood counts. Keep it light until the cause is found.', ['seatmarch', 'ankle', 'walk']],
+};
+const EXFOR = { 'gluF high': 'pancreas', 'gluR high': 'pancreas', 'a1c high': 'pancreas', 'bp high': 'vessels', 'chol high': 'vessels', 'ldl high': 'vessels', 'hdl low': 'vessels', 'tg high': 'liver', 'alt high': 'liver', 'ast high': 'liver', 'bnp high': 'heart', 'pulse high': 'heart', 'spo2 low': 'lungs',
+  'vitd low': 'bones', 'ca low': 'bones', 'uric high': 'bones', 'alb low': 'muscles', 'b12 low': 'nerves', 'ferr low': 'marrow', 'hgb low': 'marrow', 'cr high': 'kidneys', 'uacr high': 'kidneys', 'bun high': 'kidneys', 'tsh high': 'thyroid', 'tsh low': 'thyroid', 'ft4 high': 'thyroid', 'ft4 low': 'thyroid' };
+const STOPSIGNS = 'Stop and call 911 for chest, arm, neck or jaw pain, fainting, severe breathlessness or an uneven heartbeat. Stop and rest if you feel dizzy or unwell.';
+/* May this person exercise now? stop = reasons not to; care = things to do first; gentle = only the gentle ones */
+function exGate(p) {
+  const f = new Set(p.flags || []), age = ageOf(p), stop = [], care = [], L = k => latest(k, p), nm = (k, x) => `Your last ${(TESTS[k].name || k).toLowerCase()} was ${rv(k, x.v)} (${x.t.slice(5, 10).replace('-', '/')}/${x.t.slice(0, 4)})`; let gentle = false;
+  if (age != null && age < 18) stop.push('This list is for adults. Ask the pediatrician.');
+  const slow = ['a1c', 'cr', 'bun', 'tg'];
+  for (const k of Object.keys(TESTS)) { const x = L(k); if (!x || !x.r.level || ['gluF', 'gluR', 'bp'].includes(k)) continue;
+    if (x.r.level === 3 && !slow.includes(k)) stop.push(`${nm(k, x)}, which is Critical. Get care first.`);
+    else if (x.r.level >= 2 && (['k', 'mg', 'na', 'ca', 'spo2'].includes(k) || (k === 'pulse' && x.r.side === 'high'))) stop.push(`${nm(k, x)}. That can affect the heart or brain during exercise. Call your doctor first.`);
+    else if (x.r.level === 3 || (x.r.level === 2 && (['hgb', 'bnp', 'ft4', 'phos', 'wbc', 'alb', 'pulse'].includes(k) || (k === 'tsh' && x.r.side === 'low')))) { gentle = true; care.push(`${nm(k, x)}. Ask your doctor before you exercise, and keep it gentle.`); } }
+  const b = L('bp'); if (b) { if (b.v.sys >= 180 || b.v.dia >= 110) stop.push(`${nm('bp', b)}. Do not exercise at 180 or higher, or 110 or higher. Rest, recheck and call your doctor if it stays there.`); else if (b.r.side === 'low' && b.r.level >= 2) stop.push(`${nm('bp', b)}, which is very low. You could faint.`); else if (b.r.level >= 2) care.push('Your blood pressure is high: breathe out as you push or lift, and never hold your breath.'); }
+  const g = ['gluF', 'gluR'].map(L).filter(Boolean).sort((a, c) => a.t < c.t ? 1 : -1)[0], gk = g && (L('gluF') === g ? 'gluF' : L('gluF') && L('gluF').t === g.t && L('gluF').v === g.v ? 'gluF' : 'gluR');
+  if (g) { if (g.r.side === 'low') stop.push(`${nm(gk, g)}. Treat the low with fast sugar first, and wait until you are back above 100 and feel well.`); else if (g.v > 300) stop.push(`${nm(gk, g)}. Over 300, bring it down first and call your doctor.`); else if (g.v > 250) care.push('Your sugar was over 250. If you take insulin or feel ill, test for ketones first and do not exercise if any are found.'); }
+  if (stop.length) stop.push('Log a new, safer reading and this page will open up again.');
+  if (f.has('glumed')) care.push('Check your sugar before and after. Under 90: eat about 15 g of carbs first. Carry fast sugar, and do not exercise alone.');
+  for (const [k, t] of [['hf', 'heart failure'], ['cvd', 'heart disease or a past stroke'], ['preg', 'pregnancy'], ['copd', 'lung disease']]) if (f.has(k)) { gentle = true; care.push(`With ${t}, get your doctor's OK first and keep it gentle.`); }
+  if (f.has('preg')) care.push('Do not lie flat on your back. Stop for bleeding, leaking fluid or regular painful contractions.');
+  if (kidney(p)) care.push('With a kidney problem, ask your kidney doctor what level is right, and skip protein powders and creatine.');
+  if (f.has('dneu')) care.push('Look at your feet every day. Wear cushioned shoes. With any sore, blister or numb area, do only seated ones until it heals.');
+  if (f.has('deye')) care.push('No straining, heavy lifting, jumping or head-down positions until your eye doctor agrees.');
+  if (f.has('osteo')) care.push('No toe touches, sit-ups, deep twisting or jumping: they can break a weak spine bone.');
+  if (f.has('joint')) care.push('Sharp or growing joint pain means stop. Water exercise is a good choice.');
+  if (f.has('fall')) care.push('Keep a counter or sturdy chair within reach and have someone nearby.');
+  if (L('uric')?.r.side === 'high') care.push('During a gout attack, rest the joint. Start again when the pain is gone.');
+  return { stop, care, gentle };
+}
+/* The exercises for one body part that suit this person; out = left out, with the reason */
+function exPlan(org, p) {
+  const [lead, list] = EXORG[org], g = exGate(p), f = p.flags || [], ok = [], out = []; if (g.stop.length) return { lead, ...g, ok, out };
+  for (const id of list) { const e = EX[id], bad = Object.keys(e.no || {}).find(x => f.includes(x)); if (bad) out.push([e.n, `${e.no[bad]} (Profile: ${FLAGS[bad]})`]); else if (g.gentle && !e.gentle) out.push([e.n, 'it is harder; ask your doctor before trying it']); else ok.push(id); }
+  if (!ok.length) ok.push('seatmarch'); return { lead, ...g, ok, out };
+}
+/* Minutes of aerobic activity in the last 7 days against the 150 a week for adults, plus days with strength work (goal 2) */
+function exWeek(p, now) {
+  const d = new Date(now), from = dayStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6)), to = dayStr(d), es = live(p).filter(e => e.t.slice(0, 10) >= from && e.t.slice(0, 10) <= to), a = es.filter(e => e.vals.ex != null).map(e => e.vals.ex).reverse(), sum = a.reduce((x, y) => x + y, 0), sd = new Set(es.filter(e => e.vals.exs != null).map(e => e.t.slice(0, 10))).size, pct = Math.round(sum / 150 * 100);
+  return { sum, pct, sd, n: a.length, why: `${a.length > 1 ? (a.length > 8 ? `${a.length} entries added up` : a.join(' + ')) + ' = ' : ''}${sum} minutes in the last 7 days; ${sum} / 150 = ${pct}%` };
+}
+
+/* ---- videos and reading: [topics, kind v = YouTube video | r = web page | p = publication, title, who, address]. Every address was opened and its owner checked on 2026-12-22 ---- */
+const TOPICS = { all: 'Everything', ex: 'Exercise', food: 'Food and drinks', sugar: 'Blood sugar', heart: 'Heart and blood pressure', chol: 'Cholesterol', kidney: 'Kidneys', liver: 'Liver', lungs: 'Lungs', bones: 'Bones and gout', blood: 'Anemia', thyroid: 'Thyroid', nerves: 'Nerves', herbs: 'Herbs and supplements' };
+const yt = id => 'https://www.youtube.com/watch?v=' + id;
+const LINKS = [
+  ['ex', 'v', '15-minute Workout for Older Adults', 'National Institute on Aging', yt('Ev6yE55kYGw')], ['ex', 'v', '10-minute Workout for Older Adults', 'National Institute on Aging', yt('G1lwVhnnkoU')],
+  ['ex bones', 'v', 'Strength Training Workout for Older Adults', 'National Institute on Aging', yt('JejTelL05Qw')], ['ex bones nerves', 'v', 'Balance Exercise for Older Adults', 'National Institute on Aging', yt('4YOBIEOobCE')], ['ex nerves', 'v', 'Heel-to-Toe Walk Balance Exercise', 'National Institute on Aging', yt('z_GKdFf3qv4')],
+  ['ex sugar', 'v', 'Upper Body Exercises', 'American Diabetes Association', yt('yNmdMeVeb5w')], ['ex sugar', 'v', 'Using Exercise to Improve Glycemic Control', 'American Diabetes Association', yt('QOo4SMTh2ZE')], ['ex kidney', 'v', 'Kidney Disease: How Diet and Exercise Help', 'National Kidney Foundation', yt('532V-AjxUxs')],
+  ['lungs ex', 'v', 'Pursed Lip Breathing', 'American Lung Association', yt('7kpJ0QlRss4')], ['lungs ex', 'v', 'Belly Breathing', 'American Lung Association', yt('wai-GIYGMeo')],
+  ['heart', 'v', 'How To Monitor Your Blood Pressure at Home', 'American Heart Association', yt('rAwliNWe1bI')], ['heart food', 'v', 'What to eat to keep your heart healthy', 'American Heart Association', yt('i1kgs05gdyQ')],
+  ['sugar food', 'v', 'Diabetes Basics: Create Your Plate', 'American Diabetes Association', yt('A6LZijdsGu0')], ['sugar', 'v', 'How to Measure Your Blood Sugar', 'Mayo Clinic', yt('nxIJeHWlhF4')],
+  ['kidney food', 'v', 'What should I eat if I have chronic kidney disease?', 'National Kidney Foundation', yt('5bv82bVnm2Q')], ['kidney food', 'v', 'High Potassium: Treatment, Medication and Diet', 'National Kidney Foundation', yt('rBKfltSJEck')], ['kidney herbs', 'v', 'Myth Busting Natural Cures (herbal remedies)', 'National Kidney Foundation', yt('pZbFLKvq5cY')], ['kidney', 'v', 'Keeping Kidneys Safe: How Medicines Affect the Kidneys', 'NIDDK (NIH)', yt('eWlx6C9Jv5g')],
+  ['chol', 'v', 'What Causes High Cholesterol?', 'Cleveland Clinic', yt('SkoXOBBtdpM')], ['chol food', 'v', 'Heart Health: Nutrition for Cholesterol Management', 'Cleveland Clinic', yt('62fhbpmpIpY')], ['chol herbs', 'v', 'Six Common Supplements Do Not Lower Cholesterol', 'Cleveland Clinic', yt('7rcBlpg3UuM')],
+  ['liver', 'v', 'What You Need To Know About Fatty Liver Disease', 'American Liver Foundation', yt('2en7anhqKGM')], ['liver food', 'v', 'Feeding Your Liver', 'American Liver Foundation', yt('KlnmhYE9cIM')], ['bones food', 'v', 'The Role of Diet in Gout Management', 'Arthritis Foundation', yt('KIHFVkcK7OA')],
+  ['blood', 'v', '5 Causes of Anemia', 'Cleveland Clinic', yt('TdN0sYSCSkQ')], ['thyroid', 'v', 'Do you have hypothyroidism?', 'Mayo Clinic', yt('yS2OhBk-LbM')],
+  ['ex', 'r', 'Exercise for Older Adults', 'MedlinePlus (NIH)', 'https://medlineplus.gov/exerciseforolderadults.html'], ['heart food', 'r', 'DASH Eating Plan', 'NHLBI (NIH)', 'https://www.nhlbi.nih.gov/education/dash'], ['heart', 'r', 'High Blood Pressure', 'MedlinePlus (NIH)', 'https://medlineplus.gov/highbloodpressure.html'],
+  ['sugar food', 'r', 'Nutrition and Diabetes', 'American Diabetes Association', 'https://diabetes.org/food-nutrition'], ['sugar', 'r', 'Hypoglycemia (low blood sugar)', 'MedlinePlus (NIH)', 'https://medlineplus.gov/hypoglycemia.html'], ['nerves sugar', 'r', 'Diabetic Neuropathy', 'NIDDK (NIH)', 'https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/nerve-damage-diabetic-neuropathies'],
+  ['kidney food', 'r', 'Best and Worst Drinks for Kidney Disease', 'National Kidney Foundation', 'https://www.kidney.org/news-stories/healthy-hydration-your-kidneys-what-to-sip-and-what-to-skip'], ['kidney food', 'r', 'Top 5 healthy drinks for people with kidney disease', 'American Kidney Fund', 'https://www.kidneyfund.org/article/top-5-healthy-drinks-people-kidney-disease'], ['kidney herbs', 'r', '"Kidney Detox" and Herbal Supplements', 'National Kidney Foundation', 'https://www.kidney.org/kidney-topics/herbal-supplements-and-kidney-disease'], ['kidney', 'r', 'Kidney Disease', 'NIDDK (NIH)', 'https://www.niddk.nih.gov/health-information/kidney-disease'],
+  ['chol', 'r', 'Cholesterol', 'MedlinePlus (NIH)', 'https://medlineplus.gov/cholesterol.html'], ['liver', 'r', 'Liver Disease', 'NIDDK (NIH)', 'https://www.niddk.nih.gov/health-information/liver-disease'], ['lungs', 'r', 'Breathing Exercises', 'American Lung Association', 'https://www.lung.org/lung-health-diseases/wellness/breathing-exercises'],
+  ['bones', 'r', 'Osteoporosis', 'NIAMS (NIH)', 'https://www.niams.nih.gov/health-topics/osteoporosis'], ['bones', 'r', 'Gout', 'NIAMS (NIH)', 'https://www.niams.nih.gov/health-topics/gout'], ['blood', 'r', 'Anemia', 'MedlinePlus (NIH)', 'https://medlineplus.gov/anemia.html'], ['thyroid', 'r', 'Thyroid Patient Information', 'American Thyroid Association', 'https://www.thyroid.org/thyroid-information/'],
+  ['herbs', 'r', 'Herbs at a Glance', 'NCCIH (NIH)', 'https://www.nccih.nih.gov/health/herbsataglance'], ['herbs food', 'r', 'Green Tea: Usefulness and Safety', 'NCCIH (NIH)', 'https://www.nccih.nih.gov/health/green-tea'], ['food', 'r', 'Potassium', 'MedlinePlus (NIH)', 'https://medlineplus.gov/potassium.html'],
+  ['ex', 'p', 'Physical Activity Guidelines for Americans, 2nd edition (PDF)', 'US Department of Health and Human Services', 'https://health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf'], ['ex sugar', 'p', 'Physical Activity/Exercise and Diabetes: position statement (2016)', 'Diabetes Care', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6908414/'], ['sugar herbs', 'p', 'Safety and Efficacy of Dietary Supplements for Diabetes (2021)', 'Diabetes Spectrum', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7887529/'],
+  ['liver food', 'p', 'Coffee Consumption and Liver Stiffness (2022)', 'Clinical Gastroenterology and Hepatology', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8983790/'], ['kidney food', 'p', 'Black Tea and Kidney Stone Risk Factors (2021)', 'Nutrients', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8708000/'],
+];
+const ORGTOPIC = { heart: 'heart', vessels: 'heart', brain: 'heart', eyes: 'sugar', pancreas: 'sugar', lungs: 'lungs', liver: 'liver', gut: 'food', kidneys: 'kidney', muscles: 'ex', bones: 'bones', thyroid: 'thyroid', nerves: 'nerves', marrow: 'blood' };
+const topicOf = key => ({ glu: 'sugar', gluF: 'sugar', gluR: 'sugar', a1c: 'sugar', bp: 'heart', pulse: 'heart', bnp: 'heart', chol: 'chol', ldl: 'chol', hdl: 'chol', tg: 'chol', cr: 'kidney', bun: 'kidney', uacr: 'kidney', k: 'kidney', phos: 'kidney', alt: 'liver', ast: 'liver', bili: 'liver', alb: 'liver', spo2: 'lungs', uric: 'bones', ca: 'bones', vitd: 'bones', hgb: 'blood', ferr: 'blood', tsh: 'thyroid', ft4: 'thyroid', b12: 'nerves' })[key] || 'food';
 
 /* ---- calculated numbers: each shows its own math; level null = information only; need = what is missing ---- */
 const LB = 2.20462, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -963,7 +1352,98 @@ function advice(key, r, p) {
   return `${r.level === 3 ? `<div class="box b3" role="alert"><h3 class="c3">${ICON[3]} What to do now</h3><b>${esc(g.now || 'Call your doctor now.')}</b></div>` : ''}
     ${g.sos.startsWith('none') ? '' : `<div class="box ${r.level === 3 ? 'b3' : ''}"><b>Call 911 for:</b> ${esc(g.sos)}.</div>`}
     <div><h3>Possible effects</h3><p>${esc(g.fx)}</p></div><div class="acts">${g.org.map(o => `<button class="chip" data-org="${o}">${ORGANS[o][0]}</button>`).join('')}</div>
-    <div class="two"><div><h3>What to do</h3>${ul(tips(g.todo, p))}</div><div><h3>What to avoid</h3>${ul(tips(g.avoid, p))}</div></div>`;
+    <div class="two"><div><h3>What to do</h3>${ul(tips(g.todo, p))}</div><div><h3>What to avoid</h3>${ul(tips(g.avoid, p))}</div></div>${foodBlock(key, r.side, r.level, p)}${exBlock(key, r.side, r.level, p)}<button class="btn" data-link="${topicOf(key)}">Videos and reading about this</button>`;
+}
+/* ---- foods window ---- */
+const foodRow = (id, show, p) => { const f = FOODS[id], m = show.map(n => [n, foodMath(id, n)]).filter(x => x[1]), nt = foodNotes(id, p);
+  return `<li class="food"><div><b>${esc(f.n)}</b> &middot; ${esc(f.s)}${f.g ? ` (about ${f.g} g)` : ''}</div>${m.length ? m.map(([n, x]) => `<div><b>${NUT[n][0]} ${x.text}</b>${n === 'carb' ? '' : `, ${x.pct}% of the daily ${n === 'na' ? 'limit' : 'target'}`}<span class="small mth">${esc(x.why)}</span></div>`).join('') : '<div class="small">Amount not stored; check the label.</div>'}${nt.map(t => `<div class="nt">${esc(t)}</div>`).join('')}</li>`; };
+const outList = (out, nm = id => FOODS[id].n) => out.length ? `<div class="box b1"><h3>Left out for you</h3>${ul(out.map(([id, w]) => `${nm(id)}: ${w}.`))}<p>${out.some(([, w]) => w.startsWith('Dangerous')) ? 'Never eat star fruit with a kidney problem. For the others, a' : 'A'} smaller portion may still fit. Ask your doctor or dietitian.</p></div>` : '';
+const planHTML = (q, p) => `<p>${esc(q.lead)}</p>${q.fast ? `<div class="box b2"><h3>Fast sugar: pick one, about 15 g</h3>${ul(q.fast)}</div>` : ''}
+  ${q.eat.length ? `<div><h3>Eat</h3><ul class="foods">${q.eat.map(id => foodRow(id, q.show, p)).join('')}</ul></div>` : ''}${outList(q.out)}
+  ${q.limit.length || q.avoid.length ? `<div class="two">${q.limit.length ? `<div><h3>Limit</h3>${ul(q.limit)}</div>` : ''}${q.avoid.length ? `<div><h3>Avoid</h3>${ul(q.avoid)}</div>` : ''}</div>` : ''}`;
+const FOODNOTE = '<p class="small">Whole foods first; skip any you are allergic to. Daily targets are the FDA label values for the general public. Needs differ for children, pregnancy and illness. These numbers show what is in the food, not how much your blood result will change.</p>';
+function foodBlock(key, side, level, p) {
+  const q = foodPlan(key, side, p); if (!q) return '';
+  if (level === 3 && !q.fast) return '<div class="box"><h3>What to eat</h3><p>Food is too slow to fix a Critical result. Get care first. The Foods button has the lists for later.</p></div>';
+  return `<div class="box"><h3>What to eat</h3><div class="db in">${planHTML(q, p)}${q.fast ? '' : drinkHTML(p, drinkGoal(key, side) || 'none')}${FOODNOTE}</div></div>`;
+}
+const lowNow = p => ['gluF', 'gluR'].map(k => latest(k, p)).filter(Boolean).sort((a, b) => a.t < b.t ? 1 : -1)[0]?.r.side === 'low';
+function openFoods(sel = 'me') {
+  const p = me() || blank, [kind, a, b] = sel.split(':'), chip = (v, t) => `<button class="chip${v === sel ? ' sel' : ''}" data-food="${v}" aria-pressed="${v === sel}">${t}</button>`;
+  const mine = Object.keys(TESTS).map(k => [k, latest(k, p)]).filter(([k, L]) => L && L.r.level && foodPlan(k, L.r.side, p)).sort((x, y) => y[1].r.level - x[1].r.level);
+  const goals = [['gluF:high', 'High blood sugar'], ['gluF:low', 'Low blood sugar'], ['bp:high', 'Blood pressure'], ['ldl:high', 'Cholesterol'], ['tg:high', 'Triglycerides'], ['uric:high', 'Uric acid and gout'], ['cr:high', 'Kidneys'], ['k:high', 'High potassium'], ['phos:high', 'High phosphorus'], ['alt:high', 'Liver']];
+  let body;
+  if (kind === 'n') { const q = foodRank(a, p, 14, NMORE[a]); body = `<h3>Foods with the most ${NUT[a][0].toLowerCase()}</h3>` + planHTML(q, p) + FOODNOTE; }
+  else if (kind === 'g') { const L = latest(a, p), crit = L && L.r.level === 3 && L.r.side === b && !foodPlan(a, b, p).fast;
+    body = `<h3>${esc((goals.find(g => g[0] === `${a}:${b}`) || [0, `${TESTS[a].full}: ${b}`])[1])}</h3>${crit ? '<div class="box b3" role="alert"><b>This result is Critical. Get medical care first; food is too slow to fix it.</b></div>' : ''}` + planHTML(foodPlan(a, b, p), p) + (foodPlan(a, b, p).fast || crit ? '' : drinkHTML(p, drinkGoal(a, b) || 'none')) + FOODNOTE; }
+  else if (kind === 'list') body = `<p>Fruit and vegetables have different amounts of sugar, so portions matter more than "good" or "bad".</p>${foodLists(p).map(g => `<div><h3>${esc(g.title)}</h3><p>${esc(g.text)}</p>${g.ok.length ? `<p><b>${g.ok.map(esc).join(', ')}</b></p>` : ''}${outList(g.out, n => n)}</div>`).join('')}${p.flags.includes('war') ? '<div class="box b1">You take warfarin: keep foods marked "vitamin K" about the same each week.</div>' : ''}`;
+  else if (kind === 'drink') body = `<h3>Drinks and teas</h3>${drinkHTML(p, '')}<p class="small">Plain and unsweetened unless it says so. No drink treats a disease.</p>`;
+  else if (kind === 'supp') body = `<div class="box b1"><b>Ask your doctor or pharmacist before starting any of these.</b> "Natural" does not mean safe. Supplements are not checked for strength or purity the way medicines are. This page never gives doses and never replaces a prescribed medicine.</div>
+    ${supplements(p).map(s => `<div class="box${s.stop ? ' b2' : ''}"><h3>${esc(s.name)}</h3>${s.stop ? `<p class="err">Not without your doctor's yes. ${esc(s.stop)}.</p>` : ''}<p><b>Used for:</b> ${esc(s.use)}</p><p><b>Evidence:</b> ${esc(s.ev)}</p><p><b>Caution:</b> ${esc(s.care)}</p></div>`).join('')}`;
+  else body = mine.length ? `<h3>Your results outside normal</h3><div class="acts">${mine.map(([k, L]) => `<button class="chip" data-food="g:${k}:${L.r.side}">${esc(TESTS[k].name || TESTS[k].full)} ${show(k, L.v)} ${pill(L.r.level, ` (${L.r.side})`)}</button>`).join('')}</div><p>Pick one to see what to eat, limit and avoid. Foods that clash with another result or with your Profile are left out, with the reason.</p>` : '<p>No result outside normal that food can help. Pick a nutrient or a goal above.</p>';
+  open('Foods and drinks', `${lowNow(p) && a !== 'gluF' ? '<div class="box b2"><b>Your last sugar was low.</b> Treat that first with fast sugar. <button class="chip" data-food="g:gluF:low">Show me</button></div>' : ''}
+    <div><h3>Choose</h3><div class="acts">${chip('me', 'My results')}${chip('drink', 'Drinks and teas')}${chip('list', 'Diabetes food lists')}${chip('supp', 'Natural supplements')}</div></div>
+    <div><h3>By nutrient</h3><div class="acts">${['k', 'phos', 'mg', 'ca', 'fe', 'vitd', 'b12', 'pro', 'fib', 'vk'].map(n => chip('n:' + n, NUT[n][0])).join('')}</div></div>
+    <div><h3>By goal</h3><div class="acts">${goals.map(([v, t]) => chip('g:' + v, t)).join('')}</div></div><div id="foodbody" class="db in">${body}</div>`);
+  dlg.querySelector('.chip.sel')?.focus({ preventScroll: true }); if (sel !== 'me') $('foodbody').scrollIntoView({ block: 'start' });
+}
+/* ---- drinks inside the Foods window ---- */
+const drinkRow = d => `<li class="food"><div><b>${esc(d.name)}</b></div><div>${esc(d.use)}</div><div class="small">${esc(d.care)}</div>${d.extra.map(t => `<div class="nt">${esc(t)}</div>`).join('')}</li>`;
+function drinkHTML(p, goal) {
+  const d = drinks(p, goal);
+  return `${d.fluid ? `<div class="box b1"><b>Fluids:</b> ${esc(d.fluid)}</div>` : ''}${d.good.length ? `<div><h3>Good drinks</h3><ul class="foods">${d.good.map(drinkRow).join('')}</ul></div>` : ''}
+    ${d.out.length ? `<div class="box b1"><h3>Ask first</h3>${ul(d.out.map(([n, w]) => `${n}: ${w}.`))}</div>` : ''}${goal ? '' : `<div><h3>Limit or avoid</h3><ul class="foods">${d.bad.map(b => `<li class="food no"><b>${esc(b.name)}</b><div>${esc(b.why)}</div>${b.you ? `<div class="nt">Not for you: ${esc(b.you)}.</div>` : ''}</li>`).join('')}</ul></div>`}`;
+}
+/* ---- exercise ---- */
+function exFig(id) {
+  let g = EX[id].fig; if (typeof g === 'string') g = EX[g].fig; const [fix, a, b, limbs] = g, on = motion(), dur = EX[id].t === 'a' ? 1.4 : id === 'purse' || id === 'belly' ? 5 : 3;
+  const an = (at, x, y) => on && x !== y ? `<animate attributeName="${at}" values="${x};${y};${x}" dur="${dur}s" repeatCount="indefinite"/>` : '';
+  const ghost = on ? '' : limbs.filter(l => l[0] !== l[1]).map(l => `<polyline class="gh" points="${l[1]}"/>`).join('') + (a + '' !== b + '' ? `<circle class="gh" cx="${b[0]}" cy="${b[1]}" r="8"/>` : '');
+  return `<svg class="fig" viewBox="16 0 104 104" role="img" aria-label="Drawing: ${esc(EX[id].n)}"><path class="fx" d="M20 100H116${fix}"/>${ghost}${limbs.map(l => `<polyline points="${l[0]}">${an('points', l[0], l[1])}</polyline>`).join('')}<circle cx="${a[0]}" cy="${a[1]}" r="8">${an('cx', a[0], b[0])}${an('cy', a[1], b[1])}</circle></svg>`;
+}
+const EXT = { a: 'Aerobic: counts toward your 150 minutes', s: 'Strength', o: 'Breathing, balance or stretching' };
+const exCard = id => { const e = EX[id]; return `<div class="box ex">${exFig(id)}<div><h3>${esc(e.n)}</h3><p class="small"><b>${EXT[e.t]}</b></p><ol>${e.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol><p><b>How much:</b> ${esc(e.dose)}.</p><p><b>Easier:</b> ${esc(e.easy)}</p><button class="btn" data-logex="${id}" style="margin-top:6px">Log it</button></div></div>`; };
+const stopBox = g => `<div class="box b3" role="alert"><h3 class="c3">${ICON[3]} Do not exercise yet</h3>${ul(g.stop)}</div>`;
+const careBox = g => g.care.length ? `<div class="box b1"><h3>Before you start</h3>${ul(g.care)}</div>` : '';
+const weekBox = p => { const w = exWeek(p, Date.now()); return `<div class="box"><h3>Your week</h3><div class="bar7"><i style="width:${Math.min(100, w.pct)}%"></i></div><p><b>${w.sum} of 150 minutes (${w.pct}%)</b></p><p class="small">${esc(w.why)}</p><p>Strength days: <b>${w.sd} of 2</b></p><p class="small">150 minutes and 2 strength days a week are the CDC goal for most adults. Any amount is better than none; follow your doctor's limit if you have one.</p></div>`; };
+function exHTML(org, p) {
+  const q = exPlan(org, p); if (q.stop.length) return stopBox(q);
+  return `<p>${esc(q.lead)}</p>${careBox(q)}${q.ok.map(exCard).join('')}${q.out.length ? `<div class="box b1"><h3>Left out for you</h3>${ul(q.out.map(([n, w]) => `${n}: ${w}.`))}</div>` : ''}<div class="box b2"><b>${STOPSIGNS}</b></div>`;
+}
+/* Short version under a result: which ones, and a button for the steps */
+function exBlock(key, side, level, p) {
+  const org = EXFOR[`${key} ${side}`], g = exGate(p); if (!org) return '';
+  if (level === 3 || g.stop.length) return `<div class="box"><h3>Exercise</h3><p><b>Not now.</b> ${esc(g.stop[0] || 'Get care for this result first.')}</p></div>`;
+  const q = exPlan(org, p); return `<div class="box"><h3>Exercises that help</h3><p>${esc(q.lead)}</p><p><b>${q.ok.map(i => EX[i].n).join(', ')}</b></p>${q.gentle ? '<p>Ask your doctor first and keep it gentle.</p>' : ''}<button class="btn" data-exer="${org}" style="margin-top:8px">Show me how</button></div>`;
+}
+function openExercise(sel = 'me') {
+  const p = me() || blank, o = organLevels(p), g = exGate(p), chip = (v, t) => `<button class="chip${v === sel ? ' sel' : ''}" data-exer="${v}" aria-pressed="${v === sel}">${t}</button>`;
+  const mine = Object.keys(ORGANS).filter(k => o[k].level).sort((a, b) => o[b].level - o[a].level);
+  const body = sel !== 'me' ? `<h3>${esc(ORGANS[sel][0])}</h3>${exHTML(sel, p)}` : g.stop.length ? stopBox(g) : `${careBox(g)}${mine.length ? `<div><h3>Linked to your results</h3><div class="acts">${mine.map(k => `<button class="chip" data-exer="${k}">${esc(ORGANS[k][0])} ${pill(o[k].level)}</button>`).join('')}</div></div>` : '<p>No body part is linked to a result outside normal. Pick any part above.</p>'}<div class="box b2"><b>${STOPSIGNS}</b></div>`;
+  open('Exercise', `${me() ? weekBox(p) : ''}<div class="acts">${me() ? '<button class="btn main" data-logex="walk">+ Log exercise</button><button class="btn" data-act="exalarm">Set a reminder</button>' : ''}<button class="btn" data-link="ex">Exercise videos</button></div>
+    <div><h3>By body part</h3><div class="acts">${chip('me', 'My results')}${Object.keys(ORGANS).map(k => chip(k, ORGANS[k][0])).join('')}</div></div><div id="exbody" class="db in">${body}</div>`);
+  dlg.querySelector('.chip.sel')?.focus({ preventScroll: true }); if (sel !== 'me') $('exbody').scrollIntoView({ block: 'start' });
+}
+function openLogEx(id = 'walk') {
+  const p = me(); if (!p) return openProfile(true);
+  open(`Log exercise: ${esc(p.name)}`, `<form id="exf" novalidate><div class="db" style="padding:0"><div class="two"><div class="field"><label for="x-k">Exercise</label><select id="x-k">${Object.entries(EX).map(([k, e]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(e.n)}</option>`).join('')}</select></div>
+    <div class="field"><label for="x-m">Minutes</label><input id="x-m" type="number" min="1" max="600" step="1" inputmode="numeric" value="10"></div>
+    <div class="field"><label for="x-t">Date and time</label><input id="x-t" type="datetime-local" value="${localNow()}"></div><div class="field"><label for="x-n">How did it feel? (optional)</label><input id="x-n" maxlength="200"></div></div>
+    <p class="small">Walking, marching and cycling count toward 150 minutes a week. Strength counts as a strength day.</p><div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
+}
+function saveEx() {
+  const p = me(), e = EX[$('x-k').value], m = Math.round(+$('x-m').value), t = $('x-t').value, nt = $('x-n').value.trim();
+  if (!(m >= 1 && m <= 600)) return void ($('err').textContent = 'Enter minutes from 1 to 600.'); if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t) || t > localNow()) return void ($('err').textContent = 'Check the date and time. It cannot be in the future.');
+  p.entries.push({ id: uid(), t, m: Date.now(), del: false, kind: 'daily', note: `${e.n}, ${m} min${nt ? '. ' + nt : ''}`.slice(0, 300), vals: e.t === 'a' ? { ex: m } : e.t === 's' ? { exs: m } : {} }); save(); render(); openExercise();
+}
+/* ---- videos and reading ---- */
+function openLinks(topic = 'all') {
+  const KIND = { v: 'Videos (YouTube)', r: 'Health pages', p: 'Publications' }, list = LINKS.filter(l => topic === 'all' || l[0].split(' ').includes(topic));
+  open('Videos and reading', `<p>Links open in a new tab and need the internet. Your results are never sent, but YouTube and the other sites can see that you visited them.</p>
+    <div class="acts">${Object.entries(TOPICS).map(([k, n]) => `<button class="chip${k === topic ? ' sel' : ''}" data-link="${k}" aria-pressed="${k === topic}">${n}</button>`).join('')}</div>
+    <div id="linkbody" class="db in">${Object.entries(KIND).map(([k, n]) => { const ls = list.filter(l => l[1] === k); return ls.length ? `<div><h3>${n}</h3><ul class="foods">${ls.map(l => `<li class="food"><a href="${esc(l[4])}" target="_blank" rel="noopener noreferrer">${esc(l[2])}</a><div>${esc(l[3])}</div></li>`).join('')}</ul></div>` : ''; }).join('')}</div>
+    <p class="small">All from health organizations, medical centers, government agencies or journals. They speak to people in general: this page's warnings about your own results come first. Exercise videos do not know your health, so skip any move left out for you.</p>`);
+  dlg.querySelector('.chip.sel')?.focus({ preventScroll: true });
 }
 function openTest(key) {
   const p = me() || blank, t = TESTS[key], L = latest(key, p), r = L ? L.r : { level: 0, side: '' };
@@ -1007,7 +1487,7 @@ function openOrgan(k) {
   const watch = Object.keys(TESTS).filter(t => ['low', 'high'].some(s => guide(t, s)?.org.includes(k)));
   open(ORGANS[k][0], `<div>${closeUp(k)}</div><p>${ORGANS[k][1]}</p>${o.from.length ? o.from.map(t => { const L = latest(t, p), g = guide(t, L.r.side); return `<div class="box b${L.r.level}"><b>${TESTS[t].name} ${show(t, L.v)} ${TESTS[t].unit}</b> ${pill(L.r.level, L.r.side ? ` (${L.r.side})` : '')}<p>${esc(g.fx)}</p><button class="btn" data-test="${t}" style="margin-top:8px">What to do and avoid</button></div>`; }).join('')
     : `<div class="box ${o.seen ? 'b0' : ''}"><b>${o.seen ? 'None of your latest results point to a problem here.' : 'No results yet for this part of the body.'}</b> This does not replace a check-up.</div>`}
-    <div><h3>Tests that relate to it</h3><div class="acts">${watch.map(t => `<button class="chip" data-test="${t}">${TESTS[t].name}</button>`).join('')}</div></div>`);
+    <div class="acts"><button class="btn" data-exer="${k}">Exercises for this part</button><button class="btn" data-link="${ORGTOPIC[k]}">Videos and reading</button></div><div><h3>Tests that relate to it</h3><div class="acts">${watch.map(t => `<button class="chip" data-test="${t}">${TESTS[t].name}</button>`).join('')}</div></div>`);
 }
 
 /* ---- trend charts ---- */
@@ -1072,7 +1552,7 @@ function openEntry(kind, entry) {
   open(`${entry ? 'Edit' : 'Add'} ${kind === 'daily' ? 'daily log' : 'lab results'}: ${esc(p.name)}`, `<form id="entry" data-kind="${kind}" novalidate><div class="db" style="padding:0">
     <p>Fill in only what you have. The level shows as you type.</p>
     <div class="field"><label for="i-t">Date and time taken</label><input id="i-t" type="datetime-local" value="${entry ? entry.t : localNow()}"></div>
-    <div class="two">${kind === 'daily' || v.sys != null ? bp : ''}${keys.map(f).join('')}${kind === 'daily' || v.wt != null ? `<div class="field"><label for="i-wt">Weight (${p.wu})</label>${inp('wt').replace(/ (min|max)="\d+"/g, '')}<div class="hint" id="h-wt"></div></div>` : ''}</div>
+    <div class="two">${kind === 'daily' || v.sys != null ? bp : ''}${keys.map(f).join('')}${kind === 'daily' || v.wt != null ? `<div class="field"><label for="i-wt">Weight (${p.wu})</label>${inp('wt').replace(/ (min|max)="\d+"/g, '')}<div class="hint" id="h-wt"></div></div>` : ''}${['ex', 'exs'].map(k => kind === 'daily' && (k === 'ex' || v[k] != null) ? `<div class="field"><label for="i-${k}">${k === 'ex' ? 'Walking or other aerobic exercise' : 'Strength exercise'} (minutes)</label>${inp(k)}</div>` : '').join('')}</div>
     ${more}
     <div class="field"><label for="i-note">Note (meal, medicine, how you feel)</label><input id="i-note" maxlength="300" value="${esc(entry ? entry.note : '')}"></div>
     <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
@@ -1126,7 +1606,7 @@ function openHistory() {
   const p = me(); if (!p) return openProfile(true);
   const es = live(p);
   open(`History: ${esc(p.name)}`, es.length ? es.map(e => `<div class="box"><b>${when(e.t)}</b> &middot; ${e.kind === 'daily' ? 'Daily log' : 'Lab results'}
-    <div class="acts" style="margin:6px 0">${Object.keys(TESTS).map(k => [k, valueOf(k, e.vals)]).filter(x => x[1] != null).map(([k, v]) => `<span class="chip">${TESTS[k].name} ${show(k, v)} ${pill(rate(k, v, p).level)}</span>`).join('')}${e.vals.wt != null ? `<span class="chip">Weight ${trim((p.wu === 'kg' ? e.vals.wt / 2.20462 : e.vals.wt).toFixed(1))} ${p.wu}</span>` : ''}</div>
+    <div class="acts" style="margin:6px 0">${Object.keys(TESTS).map(k => [k, valueOf(k, e.vals)]).filter(x => x[1] != null).map(([k, v]) => `<span class="chip">${TESTS[k].name} ${show(k, v)} ${pill(rate(k, v, p).level)}</span>`).join('')}${e.vals.wt != null ? `<span class="chip">Weight ${trim((p.wu === 'kg' ? e.vals.wt / 2.20462 : e.vals.wt).toFixed(1))} ${p.wu}</span>` : ''}${e.vals.ex != null ? `<span class="chip">Exercise ${e.vals.ex} min</span>` : ''}${e.vals.exs != null ? `<span class="chip">Strength ${e.vals.exs} min</span>` : ''}</div>
     ${e.note ? `<p>${esc(e.note)}</p>` : ''}<div class="acts"><button class="btn" data-edit="${esc(e.id)}">Edit</button><button class="btn danger" data-del="${esc(e.id)}">Delete</button></div></div>`).join('') : '<p>Nothing saved yet.</p>');
 }
 
@@ -1396,7 +1876,7 @@ async function doLoad() {
 
 /* ---- events ---- */
 const erase = p => Object.assign(p, { del: true, m: Date.now(), name: 'Deleted', birth: '', flags: [], ranges: {}, ht: null, ask: '', entries: [], meds: [], alarms: [], appts: [], doses: [] });
-const ACT = { lab: () => openEntry('lab'), daily: () => openEntry('daily'), history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
+const ACT = { lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
   addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.querySelector('input').focus(); } },
   testring: () => { bell(); if (sound().voice) setTimeout(() => say(`${me().name}, time for your medicine.`), 2000); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
   motion: () => { D.motion = !motion(); save(); render(); },
@@ -1404,8 +1884,9 @@ const ACT = { lab: () => openEntry('lab'), daily: () => openEntry('daily'), hist
   unsample: () => { if (!confirm('Remove the sample person and anything typed under it? People you added yourself stay.')) return; people().filter(p => p.sample).forEach(erase); D.cur = ''; save(); render(); dlg.close(); scrollTo(0, 0); },
   newappt: () => openAppt(), delprofile: () => { const p = me(); if (!confirm(`Delete ${p.name} and all ${live(p).length} entries from this browser? This cannot be undone.`)) return; erase(p); D.cur = ''; save(); render(); dlg.close(); } };
 document.addEventListener('click', e => {
-  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
+  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],[data-food],[data-exer],[data-logex],[data-link],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
   if (d.days) { days = +d.days; return openTrends(); }
+  if (d.food) return openFoods(d.food); if (d.exer) return openExercise(d.exer); if (d.logex) return openLogEx(d.logex); if (d.link) return openLinks(d.link);
   if (d.rmtime != null) { x.closest('.timerow').remove(); return document.querySelector('[data-act=addtime]').focus(); }
   if (d.editappt) return openAppt(p.appts.find(q => q.id === d.editappt));
   if (d.ring) return answer(d.ring, d.k);
@@ -1426,7 +1907,7 @@ document.addEventListener('keydown', e => { const g = e.target.closest?.('g.org'
 document.addEventListener('change', e => { if (e.target.id === 'p-wu') $('p-htf').innerHTML = heightField(e.target.value, readHeight()); if (e.target.id === 's-vol' || e.target.id === 's-voice') { D.sound = { vol: +$('s-vol').value, voice: $('s-voice').checked }; save(); today(); if (e.target.id === 's-vol') bell(); } });
 document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
 document.addEventListener('input', e => { if (e.target.id === 'i-t') tTouched = true; if (e.target.dataset.in) hints(); });
-document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad })[e.target.id]?.(); });
+document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, exf: saveEx, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad })[e.target.id]?.(); });
 $('who').onchange = e => { D.cur = e.target.value; save(); render(); };
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); render(); } });   // another tab saved
 const tick = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('en-US'); $('today').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); if (d.getSeconds() % 15 === 0) today(); checkRing(); };

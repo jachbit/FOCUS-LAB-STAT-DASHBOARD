@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const E = new Function(src + '; return { TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, doctorPDF, wrapText, textW, askIdeas };')();
+const E = new Function(src + '; return { DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
 const P = (x = {}) => ({ sex: 'M', flags: [], ranges: {}, entries: [], meds: [], alarms: [], doses: [], ...x });
 const lv = (k, v, p = P()) => { const r = E.rate(k, v, p); return r.level + r.side; };
 const eq = (k, table, p) => { for (const [v, want] of table) assert.equal(lv(k, v, p), want, `${k} ${JSON.stringify(v)}`); };
@@ -43,8 +43,6 @@ for (const [k, t] of Object.entries(E.TESTS)) for (const s of ['low', 'high']) {
   if ((s === 'low' ? t.cL : t.cH) != null || (t.bp && s === 'high')) assert(g.now, `${k} ${s} needs a Critical action`);
 }
 // unsafe tips are hidden
-const kt = f => E.tips(E.guide('k', 'low').todo, P({ flags: f })).join();
-assert(kt([]).includes('banana')); assert(!kt(['ckd']).includes('banana')); assert(!kt(['kmed']).includes('banana'));
 
 // latest result by date taken, organs, merge
 const en = (id, t, m, vals, del = false) => ({ id, t, m, del, kind: 'lab', note: '', vals });
@@ -56,6 +54,56 @@ for (const m of [E.merge([a], [b]), E.merge([b], [a])]) { assert.equal(m[0].name
 const c = E.cleanProfiles([{ id: 'x"><b', entries: [] }, { id: 'good', name: 'N', flags: ['zzz', 'constructor'], entries: [{ id: 'e11', t: '<img>', vals: {} }, { id: 'e12', t: '2026-01-01T01:00', vals: { k: 4, a: 1, na: '<b>' } }] }]);
 assert.equal(c.length, 1); assert.deepEqual(c[0].flags, []); assert.deepEqual(c[0].entries.map(e => e.vals), [{ k: 4 }]);
 assert.equal(E.ageOf({ birth: '2000-06-15' }, new Date(2026, 5, 14)), 25);
+// ---- foods: math, hidden foods, clashes between results, low sugar ----
+const fe1 = (vals, x = {}) => P({ entries: [en('e01', '2026-12-20T08:00', 5, vals)], birth: '1970-01-01', ...x }), ids = q => q.eat.join(), kOf = id => E.foodMath(id, 'k')?.a;
+for (const [id, f] of Object.entries(E.FOODS)) { assert(f.n && f.s && (f.v ? f.v.length === E.NKEYS.length && f.g > 0 : Array.isArray(f.hi)), id); if (f.v) for (const n of ['k', 'phos', 'na', 'carb']) assert(f.v[E.NKEYS.indexOf(n)] != null, `${id} ${n} amount missing`); }
+assert.equal(E.foodMath('banana', 'k').why, '358 mg per 100 g x 118 g / 100 = 422 mg; 422 / 4,700 mg = 9%');
+for (const q of Object.values(E.PLAN)) for (const id of q.eat) assert(E.FOODS[id], id);
+for (const g of E.DLIST) for (const [n, id] of g[2]) assert(!id || E.FOODS[id], n);
+assert(ids(E.foodPlan('k', 'low', fe1({ k: 3.2 }))).includes('potato')); assert(ids(E.foodPlan('phos', 'low', fe1({ phos: 2.2 }))).includes('lentils'));
+// nobody who must limit potassium is ever shown a high-potassium food, on any screen
+const lim = [P({ flags: ['ckd'] }), P({ flags: ['kmed'] }), fe1({ k: 5.6 }), fe1({ cr: 2.5 }), fe1({ cr: 1.3 }, { sex: 'M', birth: '1940-01-01' }), fe1({ k: 5.6, phos: 2.2, mg: 1.6, ca: 8.2, alb: 3.2, hgb: 11 })];
+const every = p => [...Object.keys(E.PLANOF).map(x => x.split(' ')), ...Object.keys(E.NEED).map(k => [k, 'low'])].map(([k, s]) => [k + ' ' + s, E.foodPlan(k, s, p)]).concat(Object.keys(E.NUT).filter(n => n !== 'na' && n !== 'carb').map(n => ['n ' + n, E.foodRank(n, p, 14)]));
+for (const p of lim) { for (const [w, q] of every(p)) for (const id of q.eat) assert(!(kOf(id) >= 200) && !(E.FOODS[id].hi || []).includes('k'), `${w}: ${id} shown`);
+  const okd = E.foodLists(p).flatMap(g => g.ok).join(); for (const n of ['Avocado', 'Banana', 'Papaya', 'Mango', 'Jamun', 'Lentils', 'Spinach']) assert(!okd.includes(n), n); assert(okd.includes('Apple')); }
+const clash = E.foodPlan('phos', 'low', fe1({ phos: 2.2, k: 5.6 })); assert(ids(clash).includes('egg')); assert(clash.out.some(([id, w]) => id === 'lentils' && w.includes('your last Potassium was high (5.6)')));
+for (const k of ['k', 'phos', 'mg', 'ca', 'vitd', 'alb']) { const q = E.foodPlan(k, 'low', P({ flags: ['ckd'] })); assert(q.stop && !q.eat.length, k); }
+assert(E.foodPlan('hgb', 'low', fe1({ hgb: 11, ferr: 900 })).stop); assert(!E.foodPlan('hgb', 'low', fe1({ hgb: 11 })).stop);
+// star fruit, grapefruit, liver, purines
+const okl = p => E.foodLists(p).flatMap(g => g.ok).join(); assert(okl(P()).includes('Star fruit')); for (const p of [P({ flags: ['ckd'] }), fe1({ cr: 2.5 })]) assert(!okl(p).includes('Star fruit')); assert(!okl(P({ flags: ['stat'] })).includes('Grapefruit')); assert(okl(P({ flags: ['war'] })).includes('Kale (vitamin K)'));
+assert(!ids(E.foodRank('b12', fe1({ uric: 9 }), 14)).match(/clam|sardine/)); assert(!ids(E.foodRank('fe', fe1({ uric: 9 }), 14)).match(/clam|sardine/)); assert(E.foodCheck('liver', E.foodRules(P({ flags: ['preg'] }))));
+// low sugar: fast sugar is offered and never told to avoid juice; orange juice is not for high potassium
+const lowp = E.foodPlan('gluF', 'low', fe1({ gluF: 60 })), av = [...lowp.avoid, ...lowp.limit].join().toLowerCase(); assert(lowp.fast.join().includes('or orange juice')); assert(!/juice|soda|candy/.test(av)); assert(E.foodPlan('gluR', 'low', P({ flags: ['ckd'] })).fast.join().includes('Not orange juice'));
+for (const q of Object.values(E.PLAN)) for (const t of q.avoid) if (/soda, juice/i.test(t)) assert(t.includes('treat a low'), t); assert(!E.guide('gluF', 'high').avoid.join().match(/juice/i));
+// supplements: no doses anywhere, right people are stopped
+for (const s of E.SUPPS) { assert(!/\d+ ?(mg|mcg|g|iu)\b/i.test(s.join(' ')), s[0]); s[4].forEach(f => assert(E.FLAGS[f], f)); s[5].forEach(x => assert(E.TESTS[x.split(' ')[0]], x)); }
+const st = (n, p) => E.supplements(p).find(s => s.name.startsWith(n)).stop; assert(st('Potassium', P({ flags: ['kmed'] }))); assert(st('Potassium', fe1({ k: 5.6 }))); assert(st('Potassium', fe1({ cr: 2.5 }))); assert(st('Red yeast', P({ flags: ['stat'] }))); assert(st('Fenugreek', P({ flags: ['preg'] }))); assert(st('Bitter', P({ flags: ['glumed'] }))); assert(!st('Psyllium', P())); assert(st('Iron', fe1({ ferr: 900 })));
+assert.equal(E.foodPlan('spo2', 'low', P()), null);
+// ---- drinks ----
+const dn = (p, g) => E.drinks(p, g).good.map(d => d.name).join('|'), kp = P({ flags: ['ckd'] });
+for (const [n, goals, , , fl, res, food] of E.DRINKS) { assert(goals.length, n); fl.forEach(f => assert(E.FLAGS[f], f)); res.forEach(x => assert(E.TESTS[x.split(' ')[0]], x)); assert(Array.isArray(food) || E.FOODS[food], n); }
+for (const [n, , fl, res] of E.DRINKNO) { fl.forEach(f => assert(E.FLAGS[f], `${n} ${f}`)); res.forEach(x => assert(E.TESTS[x.split(' ')[0]], x)); }
+assert(/Green tea/.test(dn(kp, 'kidney')) && /Water/.test(dn(kp, 'kidney')) && /Black coffee/.test(dn(kp, 'kidney'))); for (const p of lim) assert(!/milk$|soy|Hibiscus/i.test(dn(p).replace(/Almond milk, unsweetened/, ''))); assert(!/Hibiscus/.test(dn(P({ flags: ['preg'] })))); assert(!/cranberry/.test(dn(P({ flags: ['war'] })))); assert(!/cranberry/.test(dn(fe1({ a1c: 7 }))));
+assert(E.fluidNote(kp)); assert(E.fluidNote(P({ flags: ['hf'] }))); assert(E.fluidNote(fe1({ na: 128 })).includes('Extra water')); assert.equal(E.fluidNote(P()), '');
+assert(E.drinks(kp).bad.find(b => b.name.startsWith('Orange')).you && E.drinks(kp).bad.find(b => b.name.startsWith('Dark cola')).you); assert(E.DRINKNO.find(d => d[0].startsWith('Regular soda'))[1].includes('treat a low'));
+// ---- exercise ----
+for (const [id, e] of Object.entries(E.EX)) { assert(e.n && e.how.length && e.dose && e.easy && 'aso'.includes(e.t), id); Object.keys(e.no || {}).forEach(f => assert(E.FLAGS[f], f)); const g = typeof e.fig === 'string' ? E.EX[e.fig].fig : e.fig; for (const [a, b] of g[3]) { assert.equal(a.split(' ').length, b.split(' ').length, `${id} figure`); assert.equal(a.split(' ').length % 2, 0); } }
+assert.deepEqual(Object.keys(E.EXORG).sort(), Object.keys(E.ORGANS).sort()); for (const o of Object.keys(E.ORGANS)) { E.EXORG[o][1].forEach(i => assert(E.EX[i], i)); assert(E.TOPICS[E.ORGTOPIC[o]]); } for (const [x, o] of Object.entries(E.EXFOR)) { assert(E.EXORG[o], x); assert(E.guide(...x.split(' ')), x); }
+const noEx = v => E.exGate(fe1(v)).stop.length > 0;
+for (const v of [{ k: 2.7 }, { k: 5.6 }, { k: 2.9 }, { gluF: 60 }, { gluR: 310 }, { sys: 180, dia: 90 }, { sys: 150, dia: 110 }, { sys: 75, dia: 55 }, { spo2: 91 }, { hgb: 6.5 }, { na: 128 }, { mg: 1.2 }, { pulse: 130 }]) assert(noEx(v), JSON.stringify(v));
+for (const v of [{ k: 4 }, { gluF: 120 }, { gluR: 240 }, { sys: 150, dia: 95 }, { spo2: 97 }, { a1c: 11 }, { ldl: 170 }, { cr: 5 }]) assert(!noEx(v), JSON.stringify(v));
+for (const v of [{ k: 5.6 }, { gluF: 60 }]) for (const o of Object.keys(E.ORGANS)) assert(!E.exPlan(o, fe1(v)).ok.length, o);
+assert(!noEx({ gluF: 60, gluR: 60 }) === false); const newer = P({ birth: '1970-01-01', entries: [en('e01', '2026-12-20T08:00', 5, { gluF: 60 }), en('e02', '2026-12-20T09:00', 5, { gluR: 125 })] }); assert.equal(E.exGate(newer).stop.length, 0);   // a newer safe sugar reopens it
+assert(E.exGate(P({ birth: '2015-01-01' })).stop.length);
+for (const fl of ['hf', 'cvd', 'preg', 'copd']) for (const o of Object.keys(E.ORGANS)) { const q = E.exPlan(o, P({ flags: [fl] })); assert(q.care.length && q.ok.length); q.ok.forEach(i => assert(E.EX[i].gentle, `${fl} ${o} ${i}`)); }
+for (const fl of Object.keys(E.FLAGS)) for (const o of Object.keys(E.ORGANS)) E.exPlan(o, P({ flags: [fl] })).ok.forEach(i => assert(!(E.EX[i].no || {})[fl], `${fl} ${i}`));
+assert(E.exGate(P({ flags: ['glumed'] })).care.join().includes('Under 90'));
+const wk = E.exWeek(P({ entries: [en('w01', '2026-12-22T08:00', 1, { ex: 40 }), en('w02', '2026-12-20T08:00', 1, { ex: 20 }), en('w03', '2026-12-16T00:00', 1, { ex: 30 }), en('w04', '2026-12-15T23:59', 1, { ex: 99 }), en('w05', '2026-12-20T09:00', 1, { exs: 15 }), en('w06', '2026-12-20T10:00', 1, { exs: 5 })] }), new Date(2026, 11, 22, 18).getTime());
+assert.equal(wk.why, '30 + 20 + 40 = 90 minutes in the last 7 days; 90 / 150 = 60%'); assert.equal(wk.sd, 1);
+assert.deepEqual(E.cleanProfiles([{ id: 'good', entries: [{ id: 'e12', t: '2026-01-01T01:00', kind: 'daily', vals: { ex: 30, exs: 9999 } }], alarms: [{ id: 'al1', type: 'move', times: ['08:00'], days: [1] }] }])[0].entries[0].vals, { ex: 30 });
+// ---- links: https only, known topics, no repeats ----
+for (const [tp, k, n, who, u] of E.LINKS) { tp.split(' ').forEach(x => assert(E.TOPICS[x], x)); assert('vrp'.includes(k) && n && who && /^https:\/\/[\w.-]+\//.test(u), n); assert.equal(k === 'v', u.startsWith('https://www.youtube.com/watch?v=')); }
+assert.equal(new Set(E.LINKS.map(l => l[4])).size, E.LINKS.length); for (const t of Object.keys(E.TOPICS)) if (t !== 'all') assert(E.LINKS.some(l => l[0].split(' ').includes(t)), t); for (const k of Object.keys(E.TESTS)) assert(E.TOPICS[E.topicOf(k)]);
 // ---- schedules ----
 const T = (...a) => new Date(...a).getTime(), all = [0, 1, 2, 3, 4, 5, 6];
 const med = x => ({ id: 'med1', m: 1, on: true, del: false, times: ['08:00', '20:00'], days: all, since: '2026-12-20T00:00', name: 'Pill, A; b', dose: '10 mg', note: '', per: 1, left: 10, countAt: T(2026, 11, 20), ...x });
