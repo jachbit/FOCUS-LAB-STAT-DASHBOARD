@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v2.5.0
+# F.O.C.U.S.© Human Body Lab v2.6.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -192,3 +192,15 @@ Not approved yet: fitness data, optional cloud login.
 - Read in full: the VA handout https://www.va.gov/PAINMANAGEMENT/Veteran_Public/Veteran_docs/AcupressureforHeadaches.pdf , https://www.takingcharge.csh.umn.edu/survivorship/general-headache-acupoints , https://medlineplus.gov/ency/article/003024.htm , https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/retinal-detachment , https://www.nccih.nih.gov/health/reflexology , https://www.harvardhealth.org/preventive-care/breathing-exercises-to-lower-your-blood-pressure
 - Search summaries only: https://pubmed.ncbi.nlm.nih.gov/22398346/ (5-minute breathing, 23 people), https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7901106/ (stroke after self neck massage), https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure , https://aao.org/newsroom/news-releases/detail/protect-your-eyes-in-home-office , https://www.health.gov.au/sites/default/files/2025-03/natural-therapies-review-2024-reflexology-evidence-evaluation.pdf , https://sharedfiles.mayoclinic.org/bedside/ope/GNT-20232852.html (when not to massage)
 - General knowledge without a source checked here: the warm cloth, LI 4 avoided in pregnancy (tradition), the reflexology areas, light touch with warfarin, the heart failure, weak bone and lung cautions, some eye emergency signs, and leaving out GB 20 after a stroke (ours). Not reviewed by a clinician.
+
+## Downloads (v2.6.0)
+- Four charts of our own, drawn in the page at letter size, 2,550 x 3,300 dots (300 an inch): Diabetes Food List (eat, limit, avoid), Diabetes Grocery List (boxes to tick), Fruit and Diabetes, Vegetables and Diabetes. Each saves as a PDF or a PNG picture, with date and time in the file name.
+- They are made from the same lists as Foods and drinks (`DLIST`), so page and paper agree; the tests check it. Carbs per serving use the USDA amounts already here, for example an apple: `13.8 g per 100 g x 182 g / 100 = 25 g`. A food with no number is not in our data.
+- Printed warnings: K (high in potassium, or not checked), V (vitamin K and warfarin), star fruit and kidney problems, grapefruit and medicines, and low blood sugar.
+- "Leave out foods that clash with ..." makes a version for the person on screen. No name or condition is printed, only the foods left out.
+- Most food pictures are emoji drawn by the device, so they look a little different on each phone or PC. The others are our own drawings. No outside pictures are used.
+
+## My links (v2.6.0)
+- Save videos and pages in groups you name. Add, rename, move up or down, and delete groups; deleting a group moves its links to Ungrouped. Edit, move, find and delete links.
+- Kept in this browser, shared by all its people, and included in the password backup (not in the CSV, which is for one person). When two devices are joined, the newest edit wins.
+- Only http and https addresses are accepted. The page never opens or checks a link by itself, so a title has to be typed.
