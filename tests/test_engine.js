@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const E = new Function(src + '; return { toCSV, readCSV, planImport, csvTemplate, csvDate, csvTime, few, inApp, sayTime, isQuiet, talkDue, nextTalk, ringWords, soundSet, heard, spoken, PRIVATE, LESSON, LESSONOF, lesVal, lesPos, MEALS, HABITS, habitCurve, sugarAt, DAMAGE, feelOf, SUGARQUIZ, DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LEGS, LEGEX, legPlan, legWeek, chairRate, calfRate, chairNo, CHAIRAVG, NUMKEYS, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
+const E = new Function(src + '; return { toCSV, readCSV, planImport, csvTemplate, csvDate, csvTime, few, inApp, sayTime, isQuiet, talkDue, nextTalk, ringWords, soundSet, heard, spoken, PRIVATE, LESSON, LESSONOF, lesVal, lesPos, MEALS, HABITS, habitCurve, sugarAt, DAMAGE, feelOf, SUGARQUIZ, DRINKS, DRINKNO, drinks, fluidNote, drinkGoal, EX, EXORG, EXFOR, exGate, exPlan, exWeek, LEGS, LEGEX, legPlan, legWeek, chairRate, calfRate, chairNo, CHAIRAVG, NUMKEYS, RELIEF, NEVER, POINTS, HEADHELP, EYEHELP, ZONES, bpCrisis, reliefPlan, bpDiff, breathAt, LINKS, TOPICS, ORGTOPIC, topicOf, whyNot, PLANOF, TESTS, CARDS, GUIDE, ORGANS, FLAGS, rate, bands, limits, tips, notes, guide, merge, cleanProfiles, latest, organLevels, ageOf, slots, apptSlots, ringing, nextAlarm, adherence, supply, calendar, slotKey, egfr, calcs, series, yScale, change, foodPlan, foodRank, foodRules, foodCheck, foodMath, foodLists, supplements, FOODS, NUT, NKEYS, PLAN, NEED, SUPPS, DLIST, doctorPDF, wrapText, textW, askIdeas };')();
 const P = (x = {}) => ({ sex: 'M', flags: [], ranges: {}, entries: [], meds: [], alarms: [], doses: [], ...x });
 const lv = (k, v, p = P()) => { const r = E.rate(k, v, p); return r.level + r.side; };
 const eq = (k, table, p) => { for (const [v, want] of table) assert.equal(lv(k, v, p), want, `${k} ${JSON.stringify(v)}`); };
@@ -95,7 +95,7 @@ for (const v of [{ k: 4 }, { gluF: 120 }, { gluR: 240 }, { sys: 150, dia: 95 }, 
 for (const v of [{ k: 5.6 }, { gluF: 60 }]) for (const o of Object.keys(E.ORGANS)) assert(!E.exPlan(o, fe1(v)).ok.length, o);
 assert(!noEx({ gluF: 60, gluR: 60 }) === false); const newer = P({ birth: '1970-01-01', entries: [en('e01', '2026-12-20T08:00', 5, { gluF: 60 }), en('e02', '2026-12-20T09:00', 5, { gluR: 125 })] }); assert.equal(E.exGate(newer).stop.length, 0);   // a newer safe sugar reopens it
 assert(E.exGate(P({ birth: '2015-01-01' })).stop.length);
-for (const fl of ['hf', 'cvd', 'preg', 'copd']) for (const o of Object.keys(E.ORGANS)) { const q = E.exPlan(o, P({ flags: [fl] })); assert(q.care.length && q.ok.length); q.ok.forEach(i => assert(E.EX[i].gentle, `${fl} ${o} ${i}`)); }
+for (const fl of ['hf', 'cvd', 'preg', 'copd', 'clot']) for (const o of Object.keys(E.ORGANS)) { const q = E.exPlan(o, P({ flags: [fl] })); assert(q.care.length && q.ok.length); q.ok.forEach(i => assert(E.EX[i].gentle, `${fl} ${o} ${i}`)); }
 for (const fl of Object.keys(E.FLAGS)) for (const o of Object.keys(E.ORGANS)) E.exPlan(o, P({ flags: [fl] })).ok.forEach(i => assert(!(E.EX[i].no || {})[fl], `${fl} ${i}`));
 assert(E.exGate(P({ flags: ['glumed'] })).care.join().includes('Under 90'));
 const wk = E.exWeek(P({ entries: [en('w01', '2026-12-22T08:00', 1, { ex: 40 }), en('w02', '2026-12-20T08:00', 1, { ex: 20 }), en('w03', '2026-12-16T00:00', 1, { ex: 30 }), en('w04', '2026-12-15T23:59', 1, { ex: 99 }), en('w05', '2026-12-20T09:00', 1, { exs: 15 }), en('w06', '2026-12-20T10:00', 1, { exs: 5 })] }), new Date(2026, 11, 22, 18).getTime());
@@ -119,6 +119,22 @@ assert.deepEqual(E.cleanProfiles([{ id: 'good', entries: [{ id: 'e12', t: '2026-
   const f = (cm, sex, wu) => E.calfRate(cm, P({ birth: '1960-01-01', sex, wu })); assert.equal(f(33.9, 'M', 'kg').low, true); assert.equal(f(34, 'M', 'kg').low, false); assert.equal(f(33, 'F', 'kg').low, false); assert(f(33.02, 'M', 'lb').why.startsWith('13 in x 2.54 = 33.0 cm, under the 34 cm line'));
   assert.deepEqual(E.series('calf', P({ wu: 'lb', entries: [en('l09', '2026-12-20T08:00', 1, { calf: 35.56 })] }), 0, now).map(x => x.v), [14]); assert.equal(E.series('chair', P({ entries: [en('l09', '2026-12-20T08:00', 1, { chair: 0 })] }), 0, now)[0].v, 0);
   assert.deepEqual(['a', 9, 2].map(leg => E.cleanProfiles([{ id: 'good', leg }])[0].leg), [1, 1, 2]);
+}
+// ---- relief and pressure points ----
+{
+  const flags = Object.keys(E.FLAGS), sets = [[], ...flags.map(f => [f]), ...flags.flatMap(a => flags.map(b => [a, b]))], age = { birth: '1970-01-01' };
+  for (const [k, x] of Object.entries(E.POINTS)) { assert(x.n && x.how.length > 2, k); Object.keys(x.no).forEach(f => assert(E.FLAGS[f], f)); }
+  assert(E.NEVER.some(x => /eyeballs/.test(x)) && E.NEVER.some(x => /front or sides of the neck/.test(x)));
+  for (const f of sets) { const h = E.reliefPlan('headache', P({ ...age, flags: f })), t = E.reliefPlan('feet', P({ ...age, flags: f }));
+    if (f.includes('preg')) { assert(!h.ok.includes('hand')); assert(h.care.some(c => /pregnancy care team before/.test(c)) && t.care.length); } if (f.includes('cvd')) assert(!h.ok.includes('skull')); assert.equal(h.ok.length + h.out.length, 2);
+    assert.equal(t.stop.length > 0, f.includes('dneu') || f.includes('clot'), String(f)); if (f.includes('hf') || f.includes('diab')) assert(t.care.length); }
+  const hi = { sys: 184, dia: 100 }, of = (v, x) => P({ ...age, ...x, entries: [en('r01', '2026-12-20T08:00', 5, v)] });
+  assert(/911/.test(E.bpCrisis(hi, P())) && /1 minute/.test(E.bpCrisis(hi, P()))); assert.equal(E.bpCrisis({ sys: 180, dia: 120 }, P()), ''); assert(E.bpCrisis({ sys: 120, dia: 121 }, P())); assert(/pregnan/.test(E.bpCrisis({ sys: 160, dia: 90 }, P({ flags: ['preg'] })))); assert.equal(E.bpCrisis({ sys: 70, dia: 40 }, P()), '');
+  for (const k of ['headache', 'bp', 'feet']) assert(E.reliefPlan(k, of(hi)).stop.length, k); assert(!E.reliefPlan('eyes', of(hi)).stop.length);
+  assert(E.reliefPlan('bp', of({ sys: 84, dia: 56 })).stop.length); assert(!E.reliefPlan('bp', of({ sys: 146, dia: 91 })).stop.length); for (const k of ['headache', 'feet']) assert(E.reliefPlan(k, P({ birth: '2015-01-01' })).stop.length);
+  assert.deepEqual(E.bpDiff({ sys: 142, dia: 88 }, { sys: 135, dia: 88 }), ['Top number: 142 - 135 = 7, 7 lower', 'Bottom number: 88 - 88 = 0, no change']); assert.equal(E.bpDiff({ sys: 130, dia: 80 }, { sys: 134, dia: 80 })[0], 'Top number: 130 - 134 = -4, 4 higher');
+  let b = E.breathAt(0, 1); assert.deepEqual([b.inn, b.n, b.breath, b.left], [true, 5, 1, '1:00']); b = E.breathAt(5000, 1); assert.deepEqual([b.inn, b.n, b.left], [false, 5, '0:55']); b = E.breathAt(59999, 1); assert.deepEqual([b.inn, b.n, b.breath, b.left], [false, 1, 6, '0:01']); assert.deepEqual(E.breathAt(300000, 5), { done: true, breaths: 30 });
+  const claims = JSON.stringify([E.RELIEF, E.POINTS, E.ZONES]); assert(!/cure|heal|improves? (your )?(sight|vision)/i.test(claims));
 }
 // ---- links: https only, known topics, no repeats ----
 for (const [tp, k, n, who, u] of E.LINKS) { tp.split(' ').forEach(x => assert(E.TOPICS[x], x)); assert('vrp'.includes(k) && n && who && /^https:\/\/[\w.-]+\//.test(u), n); assert.equal(k === 'v', u.startsWith('https://www.youtube.com/watch?v=')); }

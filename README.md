@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v2.4.0
+# F.O.C.U.S.© Human Body Lab v2.5.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -179,3 +179,16 @@ Not approved yet: fitness data, optional cloud login.
 - "See your doctor first" list, and a warning about one calf that is suddenly swollen, painful, warm or red.
 - Sets, chair stands, calf size and the level are kept in the backup file and the CSV.
 - Sources: https://www.orthoinfo.org/en/recovery/knee-conditioning-program/ , https://www.orthoinfo.org/en/recovery/foot-and-ankle-conditioning-program/ , https://www.orthoinfo.org/en/recovery/hip-conditioning-program/ , https://www.nhs.uk/live-well/exercise/strength-exercises/ , https://medlineplus.gov/ency/article/003188.htm , https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-30Sec-508.pdf (read). Search summaries only: https://pubmed.ncbi.nlm.nih.gov/33742191 (calf size), https://www.unm.edu/~lkravitz/Article%20folder/NSCApositionstand.html (sets and days). General knowledge without a source checked here: pillow squeeze, bridge, toe raises, seated heel raises, the calf clot warning. Not reviewed by a clinician.
+
+## Relief and pressure points (v2.5.0)
+- Comfort and learning only. Four parts: Headache, Calm breathing for BP, Eye comfort, and Foot relaxation map. Every timer stops when its window closes.
+- Headache: two points with drawings, LI 4 (between thumb and first finger) and GB 20 (base of the skull, at the back), 30 seconds each, up to 5 times a day (VA handout). When to call 911 and when to see a doctor are on the same screen.
+- Calm breathing: 5 seconds in, 5 seconds out, 60 / 10 = 6 breaths a minute, for 1, 5 or 10 minutes, with an optional soft sound. The page says plainly that 60 seconds does not fix blood pressure. Readings before and after are saved as daily logs and compared, for example `142 - 135 = 7, 7 lower`.
+- Eye comfort: 20-20-20 with a timer, blinking, screen distance, a warm cloth with no pressure, eye exams, and eye emergencies. There is no optic nerve or eyeball massage: the nerve is behind the eye and pressing can harm it.
+- Foot relaxation map: 6 traditional reflexology areas, marked "Tradition, not proven".
+- Never shown: any point on the eyes or on the front or side of the neck.
+- Left out or stopped: LI 4 in pregnancy; GB 20 with heart disease or a past stroke; foot massage with nerve damage, foot sores or a blood clot; pressure points and foot massage under 18; everything but eye comfort after a reading over 180 or over 120 (160 or 110 in pregnancy), which shows what to do instead; breathing when the last BP is already low.
+- New Profile condition: "Blood clot in a leg or lung, now or in the last 6 months". It also keeps exercise to the gentle ones after a doctor's OK. The 6 months is ours.
+- Read in full: the VA handout https://www.va.gov/PAINMANAGEMENT/Veteran_Public/Veteran_docs/AcupressureforHeadaches.pdf , https://www.takingcharge.csh.umn.edu/survivorship/general-headache-acupoints , https://medlineplus.gov/ency/article/003024.htm , https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/retinal-detachment , https://www.nccih.nih.gov/health/reflexology , https://www.harvardhealth.org/preventive-care/breathing-exercises-to-lower-your-blood-pressure
+- Search summaries only: https://pubmed.ncbi.nlm.nih.gov/22398346/ (5-minute breathing, 23 people), https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7901106/ (stroke after self neck massage), https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure , https://aao.org/newsroom/news-releases/detail/protect-your-eyes-in-home-office , https://www.health.gov.au/sites/default/files/2025-03/natural-therapies-review-2024-reflexology-evidence-evaluation.pdf , https://sharedfiles.mayoclinic.org/bedside/ope/GNT-20232852.html (when not to massage)
+- General knowledge without a source checked here: the warm cloth, LI 4 avoided in pregnancy (tradition), the reflexology areas, light touch with warfarin, the heart failure, weak bone and lung cautions, some eye emergency signs, and leaving out GB 20 after a stroke (ours). Not reviewed by a clinician.
