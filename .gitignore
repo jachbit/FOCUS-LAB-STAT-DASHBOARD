@@ -1,5 +1,6 @@
 # health data must never be committed
 FOCUS_BodyLab_*
+FOCUS_MyLinks_*
 *.ics
 *.pdf
 *.csv

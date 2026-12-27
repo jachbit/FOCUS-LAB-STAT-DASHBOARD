@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v2.6.0
+# F.O.C.U.S.© Human Body Lab v2.7.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -204,3 +204,8 @@ Not approved yet: fitness data, optional cloud login.
 - Save videos and pages in groups you name. Add, rename, move up or down, and delete groups; deleting a group moves its links to Ungrouped. Edit, move, find and delete links.
 - Kept in this browser, shared by all its people, and included in the password backup (not in the CSV, which is for one person). When two devices are joined, the newest edit wins.
 - Only http and https addresses are accepted. The page never opens or checks a link by itself, so a title has to be typed.
+
+## Share my links (v2.7.0)
+- In My links: tick all, one group or single links, then copy them as text for a message, or save a links file (`FOCUS_MyLinks_<group>_<date>_<time>.json`) for someone who uses this page.
+- Only titles, addresses and group names go out. Notes are left out unless "Include my notes" is turned on, and the text is shown first. No names, results, medicines or conditions.
+- "Open a links file" (or Restore in Backup and CSV) shows the list first. Links already here are skipped, addresses that are not http or https are left out, a group with the same name is reused, and nothing already here is changed.

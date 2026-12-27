@@ -169,6 +169,7 @@
   .air { width: 190px; height: 190px; margin: 8px auto; display: grid; place-items: center; position: relative; text-align: center; } .air i { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--accent); background: var(--card2); transform: scale(.55); } .air b { position: relative; font-size: 20px; } .relt { min-height: 30px; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .dls { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; } .dl canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin: 8px 0; } .dl p { margin: 6px 0; }
   .mlg { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--card); } .mlh { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .mlh .chip:disabled { display: none; } .mlh h3 { margin-right: auto; overflow-wrap: anywhere; } .mlg li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .mlg li > div:first-child { flex: 1 1 220px; overflow-wrap: anywhere; } .field textarea { width: 100%; }
+  .pick { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; min-height: 40px; cursor: pointer; overflow-wrap: anywhere; } .pick input { width: 22px; height: 22px; flex: none; accent-color: var(--accent); } .pick span { flex: 1; } .pick ~ .mlg { margin-top: 8px; } #mltext { width: 100%; min-height: 150px; font: 14px/1.45 'Segoe UI', Roboto, Arial, sans-serif; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; }
   .bar7 { height: 14px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 4px 0; } .bar7 i { display: block; height: 100%; background: var(--l0); }
   @media (max-width: 560px) { .ex { grid-template-columns: 1fr; } .fig { max-width: 170px; margin: auto; display: block; } }
   .scroll { overflow-x: auto; }
@@ -256,7 +257,7 @@
 
 <script id="engine">
 'use strict';
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
 const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
 
@@ -910,6 +911,27 @@ function mergeLinks(a, b) { const j = k => { const by = new Map(a[k].map(x => [x
 function linkView(L) {
   const gs = L.groups.filter(g => !g.del).sort((a, b) => a.pos - b.pos || a.name.localeCompare(b.name)), its = L.items.filter(i => !i.del).sort((a, b) => a.title.localeCompare(b.title)), known = new Set(gs.map(g => g.id));
   const o = gs.map(g => ({ id: g.id, name: g.name, items: its.filter(i => i.g === g.id) })), rest = its.filter(i => !known.has(i.g)); if (rest.length) o.push({ id: '', name: 'Ungrouped', items: rest }); return o;
+}
+/* Sharing links with someone else: titles, addresses and group names only; notes when asked for. groups = what linkView gives, already cut down to the ticked links */
+const SHAREAPP = 'FOCUS_BodyLab_Links';
+const shareText = (groups, notes) => groups.filter(g => g.items.length).map(g => `${g.id ? g.name + '\n' : ''}${g.items.map(i => `- ${i.title}${notes && i.note ? ` (${i.note})` : ''}\n  ${i.url}`).join('\n')}`).join('\n\n');
+const shareFile = (groups, notes) => JSON.stringify({ app: SHAREAPP, v: 1, links: groups.flatMap(g => g.items.map(i => ({ group: g.id ? g.name : '', title: i.title, url: i.url, ...(notes && i.note ? { note: i.note } : {}) }))) }, null, 2);
+/* A links file from someone else is outside data: only safe addresses and plain short text come through */
+function readShare(text) {
+  let f; try { f = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) { throw new Error('This is not a links file from this page.'); }
+  if (f && f.app === 'FOCUS_BodyLab') throw new Error('This is a full backup, not a links file. Open it with Backup and CSV.');
+  if (!f || f.app !== SHAREAPP || !Array.isArray(f.links)) throw new Error('This is not a links file from this page.');
+  const str = (v, n) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '', all = f.links.slice(0, 1000), seen = new Set(), links = []; let bad = f.links.length - all.length;
+  for (const x of all) { const url = x && typeof x.url === 'string' ? linkURL(x.url) : ''; if (!url) { bad++; continue; } const k = linkSame(url); if (seen.has(k)) continue; seen.add(k); const g = str(x.group, 40); links.push({ url, title: str(x.title, 120) || linkHost(url), note: str(x.note, 300), group: g.toLowerCase() === 'ungrouped' ? '' : g }); }
+  return { links, bad };
+}
+/* Adds the picked links to L. A group with the same name is used, else made. Nothing already here is changed */
+function addShared(L, links, now, newId) {
+  const groups = [...L.groups], items = [...L.items], have = new Set(items.filter(i => !i.del).map(i => linkSame(i.url))); let n = 0;
+  for (const x of links) { const k = linkSame(x.url); if (have.has(k)) continue; have.add(k); let g = x.group && groups.find(q => !q.del && q.name.toLowerCase() === x.group.toLowerCase());
+    if (x.group && !g) { g = { id: newId(), m: now, del: false, name: x.group, pos: Math.max(0, ...groups.filter(q => !q.del).map(q => q.pos)) + 1 }; groups.push(g); }
+    items.push({ id: newId(), m: now, del: false, url: x.url, title: x.title, note: x.note, g: g ? g.id : '' }); n++; }
+  return { L: { groups, items }, n };
 }
 /* Supplements: [name, what people use it for, evidence, cautions, { flags -> stop }, { test + side -> stop }]. No doses, on purpose. */
 const SUPPS = [
@@ -1951,7 +1973,7 @@ const HOWTO = [
     () => people().some(p => p.sample) ? [['Remove sample data', 'unsample'], ['Create a profile', 'newprofile']] : me() ? [['Open my profile', 'profile']] : [['Create my profile', 'newprofile'], ['Try the sample person', 'sample']]],
   ['Add your results', () => `<ol><li><b>+ Lab results</b> is for the numbers on your lab report. Fill in only the ones you have.</li><li><b>+ Daily log</b> is for home checks: blood pressure, sugar, weight, oxygen and exercise minutes.</li><li>Check that the units match your report. A label beside the box rates the number as you type.</li><li>Made a mistake? Open <b>History</b>, then press Edit or Delete.</li><li>A result outside normal plays a chime and is spoken. In <b>Sound and voice</b> you can set the volume, choose a voice, make it private, or turn any test on or off.</li></ol>`, () => [['Add lab results', 'lab'], ['Add a daily log', 'daily'], ['Sound and voice', 'sound'], ['Open History', 'history']]],
   ['Read the colors', () => `<ul class="foods"><li>${pill(0)} In the usual range. Keep going.</li><li>${pill(1)} A little outside. Read the tips and bring it up at your next visit.</li><li>${pill(2)} Well outside. Call your doctor soon.</li><li>${pill(3)} Could be dangerous. Follow the instructions on the screen right away.</li></ul><p>Each result also shows which numbers belong to each level. If your doctor gave you your own range or target, add it in Profile.</p>`, () => [['Open my profile', 'profile']]],
-  ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li>Press the <b>feet</b> for a daily foot check, important with diabetes.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar. On a phone, press <b>More</b> to see every button.</li><li>In <b>Exercise</b>, <b>Rebuild leg muscle</b> has moves for the thighs, hips, calves and feet, 3 levels, a leg week and a progress check.</li><li><b>Relief and pressure points</b> has headache points, slow breathing for blood pressure, eye comfort and a foot relaxation map.</li><li><b>Downloads</b> has food charts to print or save as a picture. <b>My links</b> keeps your own videos and pages in groups you name.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Rebuild leg muscle', 'legs'], ['Relief and pressure points', 'relief'], ['Downloads', 'downloads'], ['My links', 'mine'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
+  ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li>Press the <b>feet</b> for a daily foot check, important with diabetes.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar. On a phone, press <b>More</b> to see every button.</li><li>In <b>Exercise</b>, <b>Rebuild leg muscle</b> has moves for the thighs, hips, calves and feet, 3 levels, a leg week and a progress check.</li><li><b>Relief and pressure points</b> has headache points, slow breathing for blood pressure, eye comfort and a foot relaxation map.</li><li><b>Downloads</b> has food charts to print or save as a picture. <b>My links</b> keeps your own videos and pages in groups you name; <b>Share my links</b> sends them as text or a file, without any health data.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Rebuild leg muscle', 'legs'], ['Relief and pressure points', 'relief'], ['Downloads', 'downloads'], ['My links', 'mine'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
   ['Medicines, alarms and appointments', () => `<ol><li>In <b>Medicines</b>, add each one with its times. Press Taken or Skip when it is due.</li><li>In <b>Alarms and appointments</b>, add reminders to check blood pressure or sugar, eat, or exercise, and add your doctor visits.</li><li>An alarm says the time and what it is for. To hear the time during the day too, turn on the <b>Talking clock</b> in <b>Sound and voice</b>.</li><li>Press anywhere on the page once so the browser allows sound.</li></ol><div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For anything you must not miss, also save the phone calendar file or set an alarm on your phone.</div>`, () => [['Medicines', 'meds'], ['Alarms and appointments', 'alarms'], ['Sound and voice', 'sound']]],
   ['Trends and Doctor PDF', () => `<ol><li><b>Trends</b> draws a chart once a test has 2 or more results. The green area is normal.</li><li><b>Doctor PDF</b> makes one page for your visit: results outside normal, trends, medicines and your questions.</li></ol>`, () => [['Trends', 'trends'], ['Doctor PDF', 'doctor']]],
   ['Family and other devices', () => `<ol><li>Press <b>+ Person</b> to add a family member. Switch people with the name box in the top bar.</li><li>Each phone or PC keeps its own data, so a new device starts empty. To move it, open <b>Backup and CSV</b>, save a file with a password, send it to the other device, and press <b>I have a file to restore</b> there.</li><li><b>Export CSV</b> saves one person in a file for Excel. It has no password, so keep it private.</li><li>Save a backup often. A lost password cannot be recovered.</li></ol>`, () => [['Add a person', 'newprofile'], ['Backup and CSV', 'data']]],
@@ -2240,9 +2262,9 @@ const alive = k => D.links[k].filter(x => !x.del), gopt = sel => `<option value=
 function openMine(msg = '') {
   const v = linkView(D.links), n = alive('items').length, real = v.filter(g => g.id);
   open('My links', `<p>Save videos and pages you find useful, in groups you name. They stay on this device and are included in your backup file. Visitors to this website cannot see them.</p>${msg ? `<div class="box b0" role="status"><b>${esc(msg)}</b></div>` : ''}
-    <div class="acts"><button class="btn main" data-ml="add">+ Add a link</button><button class="btn" data-ml="addg">+ New group</button><button class="btn" data-act="links">Videos and reading</button></div>
+    <div class="acts"><button class="btn main" data-ml="add">+ Add a link</button><button class="btn" data-ml="addg">+ New group</button>${n ? '<button class="btn" data-ml="share:">Share my links</button>' : ''}<button class="btn" data-ml="open">Open a links file</button><button class="btn" data-act="links">Videos and reading</button></div>
     ${n > 3 ? '<div class="field"><label for="mlq">Find a link</label><input id="mlq" type="search" autocomplete="off" placeholder="Title, note, group or site"></div><p id="mlnone" hidden><b>Nothing matches.</b></p>' : ''}
-    ${v.length ? v.map(g => { const i = real.indexOf(g); return `<section class="mlg" data-g="${esc(g.name.toLowerCase())}"><div class="mlh"><h3>${esc(g.name)} (${g.items.length})</h3>${g.id ? `<button class="chip" data-ml="up:${g.id}" aria-label="Move ${esc(g.name)} up" ${i ? '' : 'disabled'}>Up</button><button class="chip" data-ml="down:${g.id}" aria-label="Move ${esc(g.name)} down" ${i < real.length - 1 ? '' : 'disabled'}>Down</button><button class="chip" data-ml="editg:${g.id}" aria-label="Rename ${esc(g.name)}">Rename</button><button class="chip" data-ml="delg:${g.id}" aria-label="Delete group ${esc(g.name)}">Delete</button>` : ''}</div>
+    ${v.length ? v.map(g => { const i = real.indexOf(g); return `<section class="mlg" data-g="${esc(g.name.toLowerCase())}"><div class="mlh"><h3>${esc(g.name)} (${g.items.length})</h3>${g.id ? `<button class="chip" data-ml="up:${g.id}" aria-label="Move ${esc(g.name)} up" ${i ? '' : 'disabled'}>Up</button><button class="chip" data-ml="down:${g.id}" aria-label="Move ${esc(g.name)} down" ${i < real.length - 1 ? '' : 'disabled'}>Down</button><button class="chip" data-ml="editg:${g.id}" aria-label="Rename ${esc(g.name)}">Rename</button>${g.items.length ? `<button class="chip" data-ml="share:${g.id}" aria-label="Share ${esc(g.name)}">Share</button>` : ''}<button class="chip" data-ml="delg:${g.id}" aria-label="Delete group ${esc(g.name)}">Delete</button>` : ''}</div>
       ${g.items.length ? `<ul class="foods">${g.items.map(x => `<li class="food" data-find="${esc([x.title, x.note, linkHost(x.url), g.name].join(' ').toLowerCase())}"><div><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><div class="small">${esc(linkHost(x.url))}</div>${x.note ? `<div>${esc(x.note)}</div>` : ''}</div><div class="acts"><button class="chip" data-ml="edit:${x.id}" aria-label="Edit ${esc(x.title)}">Edit</button><button class="chip" data-ml="del:${x.id}" aria-label="Delete ${esc(x.title)}">Delete</button></div></li>`).join('')}</ul>` : '<p>Empty. Add a link, or press Edit on a link to move it here.</p>'}</section>`; }).join('') : '<div class="box"><b>No links yet.</b> Copy the address of a video or page, then press "+ Add a link".</div>'}
     <p class="small">Links open in a new tab. This page does not check them, so make sure health advice comes from a hospital, a health agency or your own doctor.</p>`);
 }
@@ -2273,12 +2295,57 @@ function saveLink(f) {
 }
 function saveGroup(f) { const id = f.dataset.id, n = tidy($('mg-n').value), bad = badGroup(n, id); if (bad) { $('mg-e').textContent = bad; return $('mg-n').focus(); } const g = alive('groups').find(x => x.id === id); if (g) Object.assign(g, { name: n, m: Date.now() }); else newGroup(n); keepMine(`Group saved: ${n}`); }
 function mineAct(v) {
-  const [a, id] = v.split(':'), now = Date.now(); if (a === 'add') return openLink(); if (a === 'addg') return openGroup(); if (a === 'edit') return openLink(id); if (a === 'editg') return openGroup(id);
+  const [a, id] = v.split(':'), now = Date.now(); if (a === 'share') return openShareLinks(id); if (a === 'copy') return copyShare(); if (a === 'take') return takeLinks(); if (a === 'file') return saveShare(); if (a === 'open') return openLinksFile(); if (a === 'add') return openLink(); if (a === 'addg') return openGroup(); if (a === 'edit') return openLink(id); if (a === 'editg') return openGroup(id);
   if (a === 'del') { const x = alive('items').find(i => i.id === id); if (!x || !confirm(`Delete the link "${x.title}"?`)) return; Object.assign(x, { del: true, m: now, url: '', title: '', note: '', g: '' }); return keepMine('Link deleted.'); }
   if (a === 'delg') { const g = alive('groups').find(x => x.id === id), its = alive('items').filter(i => i.g === id); if (!g || !confirm(`Delete the group "${g.name}"?${its.length ? ` Its ${its.length} link${its.length > 1 ? 's' : ''} will move to Ungrouped.` : ''}`)) return; its.forEach(i => Object.assign(i, { g: '', m: now })); Object.assign(g, { del: true, m: now, name: '' }); return keepMine('Group deleted.'); }
   const gs = linkView(D.links).filter(g => g.id).map(g => g.id), i = gs.indexOf(id), j = i + (a === 'up' ? -1 : 1); if (i < 0 || j < 0 || j >= gs.length) return; [gs[i], gs[j]] = [gs[j], gs[i]];
   gs.forEach((x, k) => { const g = D.links.groups.find(y => y.id === x); if (g.pos !== k + 1) Object.assign(g, { pos: k + 1, m: now }); }); const y = dlg.scrollTop; keepMine(''); dlg.scrollTop = y; (dlg.querySelector(`[data-ml="${v}"]:not(:disabled)`) || dlg.querySelector(`[data-ml="editg:${id}"]`))?.focus({ preventScroll: true });
 }
+/* ---- share my links ---- */
+const picked = () => { const on = new Set([...dlg.querySelectorAll('[data-pick]:checked')].map(c => c.dataset.pick)); return linkView(D.links).map(g => ({ ...g, items: g.items.filter(i => on.has(i.id)) })).filter(g => g.items.length); };
+/* Group and "all" boxes follow the links under them, and the other way round */
+function pickSync(box) {
+  const kids = k => [...dlg.querySelectorAll(k === '*' ? '[data-pick],[data-pickg]' : `[data-of="${k}"]`)]; if (box?.dataset.pickg) kids(box.dataset.pickg).forEach(c => { c.checked = box.checked; });
+  dlg.querySelectorAll('[data-pickg]').forEach(b => { const c = b.dataset.pickg === '*' ? [...dlg.querySelectorAll('[data-pick]')] : kids(b.dataset.pickg), on = c.filter(x => x.checked).length; b.checked = on > 0 && on === c.length; b.indeterminate = on > 0 && on < c.length; });
+  const n = dlg.querySelectorAll('[data-pick]:checked').length; dlg.querySelectorAll('[data-need]').forEach(b => { b.disabled = !n; }); return n;
+}
+const pickList = (groups, row) => `<label class="pick"><input type="checkbox" data-pickg="*"><span><b>All of them</b></span></label>${groups.map((g, k) => `<div class="mlg"><label class="pick"><input type="checkbox" data-pickg="g${k}"><span><b>${esc(g.name)} (${g.items.length})</b></span></label>${g.items.map(i => row(i, 'g' + k)).join('')}</div>`).join('')}`;
+function shareShow() { const n = pickSync(); $('mltext').value = shareText(picked(), $('mlnotes').checked); $('mlcount').textContent = `${n} link${n === 1 ? '' : 's'} ticked`; $('mlsaid').textContent = ''; }
+function openShareLinks(gid) {
+  const v = linkView(D.links).filter(g => g.items.length), hasNote = v.some(g => g.items.some(i => i.note));
+  open('Share my links', `<p>Only links are shared: titles, addresses and group names. <b>No names, results or medicines.</b></p><div><h3>1. Tick what to share</h3>${pickList(v, (i, k) => `<label class="pick" style="margin-left:14px"><input type="checkbox" data-pick="${i.id}" data-of="${k}" ${!gid || i.g === gid ? 'checked' : ''}><span>${esc(i.title)}</span></label>`)}</div>
+    <div ${hasNote ? '' : 'hidden'}><label class="sw"><input type="checkbox" id="mlnotes"><span>Include my notes</span></label><p class="small">Read them below first: a note may say something personal.</p></div>
+    <div><h3>2. Send it</h3><p id="mlcount" role="status"></p><textarea id="mltext" readonly aria-label="Text to share"></textarea><div class="acts" style="margin-top:8px"><button class="btn main" data-ml="copy" data-need>Copy as text</button><button class="btn" data-ml="file" data-need>Save a links file</button><button class="btn" data-act="mine">Back to My links</button></div><p id="mlsaid" role="status" style="margin-top:8px;font-weight:700"></p></div>
+    <p class="small"><b>Text</b> works for everyone: paste it into a message. <b>A links file</b> is for someone who uses this page: they press My links, then "Open a links file".</p>`);
+  shareShow(); $('dlgt').focus({ preventScroll: true });
+}
+async function copyShare() {
+  const t = $('mltext'); let ok = true; try { await navigator.clipboard.writeText(t.value); } catch (e) { t.focus(); t.select(); ok = document.execCommand('copy'); }
+  $('mlsaid').textContent = ok ? 'Copied. Paste it into a message or an email.' : 'Could not copy. Press and hold the text above, then choose Copy.';
+}
+function saveShare() {
+  const gs = picked(), n = gs.reduce((a, g) => a + g.items.length, 0), one = gs.length === 1 && gs[0].id ? gs[0].name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') : '', name = `FOCUS_MyLinks_${one || (gs.length === 1 ? 'Links' : 'Groups')}_${fileStamp()}.json`;
+  download(shareFile(gs, $('mlnotes').checked), 'application/json', name); $('mlsaid').textContent = `Saved ${n} link${n === 1 ? '' : 's'}: ${name}. Look in your downloads folder.`;
+}
+let gotLinks = [];
+function openLinksFile() {
+  open('Open a links file', `<p>Choose a file someone made with "Save a links file". You see the list first and pick what to add. The file is read on this device only.</p><form id="mlload" novalidate style="display:grid;gap:12px"><div class="field"><label for="ml-f">Links file (.json)</label><input id="ml-f" type="file" accept=".json,application/json,text/plain"></div><div class="err" id="mlf-e" role="alert"></div><div class="acts"><button class="btn main">Show the list</button><button type="button" class="btn" data-act="mine">Cancel</button></div></form>`);
+  $('ml-f').focus({ preventScroll: true });
+}
+async function loadLinksFile() {
+  const f = $('ml-f').files[0], fail = m => { $('mlf-e').textContent = m; }; if (!f) return fail('Choose a file.'); if (f.size > 2e6) return fail('This file is too large to be a links file.');
+  try { previewLinks(fileText(await f.arrayBuffer())); } catch (e) { fail(e.message); }
+}
+function previewLinks(text) {
+  const { links, bad } = readShare(text), have = new Set(alive('items').map(i => linkSame(i.url))), fresh = links.filter(x => !have.has(linkSame(x.url))), dup = links.length - fresh.length, names = [...new Set(fresh.map(x => x.group))]; gotLinks = fresh;
+  const say = [dup && `${dup} already in My links: skipped.`, bad && `${bad} without a safe web address: left out.`].filter(Boolean);
+  open('Links in this file', `${fresh.length ? `<p><b>${fresh.length} new link${fresh.length === 1 ? '' : 's'}.</b> Nothing is added until you press Add. Your own links stay as they are.</p>` : '<div class="box"><b>Nothing new to add.</b></div>'}${say.length ? ul(say) : ''}
+    ${fresh.length ? `<div>${pickList(names.map(g => ({ name: g || 'Ungrouped', items: fresh.filter(x => x.group === g) })), (x, k) => `<label class="pick" style="margin-left:14px"><input type="checkbox" data-pick="${fresh.indexOf(x)}" data-of="${k}" checked><span>${esc(x.title)}<br><span class="small">${esc(x.url)}</span>${x.note ? `<br>${esc(x.note)}` : ''}</span></label>`)}</div><div class="box b1"><b>Add only links from someone you trust.</b> This page does not check where they lead.</div>` : ''}
+    <div class="acts">${fresh.length ? '<button class="btn main" data-ml="take" data-need>Add the ticked links</button>' : ''}<button class="btn" data-act="mine">${fresh.length ? 'Cancel' : 'Back to My links'}</button></div>`);
+  pickSync(); $('dlgt').focus({ preventScroll: true });
+}
+function takeLinks() { const r = addShared(D.links, [...dlg.querySelectorAll('[data-pick]:checked')].map(c => gotLinks[+c.dataset.pick]), Date.now(), uid); D.links = r.L; gotLinks = []; keepMine(`Added ${r.n} link${r.n === 1 ? '' : 's'}.`); }
+document.addEventListener('change', e => { const d = e.target.dataset; if (d?.pick || d?.pickg) { pickSync(e.target); if ($('mltext')) shareShow(); } else if (e.target.id === 'mlnotes') shareShow(); });
 function findMine(t) { const w = t.toLowerCase().split(/\s+/).filter(Boolean); let any = !w.length; dlg.querySelectorAll('.mlg').forEach(s => { let n = 0; s.querySelectorAll('[data-find]').forEach(l => { const ok = w.every(k => l.dataset.find.includes(k)); l.hidden = !ok; l.style.display = ok ? '' : 'none'; n += ok; }); s.hidden = w.length > 0 && !n; any = any || n > 0; }); $('mlnone').hidden = any; }
 document.addEventListener('input', e => { if (e.target.id === 'mlq') findMine(e.target.value); });
 document.addEventListener('change', e => { if (e.target.id === 'ml-g') { const on = e.target.value === '+'; $('ml-nb').hidden = !on; if (on) $('ml-n').focus(); } if (e.target.id === 'dlmine') { DL.mine = e.target.checked; openDownloads(); $('dlmine').focus({ preventScroll: true }); } });
@@ -2796,7 +2863,7 @@ function fileText(buf) { const b = new Uint8Array(buf); if (b[0] === 255 && b[1]
 async function doLoad() {
   const f = $('b-f').files[0], fail = m => { $('lerr').textContent = m; }; if (!f) return fail('Choose a file.'); if (f.size > 2e7) return fail('This file is too large to be one of ours.');
   try {
-    const text = fileText(await f.arrayBuffer()); if (!/^\uFEFF?\s*\{/.test(text)) return previewCSV(text);
+    const text = fileText(await f.arrayBuffer()); if (!/^\uFEFF?\s*\{/.test(text)) return previewCSV(text); if (text.includes(SHAREAPP)) return previewLinks(text);
     if ($('b-pw').hidden) { $('b-pw').hidden = false; $('b-3').focus(); return fail('This is a backup file. Type its password.'); }
     if (!$('b-3').value) { $('b-3').focus(); return fail('This is a backup file. Type its password.'); }
     const file = await unseal(text, $('b-3').value), got = cleanProfiles(file.profiles), gotL = cleanLinks(file.links); let n = got.filter(p => !p.del);
@@ -2883,7 +2950,7 @@ dlg.addEventListener('close', () => { if (!ringKeys) hush(); });
 try { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => { if (dlg.open && $('s-uri')?.disabled && voices().length) openSound(); }); } catch (e) { /* no voice here */ }   // voices load late in some browsers
 document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
 document.addEventListener('input', e => { if (e.target.id === 'i-t') tTouched = true; if (e.target.id === 's-vol') $('volp').textContent = Math.round(e.target.value * 100) + '%'; if (e.target.dataset.in) hints(); });
-document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, exf: saveEx, legf: saveLegCheck, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad, csave: saveCSV, mlf: () => saveLink(e.target), mgf: () => saveGroup(e.target) })[e.target.id]?.(); });
+document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, exf: saveEx, legf: saveLegCheck, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad, csave: saveCSV, mlf: () => saveLink(e.target), mlload: loadLinksFile, mgf: () => saveGroup(e.target) })[e.target.id]?.(); });
 $('who').onchange = e => { D.cur = e.target.value; save(); render(); };
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); render(); } });   // another tab saved
 const tick = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('en-US'); $('today').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); if (d.getSeconds() % 15 === 0) today(); checkRing(); talk(d); };
