@@ -162,6 +162,8 @@
   .mth { display: block; } .nt { color: var(--l1); font-weight: 700; } .chip.sel { border: 2px solid var(--accent); color: var(--accent); }
   .food.no { border-left-color: var(--l3); } .ex { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: start; } .ex ol { padding-left: 20px; margin: 6px 0; } .food a { color: var(--accent); font-weight: 700; }
   .fig { width: 100%; background: var(--card2); border-radius: 8px; } .fig polyline, .fig path { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .fig .fx { stroke: var(--line); stroke-width: 3; } .fig circle { fill: var(--accent); } .fig .gh { opacity: .35; }
+  .lv { width: 100%; max-height: 430px; display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; } .leg { cursor: pointer; outline: none; } .leg path { fill: var(--accent); fill-opacity: 0; stroke: var(--accent); stroke-opacity: 0; stroke-width: 3; } .leg:hover path, .leg:focus-visible path { stroke-opacity: 1; } .leg.on path { fill: var(--ink); fill-opacity: .5; stroke: var(--ink); stroke-opacity: 1; } [data-theme=light] .leg.on path { fill: var(--accent); stroke: var(--accent); } #legbody { scroll-margin-top: 84px; } #legprog { display: grid; gap: 12px; } [data-motion=on] .leg.on path { animation: legpulse 2.4s ease-in-out infinite; } @keyframes legpulse { 50% { fill-opacity: .2; } }
+  .lgrid.legs { grid-template-columns: 190px 1fr; } @media (max-width: 560px) { .lgrid.legs { grid-template-columns: 1fr; } .lv { max-height: 300px; } } #cnt { min-height: 40px; font-variant-numeric: tabular-nums; }
   .bar7 { height: 14px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 4px 0; } .bar7 i { display: block; height: 100%; background: var(--l0); }
   @media (max-width: 560px) { .ex { grid-template-columns: 1fr; } .fig { max-width: 170px; margin: auto; display: block; } }
   .scroll { overflow-x: auto; }
@@ -246,7 +248,7 @@
 
 <script id="engine">
 'use strict';
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 const LEVEL = ['Normal', 'Borderline', 'High Risk', 'Critical'];
 const ICON = ['\u2713', '!', '\u25B2', '\u26A0'];
 
@@ -556,7 +558,7 @@ function organLevels(p) {
   }
   return o;
 }
-const NUMKEYS = { ...Object.fromEntries(Object.entries(TESTS).filter(([, t]) => !t.bp).map(([k, t]) => [k, [t.min, t.max]])), sys: [40, 300], dia: [20, 200], wt: [20, 1000], ex: [1, 600], exs: [1, 600] };
+const NUMKEYS = { ...Object.fromEntries(Object.entries(TESTS).filter(([, t]) => !t.bp).map(([k, t]) => [k, [t.min, t.max]])), sys: [40, 300], dia: [20, 200], wt: [20, 1000], ex: [1, 600], exs: [1, 600], legs: [1, 60], chair: [0, 60], calf: [15, 80] };
 
 /* ---- schedules (medicines and alarms share them) ----
    item = { id, on, del, times: ['08:00'], days: [0-6], since: local start; nothing before it counts }. Times are this device's local time. */
@@ -938,7 +940,7 @@ const EX = {
     fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 40 60 50 72 44', '50 40 60 54 64 64'], ['50 64 74 64 74 98', '50 64 74 50 78 80'], ['50 64 74 50 78 80', '50 64 74 64 74 98']]] },
   cycle: { n: 'Stationary cycling', t: 'a', how: ['Set the seat so your knee stays slightly bent at the bottom.', 'Pedal lightly for 5 minutes, then a little harder.', 'You should still be able to talk.'], dose: '10 to 30 minutes, 3 to 5 days a week', easy: 'Use a recumbent bike with a back rest, or foot pedals under a chair.',
     fig: ['M46 58H62M54 58L62 84M62 84H92M92 84L82 42H92M40 100H100', [68, 20], [68, 20], [['65 30 54 56', '65 30 54 56'], ['64 35 74 44 88 42', '64 35 74 44 88 42'], ['54 56 76 72 70 94', '54 56 80 58 72 76'], ['54 56 80 58 72 76', '54 56 76 72 70 94']]] },
-  sitstand: { n: 'Sit to stand', t: 's', no: { joint: 'it loads the knees and hips' }, how: ['Sit near the front of a sturdy chair that cannot slide, feet flat.', 'Lean forward a little, breathe out and stand up.', 'Breathe in and sit down slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Push up with your hands, or add a firm cushion.',
+  sitstand: { n: 'Sit to stand', t: 's', no: { joint: 'it loads the knees and hips' }, how: ['Sit near the front of a sturdy chair that cannot slide, feet flat.', 'Lean forward a little, breathe out and stand up.', 'Breathe in and sit down slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Push up with your hands, or add a firm cushion.', hard: 'Cross your arms on your chest and take 3 seconds to sit down.',
     fig: [CHAIR, [50, 22], [76, 16], [['50 32 50 64', '76 26 76 58'], ['50 40 62 48 74 44', '76 34 88 42 98 38'], ['50 64 74 64 74 98', '76 58 77 78 74 98']]] },
   wallpush: { n: 'Wall push-up', t: 's', no: { deye: 'pushing can raise pressure in the eyes' }, how: ['Stand an arm\u2019s length from a wall, hands flat at chest height.', 'Breathe in and bend your elbows toward the wall.', 'Breathe out and push back. Never hold your breath.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Stand closer to the wall.',
     fig: [WALL, [64, 22], [80, 25], [['60 31 50 62', '75 33 60 62'], ['59 35 80 36 99 36', '74 37 82 50 99 38'], ['50 62 45 80 40 98', '60 62 50 80 40 98']]] },
@@ -946,7 +948,7 @@ const EX = {
     fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 64 74 72 98 92', '50 64 74 72 98 92'], ['50 40 66 48 82 52', '50 40 36 52 54 56'], ['82 52 98 90', '54 56 98 90']]] },
   legext: { n: 'Seated knee straightening', t: 's', gentle: 1, how: ['Sit tall with your back supported.', 'Slowly straighten one knee and hold for 1 second.', 'Lower it slowly, then change legs.'], dose: '8 to 12 times each leg, 2 or 3 days a week', easy: 'Straighten only halfway.',
     fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 40 58 52 62 62', '50 40 58 52 62 62'], SHIN, ['50 64 74 64 74 98', '50 64 74 64 104 58']]] },
-  heel: { n: 'Heel raises', t: 's', no: { dneu: 'your feet may not feel well enough to balance', joint: 'it loads the ankles and knees' }, how: ['Stand behind a sturdy chair or at a counter and hold on.', 'Breathe out and rise onto your toes.', 'Hold for 1 second and lower slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Do it sitting down.',
+  heel: { n: 'Heel raises', t: 's', no: { dneu: 'your feet may not feel well enough to balance', joint: 'it loads the ankles and knees' }, how: ['Stand behind a sturdy chair or at a counter and hold on.', 'Breathe out and rise onto your toes.', 'Hold for 1 second and lower slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Do it sitting down.', hard: 'Rise on one foot at a time.',
     fig: ['M84 100V44M84 66H106V100', [56, 20], [56, 12], [['56 30 56 58', '56 22 56 50'], ['56 36 68 48 84 46', '56 28 68 42 84 46'], ['56 58 57 78 56 98', '56 50 57 70 56 90'], ['56 98 68 98', '56 90 68 98']]] },
   balance: { n: 'Stand on one foot', t: 'o', no: { fall: 'you could fall: do it only with a physical therapist or helper', dneu: 'your feet may not feel well enough to balance' }, how: ['Hold a counter or sturdy chair the whole time.', 'Lift one foot and hold for up to 10 seconds.', 'Change feet.'], dose: '5 times each foot, most days', easy: 'Keep the toes of the other foot on the floor.',
     fig: ['M84 100V44M84 66H106V100', [56, 18], [56, 18], [['56 28 56 58', '56 28 56 58'], ['56 34 68 46 84 46', '56 34 68 46 84 46'], ['56 58 56 78 56 98', '56 58 56 78 56 98'], ['56 58 54 78 54 98', '56 58 44 72 32 82']]] },
@@ -956,6 +958,24 @@ const EX = {
     fig: [CHAIR, [53, 22], [50, 21], [SEAT, SHIN, ['50 38 60 50 62 60', '50 38 40 50 52 58']]] },
   calf: { n: 'Calf stretch at the wall', t: 'o', gentle: 1, no: { fall: 'you stand in a split stance: do it with a helper' }, how: ['Put both hands on a wall, one foot behind the other.', 'Keep the back heel down and lean forward until you feel a stretch.', 'Hold for 15 to 30 seconds. Do not bounce.'], dose: '2 to 4 times each leg, 2 or 3 days a week', easy: 'Sit and pull your toes toward you.',
     fig: [WALL, [66, 24], [74, 26], [['63 33 56 62', '71 35 62 63'], ['62 38 80 40 99 38', '70 40 84 46 99 38'], ['56 62 70 78 72 98', '62 63 78 78 72 98'], ['56 62 44 80 32 98', '62 63 48 80 32 98']]] },
+  slr: { n: 'Straight leg raise, lying', t: 's', how: ['Lie on your back on a bed or mat, one knee bent, the other leg straight.', 'Tighten the front of the straight thigh, breathe out and lift that leg to the height of the bent knee.', 'Hold for 3 seconds and lower slowly. Then change legs.'], dose: '8 to 12 times each leg, 2 or 3 days a week', easy: 'Lift only a few inches, or do the seated knee straightening instead.', hard: 'Hold for 5 seconds at the top.',
+    fig: ['M22 100H114', [28, 88], [28, 88], [['38 92 68 92', '38 92 68 92'], ['42 93 52 96 62 96', '42 93 52 96 62 96'], ['68 92 82 72 94 98', '68 92 82 72 94 98'], ['68 92 90 93 114 94', '68 92 88 78 108 64']]] },
+  pillow: { n: 'Pillow squeeze, seated', t: 's', gentle: 1, how: ['Sit tall with a firm pillow between your knees.', 'Breathe out and squeeze the pillow for 5 seconds. Keep breathing.', 'Relax slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Squeeze at half strength.', hard: 'Hold each squeeze for 10 seconds.',
+    fig: ['M48 98V60H88V98M60 62H76V78H60Z', [68, 18], [68, 18], [['68 28 68 58', '68 28 68 58'], ['68 36 54 46 54 58', '68 36 54 46 54 58'], ['68 36 82 46 82 58', '68 36 82 46 82 58'], ['68 58 46 68 48 98', '68 58 57 68 53 98'], ['68 58 90 68 88 98', '68 58 79 68 83 98']]] },
+  squat: { n: 'Mini squat at the counter', t: 's', no: { joint: 'it loads the knees, hips and back', fall: 'you could fall', dneu: 'your feet may not feel well enough to balance' }, how: ['Hold a counter or the back of a sturdy chair, feet as wide as your hips.', 'Bend your knees a little, as if starting to sit. Keep your knees over your feet and your heels down.', 'Breathe out, squeeze your buttocks and stand up.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Bend only an inch or two, with a chair behind you.', hard: 'Hold the low position for 3 seconds.',
+    fig: ['M88 100V44M88 66H108V100', [58, 18], [53, 27], [['58 28 58 58', '52 37 45 65'], ['58 34 70 46 88 46', '51 43 69 50 88 46'], ['58 58 59 78 58 98', '45 65 66 78 58 98'], ['58 98 70 98', '58 98 70 98']]] },
+  curl: { n: 'Standing leg curl', t: 's', no: { fall: 'you could fall', dneu: 'your feet may not feel well enough to balance' }, how: ['Stand and hold a counter or sturdy chair with both hands.', 'Keep your knees together. Breathe out and bring one heel up toward your buttock.', 'Hold for 1 second and lower slowly. Then change legs.'], dose: '8 to 12 times each leg, 2 or 3 days a week', easy: 'Lift the heel only halfway.', hard: 'Hold for 5 seconds, or add a light ankle weight.',
+    fig: ['M84 100V44M84 66H106V100', [56, 18], [56, 18], [['56 28 56 58', '56 28 56 58'], ['56 34 68 46 84 46', '56 34 68 46 84 46'], ['56 58 57 78 56 98', '56 58 57 78 56 98'], ['56 58 54 78 53 98', '56 58 54 79 30 76']]] },
+  bridge: { n: 'Bridge', t: 's', no: { deye: 'your head is lower than your hips' }, how: ['Lie on your back on a bed or mat, knees bent and feet flat.', 'Breathe out, squeeze your buttocks and lift your hips until your body is in a straight line.', 'Hold for 3 seconds and lower slowly. Do not arch your back.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Squeeze your buttocks and lift only an inch.', hard: 'Hold for 5 to 10 seconds. Keep breathing.',
+    fig: ['M22 100H114', [28, 88], [28, 88], [['38 92 66 93', '38 92 66 76'], ['42 94 54 97 64 97', '42 94 54 97 64 97'], ['66 93 84 70 92 98', '66 76 86 70 92 98']]] },
+  sidelift: { n: 'Side leg raise', t: 's', no: { fall: 'you could fall', dneu: 'your feet may not feel well enough to balance' }, how: ['Stand and hold a counter or sturdy chair.', 'Breathe out and lift one leg out to the side, toes pointing forward. Stay tall, do not lean.', 'Hold for 1 second and lower slowly. Then change legs.'], dose: '8 to 12 times each leg, 2 or 3 days a week', easy: 'Lift only a few inches.', hard: 'Hold for 3 to 5 seconds, or use a light band above the knees.',
+    fig: ['M28 100V48M28 68H46V100', [66, 18], [66, 18], [['66 28 66 58', '66 28 66 58'], ['66 34 48 46 28 48', '66 34 48 46 28 48'], ['66 34 76 46 74 58', '66 34 76 46 74 58'], ['66 58 63 78 63 98', '66 58 63 78 63 98'], ['66 58 71 78 71 98', '66 58 82 74 98 88']]] },
+  seatheel: { n: 'Seated heel raises', t: 's', gentle: 1, how: ['Sit tall, feet flat and knees above your ankles.', 'Press down through the front of your feet and lift both heels.', 'Hold for 1 second and lower slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Do one foot at a time.', hard: 'Press down on your knees with your hands as you lift.',
+    fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 40 58 52 68 60', '50 40 58 50 68 55'], ['50 64 74 64 74 97', '50 64 74 59 74 87'], ['74 97 88 98', '74 87 88 98']]] },
+  toe: { n: 'Toe raises', t: 's', no: { fall: 'you could tip backward', dneu: 'your feet may not feel well enough to balance' }, how: ['Stand and hold a counter or sturdy chair, feet as wide as your hips.', 'Keep your heels down and lift your toes toward your shins.', 'Hold for 1 second and lower slowly.'], dose: '8 to 12 times, 2 or 3 days a week', easy: 'Do it sitting down.', hard: 'Hold for 3 to 5 seconds at the top.',
+    fig: ['M88 100V44M88 66H108V100', [56, 18], [56, 18], [['56 28 56 58', '56 28 56 58'], ['56 34 70 46 88 46', '56 34 70 46 88 46'], ['56 58 57 78 56 97', '56 58 57 78 56 97'], ['56 97 73 98', '56 97 71 86']]] },
+  towel: { n: 'Towel curls', t: 's', gentle: 1, no: { dneu: 'a bare foot that cannot feel well can be hurt without you noticing' }, how: ['Sit with one bare foot on a small towel on the floor.', 'Curl your toes to pull the towel toward you, then let go.', 'Keep your heel down. Then change feet.'], dose: '8 to 12 times each foot, 2 or 3 days a week', easy: 'Curl your toes with no towel.', hard: 'Put a light can on the far end of the towel.',
+    fig: [CHAIR, [50, 22], [50, 22], [SEAT, ['50 40 58 52 68 60', '50 40 58 52 68 60'], ['50 64 72 64 72 97', '50 64 72 64 72 97'], ['72 97 80 96 88 96', '72 97 80 90 85 96'], ['88 99 98 99 114 99', '85 98 91 92 102 99']]] },
   purse: { n: 'Pursed-lip breathing', t: 'o', gentle: 1, how: ['Relax your neck and shoulders.', 'Breathe in slowly through your nose with your mouth closed.', 'Breathe out through pursed lips, as if blowing on hot soup, for longer than you breathed in.'], dose: 'A few minutes, several times a day, and whenever you are short of breath', easy: 'Lean forward with your arms on a table.',
     fig: [CHAIR, [50, 22], [50, 22], [SEAT, SHIN, ['50 40 60 52 70 62', '50 40 60 52 70 62'], ['62 24 64 24', '62 24 92 24'], ['62 28 64 28', '62 28 86 34']]] },
   belly: { n: 'Belly breathing', t: 'o', gentle: 1, how: ['Sit back with one hand on your belly.', 'Breathe in through your nose and let the belly rise.', 'Breathe out slowly through pursed lips and let it fall.'], dose: '5 to 10 minutes, once or twice a day', easy: 'Try it lying down with your knees bent, unless you are pregnant.',
@@ -965,7 +985,7 @@ const EX = {
 const EXORG = {
   heart: ['Regular movement makes the heart pump with less effort.', ['walk', 'cycle', 'seatmarch', 'band']], vessels: ['Moving helps lower blood pressure and improves cholesterol.', ['walk', 'cycle', 'sitstand', 'band']],
   pancreas: ['Working muscles take up sugar, during the exercise and for hours after.', ['aftermeal', 'walk', 'sitstand', 'band']], lungs: ['Breathing exercises ease breathlessness. They do not raise a low oxygen level by themselves.', ['purse', 'belly', 'walk']],
-  muscles: ['Strength work keeps muscle and makes daily tasks easier.', ['sitstand', 'wallpush', 'band', 'legext']], bones: ['Bones get stronger when they carry weight, and balance prevents falls.', ['walk', 'sitstand', 'heel', 'band', 'balance']],
+  muscles: ['Strength work keeps muscle and makes daily tasks easier.', ['sitstand', 'wallpush', 'band', 'legext', 'squat', 'bridge', 'heel', 'seatheel']], bones: ['Bones get stronger when they carry weight, and balance prevents falls.', ['walk', 'sitstand', 'heel', 'band', 'balance']],
   nerves: ['Movement keeps the ankles loose and trains balance. It does not repair a damaged nerve.', ['ankle', 'posture', 'calf', 'walk', 'balance']], brain: ['Regular activity supports memory, mood and blood flow.', ['walk', 'seatmarch', 'balance']],
   liver: ['Exercise lowers liver fat, even without weight loss.', ['walk', 'cycle', 'band']], gut: ['A gentle walk helps the bowels move.', ['aftermeal', 'belly']],
   kidneys: ['Exercise helps the kidneys by lowering blood pressure and blood sugar.', ['walk', 'cycle', 'band', 'legext']],
@@ -1000,19 +1020,61 @@ function exGate(p) {
   if (L('uric')?.r.side === 'high') care.push('During a gout attack, rest the joint. Start again when the pain is gone.');
   return { stop, care, gentle };
 }
+function exSort(list, f, g, ok, out) { for (const id of list) { const e = EX[id], bad = Object.keys(e.no || {}).find(x => f.includes(x)); if (bad) out.push([e.n, `${e.no[bad]} (Profile: ${FLAGS[bad]})`]); else if (g.gentle && !e.gentle) out.push([e.n, 'it is harder; ask your doctor before trying it']); else ok.push(id); } }
 /* The exercises for one body part that suit this person; out = left out, with the reason */
 function exPlan(org, p) {
   const [lead, list] = EXORG[org], g = exGate(p), f = p.flags || [], ok = [], out = []; if (g.stop.length) return { lead, ...g, ok, out };
-  for (const id of list) { const e = EX[id], bad = Object.keys(e.no || {}).find(x => f.includes(x)); if (bad) out.push([e.n, `${e.no[bad]} (Profile: ${FLAGS[bad]})`]); else if (g.gentle && !e.gentle) out.push([e.n, 'it is harder; ask your doctor before trying it']); else ok.push(id); }
+  exSort(list, f, g, ok, out);
   if (!ok.length) ok.push('seatmarch'); return { lead, ...g, ok, out };
 }
 /* Minutes of aerobic activity in the last 7 days against the 150 a week for adults, plus days with strength work (goal 2) */
 function exWeek(p, now) {
-  const d = new Date(now), from = dayStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6)), to = dayStr(d), es = live(p).filter(e => e.t.slice(0, 10) >= from && e.t.slice(0, 10) <= to), a = es.filter(e => e.vals.ex != null).map(e => e.vals.ex).reverse(), sum = a.reduce((x, y) => x + y, 0), sd = new Set(es.filter(e => e.vals.exs != null).map(e => e.t.slice(0, 10))).size, pct = Math.round(sum / 150 * 100);
+  const d = new Date(now), from = dayStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6)), to = dayStr(d), es = live(p).filter(e => e.t.slice(0, 10) >= from && e.t.slice(0, 10) <= to), a = es.filter(e => e.vals.ex != null).map(e => e.vals.ex).reverse(), sum = a.reduce((x, y) => x + y, 0), sd = new Set(es.filter(e => e.vals.exs != null || e.vals.legs != null).map(e => e.t.slice(0, 10))).size, pct = Math.round(sum / 150 * 100);
   return { sum, pct, sd, n: a.length, why: `${a.length > 1 ? (a.length > 8 ? `${a.length} entries added up` : a.join(' + ')) + ' = ' : ''}${sum} minutes in the last 7 days; ${sum} / 150 = ${pct}%` };
 }
 
-/* ---- videos and reading: [topics, kind v = YouTube video | r = web page | p = publication, title, who, address]. Every address was opened and its owner checked on 2026-12-22 ---- */
+/* ---- rebuild leg muscle. LEGS = [name, muscles, seated or lying list, standing list]. Level 1 = seated or lying, 1 set; 2 = standing with support, 2 sets; 3 = the harder version, 3 sets ---- */
+const LEGS = {
+  thighs: ['Thighs', 'Front (quadriceps), back (hamstrings) and inner thigh. They get you out of a chair and up stairs.', ['legext', 'slr', 'pillow'], ['sitstand', 'squat', 'curl']],
+  hips: ['Hips and buttocks', 'They keep you upright and steady when you walk.', ['bridge', 'seatmarch'], ['sidelift', 'bridge']],
+  calves: ['Calves', 'They push you forward and help move blood back up from the legs.', ['seatheel', 'ankle'], ['heel', 'calf']],
+  feet: ['Feet and shins', 'They lift the toes so you do not trip.', ['towel', 'ankle'], ['toe', 'towel']],
+};
+const LEGLV = ['', 'Seated or lying down', 'Standing with support', 'Stronger'], LEGEX = [...new Set(Object.values(LEGS).flatMap(x => [...x[2], ...x[3]]))].filter(i => EX[i].t === 's');
+function legPlan(area, p) {
+  const [name, lead, sit, stand] = LEGS[area], g = exGate(p), f = p.flags || [], ok = [], out = [], bad = ['fall', 'dneu'].find(x => f.includes(x));
+  const cap = bad ? `Profile: ${FLAGS[bad]}` : g.gentle ? 'you need your doctor\u2019s OK first' : '', max = cap ? 1 : 3, lv = Math.min(p.leg || 1, max), r = { name, lead, ...g, cap, max, lv, sets: lv, ok, out }; if (g.stop.length) return r;
+  exSort(lv === 1 ? sit : stand, f, g, ok, out); if (lv > 1 && !ok.some(i => EX[i].t === 's')) exSort(sit.filter(i => !ok.includes(i)), f, g, ok, out);
+  if (!ok.length) ok.push('seatmarch'); return r;
+}
+/* Leg days and sets in the last 7 days. 2 days is the least that counts, 3 is the goal; a day of rest in between */
+function legWeek(p, now) {
+  const d = new Date(now), day = n => dayStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n)), es = live(p).filter(e => e.vals.legs != null && e.t.slice(0, 10) <= day(0)), wk = es.filter(e => e.t.slice(0, 10) >= day(6)), by = new Map();
+  for (const e of [...wk].reverse()) by.set(e.t.slice(0, 10), (by.get(e.t.slice(0, 10)) || 0) + e.vals.legs);
+  const n = [...by.values()], sets = n.reduce((a, b) => a + b, 0), last = es[0] ? es[0].t.slice(0, 10) : '', state = last === day(0) ? 'done' : last === day(1) ? 'rest' : 'go';
+  return { days: n.length, sets, state, pct: Math.min(100, Math.round(n.length / 3 * 100)), why: n.length ? `${n.join(' + ')}${n.length > 1 ? ` = ${sets}` : ''} set${sets === 1 ? '' : 's'} on ${n.length} day${n.length === 1 ? '' : 's'} in the last 7 days; ${n.length} / 3 days = ${Math.round(n.length / 3 * 100)}%` : 'No leg sets logged in the last 7 days.' };
+}
+/* CDC STEADI, 30-second chair stand: [from age, men, women]; fewer than this is below average */
+const CHAIRAVG = [[60, 14, 12], [65, 12, 11], [70, 12, 10], [75, 11, 10], [80, 10, 9], [85, 8, 8], [90, 7, 4]];
+function chairRate(n, p, t) {
+  const age = ageOf(p, t ? new Date(t) : new Date()); if (age == null || !p.sex) return { low: null, why: 'Add birth date and sex in Profile to compare it with your age group.' };
+  if (age < 60 || age > 94) return { low: null, why: `The CDC table covers ages 60 to 94, and you are ${age}. Compare with your own last result.` };
+  const r = CHAIRAVG.filter(x => x[0] <= age).pop(), c = r[p.sex === 'M' ? 1 : 2], low = n < c;
+  return { low, why: `${n} is ${low ? 'under' : 'not under'} ${c}, the CDC line for ${p.sex === 'M' ? 'men' : 'women'} ${r[0]} to ${r[0] + 4}: ${low ? 'below average' : 'average or better'}.` };
+}
+function calfRate(cm, p, t) {
+  const age = ageOf(p, t ? new Date(t) : new Date()); if (!p.sex || age == null || age < 18) return { low: null, why: !p.sex || age == null ? 'Add birth date and sex in Profile to compare it.' : 'This is for adults.' };
+  const c = p.sex === 'M' ? 34 : 33, low = +cm.toFixed(1) < c, i = p.wu !== 'kg';
+  return { low, why: `${i ? `${trim((cm / 2.54).toFixed(1))} in x 2.54 = ` : ''}${cm.toFixed(1)} cm, ${low ? 'under' : 'not under'} the ${c} cm line for ${p.sex === 'M' ? 'men' : 'women'}${low ? ': can be a sign of low muscle' : ''}.` };
+}
+/* Why this person should not time the chair test alone, or '' */
+function chairNo(p) {
+  const g = exGate(p), f = p.flags || []; if (g.stop.length) return g.stop[0]; const bad = ['fall', 'dneu', 'joint', 'preg'].find(x => f.includes(x));
+  return bad ? `Do this one only with your doctor or physical therapist (Profile: ${FLAGS[bad]}).` : g.gentle ? 'Ask your doctor before you do this test.' : '';
+}
+const LEGDOC = ['The muscle loss came on fast, or you do not know why.', 'One leg is thinner or weaker than the other.', 'You are losing weight without trying.', 'You also have numbness, new weakness, trouble swallowing or frequent falls.', 'You had a hip, knee or back operation: do only the moves your surgeon or therapist allows.'];
+
+/* ---- videos and reading: [topics, kind v = YouTube video | r = web page | p = publication, title, who, address]. Every address was opened and its owner checked on 2026-12-22 (leg pages 2026-12-26) ---- */
 const TOPICS = { all: 'Everything', ex: 'Exercise', food: 'Food and drinks', sugar: 'Blood sugar', heart: 'Heart and blood pressure', chol: 'Cholesterol', kidney: 'Kidneys', liver: 'Liver', lungs: 'Lungs', bones: 'Bones and gout', blood: 'Anemia', thyroid: 'Thyroid', nerves: 'Nerves', herbs: 'Herbs and supplements' };
 const yt = id => 'https://www.youtube.com/watch?v=' + id;
 const LINKS = [
@@ -1032,6 +1094,8 @@ const LINKS = [
   ['chol', 'r', 'Cholesterol', 'MedlinePlus (NIH)', 'https://medlineplus.gov/cholesterol.html'], ['liver', 'r', 'Liver Disease', 'NIDDK (NIH)', 'https://www.niddk.nih.gov/health-information/liver-disease'], ['lungs', 'r', 'Breathing Exercises', 'American Lung Association', 'https://www.lung.org/lung-health-diseases/wellness/breathing-exercises'],
   ['bones', 'r', 'Osteoporosis', 'NIAMS (NIH)', 'https://www.niams.nih.gov/health-topics/osteoporosis'], ['bones', 'r', 'Gout', 'NIAMS (NIH)', 'https://www.niams.nih.gov/health-topics/gout'], ['blood', 'r', 'Anemia', 'MedlinePlus (NIH)', 'https://medlineplus.gov/anemia.html'], ['thyroid', 'r', 'Thyroid Patient Information', 'American Thyroid Association', 'https://www.thyroid.org/thyroid-information/'],
   ['herbs', 'r', 'Herbs at a Glance', 'NCCIH (NIH)', 'https://www.nccih.nih.gov/health/herbsataglance'], ['herbs food', 'r', 'Green Tea: Usefulness and Safety', 'NCCIH (NIH)', 'https://www.nccih.nih.gov/health/green-tea'], ['food', 'r', 'Potassium', 'MedlinePlus (NIH)', 'https://medlineplus.gov/potassium.html'],
+  ['ex bones', 'r', 'Knee Conditioning Program (thigh, hip and calf exercises)', 'American Academy of Orthopaedic Surgeons', 'https://www.orthoinfo.org/en/recovery/knee-conditioning-program/'], ['ex nerves', 'r', 'Foot and Ankle Conditioning Program', 'American Academy of Orthopaedic Surgeons', 'https://www.orthoinfo.org/en/recovery/foot-and-ankle-conditioning-program/'],
+  ['ex', 'r', 'Strength Exercises', 'NHS (United Kingdom)', 'https://www.nhs.uk/live-well/exercise/strength-exercises/'], ['ex', 'r', 'Muscle Atrophy (muscle loss)', 'MedlinePlus (NIH)', 'https://medlineplus.gov/ency/article/003188.htm'],
   ['ex', 'p', 'Physical Activity Guidelines for Americans, 2nd edition (PDF)', 'US Department of Health and Human Services', 'https://health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf'], ['ex sugar', 'p', 'Physical Activity/Exercise and Diabetes: position statement (2016)', 'Diabetes Care', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6908414/'], ['sugar herbs', 'p', 'Safety and Efficacy of Dietary Supplements for Diabetes (2021)', 'Diabetes Spectrum', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7887529/'],
   ['liver food', 'p', 'Coffee Consumption and Liver Stiffness (2022)', 'Clinical Gastroenterology and Hepatology', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8983790/'], ['kidney food', 'p', 'Black Tea and Kidney Stone Risk Factors (2021)', 'Nutrients', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8708000/'],
 ];
@@ -1146,23 +1210,24 @@ function calcs(p, now) {
 const localStamp = ms => { const d = new Date(ms); return `${dayStr(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 
 /* ---- trends ---- */
+const XK = { wt: ['Weight', p => p.wu], chair: ['Chair stands in 30 seconds', () => 'stands'], calf: ['Calf size', p => p.wu === 'kg' ? 'cm' : 'in'] };      // charted, but not a lab test
 function series(key, p, days, now) {                   // oldest first
   const from = days ? localStamp(now - days * DAY) : '';
-  return live(p).filter(e => e.t >= from).map(e => { let v = key === 'wt' ? e.vals.wt ?? null : valueOf(key, e.vals); if (v != null && key === 'wt' && p.wu === 'kg') v /= LB; return { t: e.t, ms: new Date(e.t).getTime(), v: key === 'wt' && v != null ? +v.toFixed(1) : v }; }).filter(x => x.v != null).reverse();
+  return live(p).filter(e => e.t >= from).map(e => { let v = XK[key] ? e.vals[key] ?? null : valueOf(key, e.vals); if (v != null && key === 'wt' && p.wu === 'kg') v /= LB; if (v != null && key === 'calf' && p.wu !== 'kg') v /= 2.54; return { t: e.t, ms: new Date(e.t).getTime(), v: XK[key] && v != null ? +v.toFixed(1) : v }; }).filter(x => x.v != null).reverse();
 }
 const lines = (key, pts) => key === 'bp' ? [['Upper', pts.map(x => x.v.sys)], ['Lower', pts.map(x => x.v.dia)]] : [['', pts.map(x => x.v)]];
 function yScale(key, pts, p) {
-  const t = key === 'wt' ? {} : key === 'bp' ? { marks: [120, 80] } : limits(key, p), vals = [...lines(key, pts).flatMap(l => l[1]), ...(t.marks || [t.lo, t.hi].filter(x => x != null && x !== 100 || key !== 'spo2' && x != null))];
+  const t = XK[key] ? {} : key === 'bp' ? { marks: [120, 80] } : limits(key, p), vals = [...lines(key, pts).flatMap(l => l[1]), ...(t.marks || [t.lo, t.hi].filter(x => x != null && x !== 100 || key !== 'spo2' && x != null))];
   let a = Math.min(...vals), b = Math.max(...vals); const pad = (b - a || Math.abs(b) * .1 || 1) * .12; a = Math.max(0, a - pad); b += pad; if (key === 'spo2') b = Math.min(100, b);
   const raw = (b - a) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= raw), ticks = [];
   for (let i = Math.ceil(a / step); i * step <= b + 1e-9; i++) ticks.push(+(i * step).toFixed(6));
-  return { a, b, ticks, marks: t.marks || [], band: t.marks || key === 'wt' ? null : [Math.max(a, t.lo ?? a), Math.min(b, t.hi ?? b)] };
+  return { a, b, ticks, marks: t.marks || [], band: t.marks || XK[key] ? null : [Math.max(a, t.lo ?? a), Math.min(b, t.hi ?? b)] };
 }
-const showV = (key, v) => key === 'bp' ? `${v.sys}/${v.dia}` : key === 'wt' ? trim(v) : fmt(v, TESTS[key].dec);
+const showV = (key, v) => key === 'bp' ? `${v.sys}/${v.dia}` : XK[key] ? trim(v) : fmt(v, TESTS[key].dec);
 const day3 = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }).replace(/, (\d\d)$/, " '$1");
 const signed = (x, d) => { const n = +x.toFixed(d ?? 1); return (n > 0 ? '+' : n < 0 ? '-' : '') + trim(Math.abs(n)); };
 function change(key, pts) {
-  if (pts.length < 2) return ''; const [a, b] = pts.slice(-2), d = key === 'wt' ? 1 : TESTS[key].dec;
+  if (pts.length < 2) return ''; const [a, b] = pts.slice(-2), d = XK[key] ? 1 : TESTS[key].dec;
   return key === 'bp' ? `${signed(b.v.sys - a.v.sys)} / ${signed(b.v.dia - a.v.dia)} since ${day3(a.t)}` : `${showV(key, b.v)} - ${showV(key, a.v)} = ${signed(b.v - a.v, d) || '0'} since ${day3(a.t)}`;
 }
 
@@ -1262,7 +1327,7 @@ function cleanProfiles(list) {
       date: x.date, time: x.time, before: REMIND.map(q => q[0]).filter(b => arr(x.before).includes(b)), name: str(x.name, 60), place: str(x.place, 80), note: str(x.note, 200) })),
     doses: arr(p.doses).filter(x => x && id(x.id) && id(x.med) && stamp.test(x.t || '') && ['taken', 'skipped'].includes(x.s)).map(x => ({ id: x.id, m: num(x.m) ? x.m : 0, del: !!x.del, med: x.med, t: x.t, s: x.s, at: num(x.at) ? x.at : 0 })),
     id: p.id, m: num(p.m) ? p.m : 0, del: !!p.del, sample: !!p.sample, name: String(p.name || 'No name').slice(0, 40), sex: ['M', 'F'].includes(p.sex) ? p.sex : '',
-    birth: /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '', wu: p.wu === 'kg' ? 'kg' : 'lb', ht: num(p.ht) && p.ht >= 90 && p.ht <= 250 ? p.ht : null, ask: str(p.ask, 1500), flags: (Array.isArray(p.flags) ? p.flags : []).filter(f => Object.hasOwn(FLAGS, f)),
+    birth: /^\d{4}-\d{2}-\d{2}$/.test(p.birth || '') ? p.birth : '', wu: p.wu === 'kg' ? 'kg' : 'lb', leg: [2, 3].includes(p.leg) ? p.leg : 1, ht: num(p.ht) && p.ht >= 90 && p.ht <= 250 ? p.ht : null, ask: str(p.ask, 1500), flags: (Array.isArray(p.flags) ? p.flags : []).filter(f => Object.hasOwn(FLAGS, f)),
     ranges: Object.fromEntries(Object.entries(p.ranges || {}).filter(([k, r]) => Object.hasOwn(TESTS, k) && r).map(([k, r]) => [k, { lo: num(r.lo) ? r.lo : null, hi: num(r.hi) ? r.hi : null }])),
     entries: (Array.isArray(p.entries) ? p.entries : []).filter(e => e && id(e.id) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(e.t || '')).map(e => ({
       id: e.id, t: e.t, m: num(e.m) ? e.m : 0, del: !!e.del, kind: e.kind === 'daily' ? 'daily' : 'lab', note: String(e.note || '').slice(0, 300),
@@ -1316,7 +1381,7 @@ function ringWords(ev, d) {
 }
 /* ---- CSV: one person per file, opens in a spreadsheet. toCSV writes it, readCSV checks every row, planImport works out what would change ---- */
 const CSVCOLS = ['Type', 'Date', 'Time', 'Item', 'Value', 'Unit', 'Low', 'High', 'Per dose', 'Left', 'Times or reminders', 'Days', 'On', 'Note', 'Do not change'];
-const CSVX = { sys: ['Blood pressure, top number', 'mmHg'], dia: ['Blood pressure, bottom number', 'mmHg'], wt: ['Weight', 'lb'], ex: ['Exercise', 'min'], exs: ['Strength exercise', 'min'] };
+const CSVX = { sys: ['Blood pressure, top number', 'mmHg'], dia: ['Blood pressure, bottom number', 'mmHg'], wt: ['Weight', 'lb'], ex: ['Exercise', 'min'], exs: ['Strength exercise', 'min'], legs: ['Leg exercise sets', 'sets'], chair: ['Chair stands in 30 seconds', 'stands'], calf: ['Calf size', 'cm'] };
 const plain = t => t.replace(/₂/g, '2').replace(/³/g, '^3').replace(/[µμ]/g, 'u').replace(/×/g, 'x');
 const csvName = k => CSVX[k] ? CSVX[k][0] : plain(TESTS[k].name), csvUnit = k => CSVX[k] ? CSVX[k][1] : plain(TESTS[k].unit);
 const low = t => plain(String(t)).toLowerCase().replace(/[^a-z0-9/%]/g, ''), unitOf = t => low(t).replace(/^x/, '');
@@ -1331,7 +1396,7 @@ function toCSV(p) {
   const rows = [HEAD, ABOUT('Jachbit 2026. No password: anyone with this file can read it.')], add = r => rows.push(r), yes = b => b ? 'Yes' : 'No';
   const keep = o => Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${v}`).join('; '), list = k => (p[k] || []).filter(x => !x.del);
   const plan = x => ({ 'Times or reminders': x.times.join('; '), Days: x.days.map(d => DAYN[d]).join('; '), On: yes(x.on) }), f = (Item, Value, more) => add({ Type: 'Profile', Item, Value, ...more });
-  f('Name', guard(p.name), { 'Do not change': keep({ id: p.id, m: p.m, sample: p.sample ? 1 : '' }) }); f('Sex', p.sex === 'M' ? 'Male' : p.sex === 'F' ? 'Female' : ''); f('Birth date', p.birth); f('Weight unit', p.wu || 'lb'); f('Height', p.ht ?? '', { Unit: 'cm' });
+  f('Name', guard(p.name), { 'Do not change': keep({ id: p.id, m: p.m, sample: p.sample ? 1 : '' }) }); f('Sex', p.sex === 'M' ? 'Male' : p.sex === 'F' ? 'Female' : ''); f('Birth date', p.birth); f('Weight unit', p.wu || 'lb'); f('Height', p.ht ?? '', { Unit: 'cm' }); f('Leg exercise level', p.leg || 1);
   (p.flags.length ? p.flags.map(x => FLAGS[x]) : ['None']).forEach(x => f('Condition', x)); f('Questions for the doctor', guard(p.ask || ''));
   const rs = Object.entries(p.ranges).filter(([, r]) => r.lo != null || r.hi != null); rs.forEach(([k, r]) => add({ Type: 'My range', Item: csvName(k), Low: r.lo, High: r.hi, Unit: csvUnit(k) })); if (!rs.length) add({ Type: 'My range', Item: 'None' });
   live(p).forEach(e => { const ks = Object.keys(e.vals), base = { Type: e.kind === 'daily' ? 'Daily log' : 'Lab result', Date: e.t.slice(0, 10), Time: e.t.slice(11), 'Do not change': keep({ id: e.id, m: e.m }) };
@@ -1344,7 +1409,7 @@ function toCSV(p) {
 }
 const csvTemplate = () => csvText([HEAD, ABOUT('Jachbit 2026. Blank form for old results.'),
   ...['Fill in Date and Value for each result you have. Leave the other rows blank.', 'If you do not know the time, leave it blank. 12:00 PM is used.', 'Check that the unit matches your lab report. A row with a different unit is not added.', 'For more dates, copy the rows and paste them below.'].map(Note => ({ Type: 'Help', Note })),
-  ...[...CARDS, ...MORE].flatMap(([, ks]) => ks).flatMap(k => k === 'bp' ? ['sys', 'dia'] : [k]).map(k => ({ Type: 'Lab result', Item: csvName(k), Unit: csvUnit(k) })), ...['wt', 'ex', 'exs'].map(k => ({ Type: 'Daily log', Item: csvName(k), Unit: csvUnit(k) }))]);
+  ...[...CARDS, ...MORE].flatMap(([, ks]) => ks).flatMap(k => k === 'bp' ? ['sys', 'dia'] : [k]).map(k => ({ Type: 'Lab result', Item: csvName(k), Unit: csvUnit(k) })), ...Object.keys(CSVX).slice(2).map(k => ({ Type: 'Daily log', Item: csvName(k), Unit: csvUnit(k) }))]);
 function csvRows(text) {
   text = text.replace(/^\uFEFF/, '').replace(/^sep=.\r?\n/i, ''); const first = text.split(/\r?\n|\r/, 1)[0], sep = [',', ';', '\t'].map(c => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
   const out = []; let row = [], cell = '', q = false;
@@ -1398,6 +1463,7 @@ function readCSV(text, now = Date.now()) {
       else if (f === 'birthdate') { const x = v ? csvDate(v, dmy) : ''; const y = x && x > nowT.slice(0, 10) && /[^\d]\d{2}$/.test(v) ? realDay(+x.slice(0, 4) - 100, +x.slice(5, 7), +x.slice(8)) : x; if (y === null || y > nowT.slice(0, 10)) return bad(`Birth date: "${v}" is not a past date`); prof.birth = y; }
       else if (f === 'weightunit') { if (!['lb', 'kg'].includes(low(v))) return bad('Weight unit: use lb or kg'); prof.wu = low(v); }
       else if (f === 'height') { const x = v ? num(v) : null; if (v && !(x >= 90 && x <= 250) || v && unitOf(g('Unit')) !== 'cm') return bad('Height: use cm, 90 to 250'); prof.ht = x; }
+      else if (f === 'legexerciselevel') { if (!['1', '2', '3'].includes(v)) return bad('Leg exercise level: use 1, 2 or 3'); prof.leg = +v; }
       else if (f === 'condition') { if (low(v) === 'none') { prof.flags = prof.flags || []; return; } const k = Object.keys(FLAGS).find(q => low(FLAGS[q]) === low(v)); if (!k) { badFlag = true; return bad(`Condition: "${v}" is not on the list in Profile`); } prof.flags = [...new Set([...(prof.flags || []), k])]; }
       else if (f === 'questionsforthedoctor') prof.ask = v; else bad(`"${item}" is not a profile detail`); return;
     }
@@ -1426,7 +1492,7 @@ function planImport(here, got, id, now = Date.now()) {
   const clean = x => cleanProfiles([x])[0], base = here ? clean(here) : null, gone = !!(base && base.del), own = !base || gone || base.id === got.p.id, name = got.prof.name || (base && !gone ? base.name : 'New person');
   const file = clean({ ...got.p, ...got.prof, id: id || got.p.id, name, flags: got.prof.flags || [] }), out = base ? { ...base, del: false } : { ...file, m: got.prof.m || now, ...Object.fromEntries(LISTS.map(k => [k, []])) }, n = {}, nowT = stampOf(now); let details = false;
   if (gone) Object.assign(out, { ...file, m: now }, Object.fromEntries(LISTS.map(k => [k, base[k]])));
-  else if (base && own) { const f = Object.fromEntries(['name', 'sex', 'birth', 'wu', 'ht', 'ask', 'flags', 'ranges'].filter(k => got.prof[k] !== undefined).map(k => [k, file[k]])); if (got.badFlag) f.flags = [...new Set([...base.flags, ...file.flags])]; if (got.badRange) f.ranges = { ...base.ranges, ...file.ranges };
+  else if (base && own) { const f = Object.fromEntries(['name', 'sex', 'birth', 'wu', 'ht', 'leg', 'ask', 'flags', 'ranges'].filter(k => got.prof[k] !== undefined).map(k => [k, file[k]])); if (got.badFlag) f.flags = [...new Set([...base.flags, ...file.flags])]; if (got.badRange) f.ranges = { ...base.ranges, ...file.ranges };
     if (f.flags) f.flags.sort(); const old = Object.fromEntries(Object.keys(f).map(k => [k, k === 'flags' ? [...base.flags].sort() : base[k]]));
     if (!same(f, old) && (got.prof.m || 0) >= base.m) { Object.assign(out, f, { m: got.prof.m > base.m ? got.prof.m : now }); details = true; } }
   for (const k of LISTS) { const c = n[k] = { fresh: 0, changed: 0, same: 0, older: 0, deleted: 0 }, by = new Map(out[k].map(x => [x.id, x]));
@@ -1767,7 +1833,7 @@ const HOWTO = [
     () => people().some(p => p.sample) ? [['Remove sample data', 'unsample'], ['Create a profile', 'newprofile']] : me() ? [['Open my profile', 'profile']] : [['Create my profile', 'newprofile'], ['Try the sample person', 'sample']]],
   ['Add your results', () => `<ol><li><b>+ Lab results</b> is for the numbers on your lab report. Fill in only the ones you have.</li><li><b>+ Daily log</b> is for home checks: blood pressure, sugar, weight, oxygen and exercise minutes.</li><li>Check that the units match your report. A label beside the box rates the number as you type.</li><li>Made a mistake? Open <b>History</b>, then press Edit or Delete.</li><li>A result outside normal plays a chime and is spoken. In <b>Sound and voice</b> you can set the volume, choose a voice, make it private, or turn any test on or off.</li></ol>`, () => [['Add lab results', 'lab'], ['Add a daily log', 'daily'], ['Sound and voice', 'sound'], ['Open History', 'history']]],
   ['Read the colors', () => `<ul class="foods"><li>${pill(0)} In the usual range. Keep going.</li><li>${pill(1)} A little outside. Read the tips and bring it up at your next visit.</li><li>${pill(2)} Well outside. Call your doctor soon.</li><li>${pill(3)} Could be dangerous. Follow the instructions on the screen right away.</li></ul><p>Each result also shows which numbers belong to each level. If your doctor gave you your own range or target, add it in Profile.</p>`, () => [['Open my profile', 'profile']]],
-  ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li>Press the <b>feet</b> for a daily foot check, important with diabetes.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar. On a phone, press <b>More</b> to see every button.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
+  ['Explore the body', () => `<ol><li>Rings mark the body parts linked to a result outside normal. This does not mean the part is diseased.</li><li>Press a body part for a close-up, or press any result to see its effects, what to do and what to avoid.</li><li>Press the <b>feet</b> for a daily foot check, important with diabetes.</li><li><b>Foods and drinks</b>, <b>Exercise</b>, and <b>Videos and reading</b> are also in the top bar. On a phone, press <b>More</b> to see every button.</li><li>In <b>Exercise</b>, <b>Rebuild leg muscle</b> has moves for the thighs, hips, calves and feet, 3 levels, a leg week and a progress check.</li><li><b>Body lessons</b> show what sugar, potassium, iron and other nutrients do, with sliders and a quiz.</li><li><b>Pause motion</b>, under the body, stops all movement.</li></ol>`, () => [['Show me the body', 'gobody'], ['Foods and drinks', 'foods'], ['Exercise', 'exer'], ['Rebuild leg muscle', 'legs'], ['Body lessons', 'lessons'], ['Videos and reading', 'links']]],
   ['Medicines, alarms and appointments', () => `<ol><li>In <b>Medicines</b>, add each one with its times. Press Taken or Skip when it is due.</li><li>In <b>Alarms and appointments</b>, add reminders to check blood pressure or sugar, eat, or exercise, and add your doctor visits.</li><li>An alarm says the time and what it is for. To hear the time during the day too, turn on the <b>Talking clock</b> in <b>Sound and voice</b>.</li><li>Press anywhere on the page once so the browser allows sound.</li></ol><div class="box b1"><b>Alarms ring only while this page is open and the device is awake.</b> For anything you must not miss, also save the phone calendar file or set an alarm on your phone.</div>`, () => [['Medicines', 'meds'], ['Alarms and appointments', 'alarms'], ['Sound and voice', 'sound']]],
   ['Trends and Doctor PDF', () => `<ol><li><b>Trends</b> draws a chart once a test has 2 or more results. The green area is normal.</li><li><b>Doctor PDF</b> makes one page for your visit: results outside normal, trends, medicines and your questions.</li></ol>`, () => [['Trends', 'trends'], ['Doctor PDF', 'doctor']]],
   ['Family and other devices', () => `<ol><li>Press <b>+ Person</b> to add a family member. Switch people with the name box in the top bar.</li><li>Each phone or PC keeps its own data, so a new device starts empty. To move it, open <b>Backup and CSV</b>, save a file with a password, send it to the other device, and press <b>I have a file to restore</b> there.</li><li><b>Export CSV</b> saves one person in a file for Excel. It has no password, so keep it private.</li><li>Save a backup often. A lost password cannot be recovered.</li></ol>`, () => [['Add a person', 'newprofile'], ['Backup and CSV', 'data']]],
@@ -1796,13 +1862,13 @@ function exFig(id) {
   return `<svg class="fig" viewBox="16 0 104 104" role="img" aria-label="Drawing: ${esc(EX[id].n)}"><path class="fx" d="M20 100H116${fix}"/>${ghost}${limbs.map(l => `<polyline points="${l[0]}">${an('points', l[0], l[1])}</polyline>`).join('')}<circle cx="${a[0]}" cy="${a[1]}" r="8">${an('cx', a[0], b[0])}${an('cy', a[1], b[1])}</circle></svg>`;
 }
 const EXT = { a: 'Aerobic: counts toward your 150 minutes', s: 'Strength', o: 'Breathing, balance or stretching' };
-const exCard = id => { const e = EX[id]; return `<div class="box ex">${exFig(id)}<div><h3>${esc(e.n)}</h3><p class="small"><b>${EXT[e.t]}</b></p><ol>${e.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol><p><b>How much:</b> ${esc(e.dose)}.</p><p><b>Easier:</b> ${esc(e.easy)}</p><button class="btn" data-logex="${id}" style="margin-top:6px">Log it</button></div></div>`; };
+const exCard = (id, sets, hard) => { const e = EX[id], s = sets && e.t === 's'; return `<div class="box ex">${exFig(id)}<div><h3>${esc(e.n)}</h3><p class="small"><b>${EXT[e.t]}</b></p><ol>${e.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol><p><b>How much:</b> ${s ? `${sets} set${sets > 1 ? 's' : ''} of ` : ''}${esc(e.dose)}.${s && sets > 1 ? ' Rest 1 to 2 minutes between sets.' : ''}</p><p><b>Easier:</b> ${esc(e.easy)}</p>${s && hard && e.hard ? `<p><b>Harder:</b> ${esc(e.hard)}</p>` : ''}<button class="btn" data-logex="${id}" style="margin-top:6px">Log it</button></div></div>`; };
 const stopBox = g => `<div class="box b3" role="alert"><h3 class="c3">${ICON[3]} Do not exercise yet</h3>${ul(g.stop)}</div>`;
 const careBox = g => g.care.length ? `<div class="box b1"><h3>Before you start</h3>${ul(g.care)}</div>` : '';
 const weekBox = p => { const w = exWeek(p, Date.now()); return `<div class="box"><h3>Your week</h3><div class="bar7"><i style="width:${Math.min(100, w.pct)}%"></i></div><p><b>${w.sum} of 150 minutes (${w.pct}%)</b></p><p class="small">${esc(w.why)}</p><p>Strength days: <b>${w.sd} of 2</b></p><p class="small">150 minutes and 2 strength days a week are the CDC goal for most adults. Any amount is better than none; follow your doctor's limit if you have one.</p></div>`; };
 function exHTML(org, p) {
   const q = exPlan(org, p); if (q.stop.length) return stopBox(q);
-  return `<p>${esc(q.lead)}</p>${careBox(q)}${q.ok.map(exCard).join('')}${q.out.length ? `<div class="box b1"><h3>Left out for you</h3>${ul(q.out.map(([n, w]) => `${n}: ${w}.`))}</div>` : ''}<div class="box b2"><b>${STOPSIGNS}</b></div>`;
+  return `<p>${esc(q.lead)}</p>${org === 'muscles' ? '<button class="btn main" data-legs="thighs">Rebuild leg muscle: thighs, hips, calves, feet</button>' : ''}${careBox(q)}${q.ok.map(i => exCard(i)).join('')}${q.out.length ? `<div class="box b1"><h3>Left out for you</h3>${ul(q.out.map(([n, w]) => `${n}: ${w}.`))}</div>` : ''}<div class="box b2"><b>${STOPSIGNS}</b></div>`;
 }
 /* Short version under a result: which ones, and a button for the steps */
 function exBlock(key, side, level, p) {
@@ -1814,21 +1880,77 @@ function openExercise(sel = 'me') {
   const p = me() || blank, o = organLevels(p), g = exGate(p), chip = (v, t) => `<button class="chip${v === sel ? ' sel' : ''}" data-exer="${v}" aria-pressed="${v === sel}">${t}</button>`;
   const mine = Object.keys(ORGANS).filter(k => o[k].level).sort((a, b) => o[b].level - o[a].level);
   const body = sel !== 'me' ? `<h3>${esc(ORGANS[sel][0])}</h3>${exHTML(sel, p)}` : g.stop.length ? stopBox(g) : `${careBox(g)}${mine.length ? `<div><h3>Linked to your results</h3><div class="acts">${mine.map(k => `<button class="chip" data-exer="${k}">${esc(ORGANS[k][0])} ${pill(o[k].level)}</button>`).join('')}</div></div>` : '<p>No body part is linked to a result outside normal. Pick any part above.</p>'}<div class="box b2"><b>${STOPSIGNS}</b></div>`;
-  open('Exercise', `${me() ? weekBox(p) : ''}<div class="acts">${me() ? '<button class="btn main" data-logex="walk">+ Log exercise</button><button class="btn" data-act="exalarm">Set a reminder</button>' : ''}<button class="btn" data-link="ex">Exercise videos</button></div>
+  open('Exercise', `${me() ? weekBox(p) : ''}<div class="acts">${me() ? '<button class="btn main" data-logex="walk">+ Log exercise</button><button class="btn" data-act="exalarm">Set a reminder</button>' : ''}<button class="btn${me() ? '' : ' main'}" data-legs="thighs">Rebuild leg muscle</button><button class="btn" data-link="ex">Exercise videos</button></div>
     <div><h3>By body part</h3><div class="acts">${chip('me', 'My results')}${Object.keys(ORGANS).map(k => chip(k, ORGANS[k][0])).join('')}</div></div><div id="exbody" class="db in">${body}</div>`);
   dlg.querySelector('.chip.sel')?.focus({ preventScroll: true }); if (sel !== 'me') $('exbody').scrollIntoView({ block: 'start' });
 }
 function openLogEx(id = 'walk') {
   const p = me(); if (!p) return openProfile(true);
   open(`Log exercise: ${esc(p.name)}`, `<form id="exf" novalidate><div class="db" style="padding:0"><div class="two"><div class="field"><label for="x-k">Exercise</label><select id="x-k">${Object.entries(EX).map(([k, e]) => `<option value="${k}" ${k === id ? 'selected' : ''}>${esc(e.n)}</option>`).join('')}</select></div>
-    <div class="field"><label for="x-m">Minutes</label><input id="x-m" type="number" min="1" max="600" step="1" inputmode="numeric" value="10"></div>
+    <div class="field" id="x-sf"><label for="x-s">Sets done</label><input id="x-s" type="number" min="1" max="60" step="1" inputmode="numeric" value="${legPlan('thighs', p).sets}"></div>
+    <div class="field"><label for="x-m" id="x-ml">Minutes</label><input id="x-m" type="number" min="1" max="600" step="1" inputmode="numeric" value="10"></div>
     <div class="field"><label for="x-t">Date and time</label><input id="x-t" type="datetime-local" value="${localNow()}"></div><div class="field"><label for="x-n">How did it feel? (optional)</label><input id="x-n" maxlength="200"></div></div>
-    <p class="small">Walking, marching and cycling count toward 150 minutes a week. Strength counts as a strength day.</p><div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
+    <p class="small">Walking, marching and cycling count toward 150 minutes a week. Strength counts as a strength day. One set is 8 to 12 repetitions; for one-leg moves, both legs make one set.</p><div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
+  const kind = () => { const g = LEGEX.includes($('x-k').value); $('x-sf').hidden = !g; $('x-ml').textContent = g ? 'Minutes (optional)' : 'Minutes'; $('x-m').value = g ? '' : 10; }; $('x-k').onchange = kind; kind();
 }
 function saveEx() {
-  const p = me(), e = EX[$('x-k').value], m = Math.round(+$('x-m').value), t = $('x-t').value, nt = $('x-n').value.trim();
-  if (!(m >= 1 && m <= 600)) return void ($('err').textContent = 'Enter minutes from 1 to 600.'); if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t) || t > localNow()) return void ($('err').textContent = 'Check the date and time. It cannot be in the future.');
-  p.entries.push({ id: uid(), t, m: Date.now(), del: false, kind: 'daily', note: `${e.n}, ${m} min${nt ? '. ' + nt : ''}`.slice(0, 300), vals: e.t === 'a' ? { ex: m } : e.t === 's' ? { exs: m } : {} }); save(); render(); openExercise();
+  const p = me(), id = $('x-k').value, e = EX[id], g = LEGEX.includes(id), n = Math.round(+$('x-s').value), none = g && $('x-m').value === '' && !$('x-m').validity.badInput, m = none ? 0 : Math.round(+$('x-m').value), t = $('x-t').value, nt = $('x-n').value.trim();
+  if (g && !(n >= 1 && n <= 60)) return void ($('err').textContent = 'Enter sets from 1 to 60.');
+  if (!none && !(m >= 1 && m <= 600)) return void ($('err').textContent = 'Enter minutes from 1 to 600.'); if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t) || t > localNow()) return void ($('err').textContent = 'Check the date and time. It cannot be in the future.');
+  p.entries.push({ id: uid(), t, m: Date.now(), del: false, kind: 'daily', note: `${e.n}${g ? `, ${n} set${n > 1 ? 's' : ''}` : ''}${none ? '' : `, ${m} min`}${nt ? '. ' + nt : ''}`.slice(0, 300), vals: { ...(g ? { legs: n } : {}), ...(e.t === 'a' ? { ex: m } : e.t === 's' && !none ? { exs: m } : {}) } }); save(); render();
+  if (g) openLegs(Object.keys(LEGS).find(k => LEGS[k][2].includes(id) || LEGS[k][3].includes(id))); else openExercise();
+}
+/* ---- rebuild leg muscle ---- */
+const calfText = (cm, p) => p.wu === 'kg' ? `${trim((+cm).toFixed(1))} cm` : `${trim((cm / 2.54).toFixed(1))} in`;
+const LEGSHAPE = { hips: [[334, 540], [330, 570], [327, 600], [345, 604], [372, 604], [395, 618], [417, 634], [424, 618], [398, 596], [376, 564], [356, 536]], thighs: [[327, 612], [325, 660], [331, 715], [341, 765], [352, 782], [384, 782], [400, 768], [410, 730], [419, 685], [423, 648], [402, 630], [364, 612]],
+  calves: [[343, 846], [334, 882], [340, 938], [351, 1000], [383, 1000], [391, 940], [398, 888], [395, 848], [370, 838]], feet: [[352, 1034], [386, 1034], [391, 1062], [374, 1098], [345, 1103], [318, 1091], [318, 1075], [340, 1050]] };
+const legPic = sel => `<svg class="lv" viewBox="306 524 253 588" role="group" aria-label="Legs. Press a part to see its exercises."><use href="#bodypic"/>${Object.entries(LEGSHAPE).map(([k, q]) => `<g class="leg${k === sel ? ' on' : ''}" data-legs="${k}" tabindex="0" role="button" aria-pressed="${k === sel}" aria-label="${LEGS[k][0]}"><title>${LEGS[k][0]}</title><path d="${curve(q)}"/><path d="${curve(flip(q))}"/></g>`).join('')}</svg>`;
+const lastOf = (k, p) => live(p).find(e => e.vals[k] != null);
+function legProgress(p) {
+  const c = lastOf('chair', p), f = lastOf('calf', p), one = (k, e, big, r, more) => { const pts = series(k, p, 0, Date.now()); return `<div class="box"><h3>${XK[k][0]}</h3><p><b class="big">${big}</b> ${when(e.t)}</p><p class="small">${esc(r.why)}</p>${r.low ? `<p>${more}</p>` : ''}${pts.length > 1 ? `<p class="small"><b>Change:</b> ${change(k, pts)}</p>${chartBox(k, 0)}` : '<p class="small">A chart starts with the second result.</p>'}</div>`; };
+  return `<div id="legprog"><h3>Progress check, every 4 weeks</h3><p>See if the work is paying off: how many times you can stand up in 30 seconds, and the size of your calf.</p>${me() ? '<div class="acts"><button class="btn main" data-act="legcheck">Do the check</button></div>' : ''}
+    ${c ? one('chair', c, c.vals.chair, chairRate(c.vals.chair, p, c.t), 'A low score goes with a higher risk of falls. Tell your doctor, and keep a chair or counter within reach.') : ''}${f ? one('calf', f, calfText(f.vals.calf, p), calfRate(f.vals.calf, p, f.t), 'Mention it at your next visit. Swelling or body fat can make a calf look bigger than its muscle, and a small frame can make it look smaller.') : ''}</div>`;
+}
+function openLegs(area = 'thighs', go) {
+  const p = me() || blank, q = legPlan(area, p), w = legWeek(p, Date.now()), stop = q.stop.length, chip = k => `<button class="chip${k === area ? ' sel' : ''}" data-legs="${k}" aria-pressed="${k === area}">${LEGS[k][0]}</button>`;
+  const food = foodRank('pro', p, 6), say = { done: '<b>Done for today.</b> Rest these muscles tomorrow: they rebuild between sessions.', rest: '<b>Rest day.</b> You worked your legs yesterday. Walk or stretch today, and train again tomorrow.', go: '<b>Ready for a leg day.</b> Pick 1 or 2 moves from each area.' }[w.state];
+  open('Rebuild leg muscle', `${stop ? stopBox(q) : ''}<div class="lgrid legs"><div>${legPic(area)}<p class="small">Front view. The buttocks, hamstrings and calves are at the back of the lit part.</p></div><div class="db in">
+      <div class="acts">${Object.keys(LEGS).map(chip).join('')}</div><div><h3>${q.name}</h3><p>${q.lead}</p></div>
+      ${me() && !stop ? `<div class="box"><h3>Your level: ${q.lv} of 3</h3><p><b>${LEGLV[q.lv]}</b>: ${q.sets} set${q.sets > 1 ? 's' : ''} of 8 to 12 for each move.</p>${q.cap ? `<p>Only level 1 is offered here (${esc(q.cap)}).</p>` : `<p class="small">${q.lv < 3 ? 'Move up when 12 repetitions feel easy, with good form, in 2 sessions in a row.' : 'Go back a level if your form slips or you feel unsteady.'}</p><div class="acts" style="margin-top:6px">${q.lv < 3 ? `<button class="btn" data-legs="lv${q.lv + 1}" data-area="${area}">Move up to level ${q.lv + 1}</button>` : ''}${q.lv > 1 ? `<button class="btn" data-legs="lv${q.lv - 1}" data-area="${area}">Go back to level ${q.lv - 1}</button>` : ''}</div>`}</div>` : ''}
+      ${me() ? `<div class="box"><h3>Your leg week</h3><div class="bar7"><i style="width:${w.pct}%"></i></div><p><b>${w.days} of 3 days done</b>${w.days === 2 ? ' (2 is enough to count)' : ''}</p><p class="small">${w.why}</p>${stop ? '' : `<p>${say}</p>`}<div class="acts" style="margin-top:6px"><button class="btn" data-act="exalarm">Set a reminder</button></div></div>` : '<p><b>Create a profile</b> to save your level, sets and progress.</p>'}</div></div>
+    <div class="box b1"><h3>See your doctor first if</h3>${ul(LEGDOC)}</div>
+    <div id="legbody" class="db in">${stop ? '' : `${careBox(q)}<h3>Exercises: ${q.name}</h3>${q.ok.map(i => exCard(i, q.sets, q.lv === 3)).join('')}${q.out.length ? `<div class="box b1"><h3>Left out for you</h3>${ul(q.out.map(([n, x]) => `${n}: ${x}.`))}</div>` : ''}<p>Mild soreness for a day or two is normal. Sharp pain, or pain in a joint, means stop.</p>`}
+      <div class="box b2"><b>${STOPSIGNS}</b><p>One calf that is suddenly swollen, painful, warm or red can be a blood clot: do not exercise or rub it, and get medical care right away.</p></div></div>
+    ${legProgress(p)}
+    ${stop ? '' : `<div><h3>Protein foods to rebuild muscle</h3>${food.stop ? `<p>${esc(food.lead)}</p>` : `<p>Exercise tells the muscle to grow, and protein is what it is built from. Have some at each meal.</p><ul class="foods">${food.eat.map(i => foodRow(i, ['pro'], p)).join('')}</ul>${outList(food.out)}<div class="acts" style="margin-top:8px"><button class="btn" data-food="n:pro">More protein foods</button></div>${FOODNOTE}`}</div>`}
+    <div class="acts"><button class="btn" data-exer="me">All exercises</button><button class="btn" data-link="ex">Videos and reading</button></div>`);
+  drawCharts(); if (go) $('legbody').scrollIntoView({ block: 'start' }); (dlg.querySelector('.chip.sel') || dlg).focus({ preventScroll: true });
+}
+function setLegLevel(n, area) { const p = me(); p.leg = n; p.m = Math.max(Date.now(), p.m + 1); save(); openLegs(area); }
+let legT = 0;
+function openLegCheck() {
+  const p = me(); if (!p) return openProfile(true); const no = chairNo(p), kg = p.wu === 'kg';
+  open(`Leg progress check: ${esc(p.name)}`, `<form id="legf" novalidate><div class="db" style="padding:0">
+    <div class="box"><h3>1. Chair stands in 30 seconds</h3>${no ? `<p><b>Not now.</b> ${esc(no)}</p>` : `<div class="ex">${exFig('sitstand')}<div><ol><li>Use a sturdy chair with no arms, its back against a wall. Have someone stand beside you.</li><li>Sit in the middle, feet flat, arms crossed on your chest.</li><li>On Go, stand up fully and sit down again. Count each time you stand.</li><li>If you need your arms to stand, stop and write 0.</li><li>More than halfway up when time ends counts as one.</li></ol></div></div>
+      <div class="acts" style="margin-top:8px"><button type="button" class="btn" data-act="legtimer" id="legtimer">Start the 30 seconds</button></div><div class="big" id="cnt" role="status"></div><p class="small">You get 5 seconds to get ready, then a sound at Go and at Stop. Stop at once if you feel dizzy, breathless or unwell.</p>
+      <div class="field"><label for="k-c">Times you stood up</label><input id="k-c" type="number" min="0" max="60" step="1" inputmode="numeric"></div>`}</div>
+    <div class="box"><h3>2. Calf size</h3><ol style="padding-left:20px"><li>Sit with your knee bent and foot flat, before exercise.</li><li>Wrap a soft tape around the widest part of the calf, snug but not tight.</li><li>Use the same leg each time.</li></ol><div class="field" style="margin-top:8px"><label for="k-f">Calf, around the widest part (${kg ? 'cm' : 'inches'})</label><input id="k-f" type="number" step="any" min="0" inputmode="decimal"></div></div>
+    <p>Fill in one or both.</p><div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button><button type="button" class="btn" data-legs="thighs">Back</button></div></div></form>`);
+}
+function legTimer() {
+  const b = $('legtimer'), c = $('cnt'); clearInterval(legT); if (b.dataset.on) { delete b.dataset.on; b.textContent = 'Start the 30 seconds'; c.textContent = ''; return; }
+  chime(0); b.dataset.on = 1; b.textContent = 'Cancel'; const go = Date.now() + 5000; let was = '';
+  const step = () => { if (!c.isConnected || !dlg.open) return clearInterval(legT); const x = Date.now() - go, t = x < 0 ? `Get ready: ${Math.ceil(-x / 1000)}` : x < 30000 ? `Go! ${Math.ceil((30000 - x) / 1000)}` : 'Stop. Type how many times you stood up.';
+    if (t === was) return; if (x >= 0 && !was.startsWith('Go')) { if (x < 30000) chime(1); } if (x >= 30000) { chime(2); clearInterval(legT); delete b.dataset.on; b.textContent = 'Start again'; $('k-c').focus(); } was = c.textContent = t; };
+  step(); legT = setInterval(step, 100);
+}
+function saveLegCheck() {
+  const p = me(), vals = {}, a = $('k-c'), f = $('k-f'), fail = m => void ($('err').textContent = m);
+  if (a && a.validity.badInput || f.validity.badInput) return fail('Use numbers only.');
+  if (a && a.value !== '') { const n = +a.value; if (!Number.isInteger(n) || n < 0 || n > 60) return fail('Times you stood up: use a whole number from 0 to 60.'); vals.chair = n; }
+  if (f.value !== '') { const cm = +(p.wu === 'kg' ? +f.value : f.value * 2.54).toFixed(2); if (!(cm >= 15 && cm <= 80)) return fail(`Calf size looks impossible. Check that it is in ${p.wu === 'kg' ? 'cm' : 'inches'}.`); vals.calf = cm; }
+  if (!Object.keys(vals).length) return fail('Fill in at least one.');
+  p.entries.push({ id: uid(), t: localNow(), m: Date.now(), del: false, kind: 'daily', note: 'Leg progress check', vals }); save(); render(); openLegs(); dlg.querySelector('[data-act=legcheck]').scrollIntoView({ block: 'center' });
 }
 /* ---- videos and reading ---- */
 function openLinks(topic = 'all') {
@@ -1883,14 +2005,14 @@ function openFeet() {
     <div class="box"><h3>Daily foot check</h3>${ul(['Look at the top, the sole and between the toes for cuts, sores, blisters, redness or swelling. Use a mirror, or ask someone to look.', 'Wash them every day in warm, not hot, water. Dry well between the toes.', 'Wear shoes and socks all the time, even indoors, and check inside the shoes first.', 'Never try to cut corns or calluses yourself.'])}</div>
     <div class="box"><h3>At the clinic</h3><p>With diabetes, have a full foot exam at least once a year, including feeling and pulses.</p></div>
     <div class="box b2"><h3>Call your doctor right away</h3>${ul(['A cut, blister or bruise that does not start to heal after a few days.', 'Skin on the foot that becomes red, warm or painful.', 'A callus with dried blood inside, or an infection that turns black and smells bad.'])}</div>
-    <div class="acts"><button class="btn" data-les="sugar:3">Lesson: years of high sugar</button><button class="btn" data-exer="nerves">Exercises for nerves</button></div>`);
+    <div class="acts"><button class="btn" data-les="sugar:3">Lesson: years of high sugar</button><button class="btn" data-exer="nerves">Exercises for nerves</button><button class="btn" data-legs="feet">Strengthen feet and legs</button></div>`);
 }
 function openOrgan(k) {
   const p = me() || blank, o = organLevels(p)[k];
   const watch = Object.keys(TESTS).filter(t => ['low', 'high'].some(s => guide(t, s)?.org.includes(k)));
   open(ORGANS[k][0], `<div>${closeUp(k)}</div><p>${ORGANS[k][1]}</p>${o.from.length ? o.from.map(t => { const L = latest(t, p), g = guide(t, L.r.side); return `<div class="box b${L.r.level}"><b>${TESTS[t].name} ${show(t, L.v)} ${TESTS[t].unit}</b> ${pill(L.r.level, L.r.side ? ` (${L.r.side})` : '')}<p>${esc(g.fx)}</p><button class="btn" data-test="${t}" style="margin-top:8px">What to do and avoid</button></div>`; }).join('')
     : `<div class="box ${o.seen ? 'b0' : ''}"><b>${o.seen ? 'None of your latest results point to a problem here.' : 'No results yet for this part of the body.'}</b> This does not replace a check-up.</div>`}
-    <div class="acts"><button class="btn" data-exer="${k}">Exercises for this part</button><button class="btn" data-link="${ORGTOPIC[k]}">Videos and reading</button></div><div><h3>Tests that relate to it</h3><div class="acts">${watch.map(t => `<button class="chip" data-test="${t}">${TESTS[t].name}</button>`).join('')}</div></div>`);
+    <div class="acts">${k === 'muscles' ? '<button class="btn main" data-legs="thighs">Rebuild leg muscle</button>' : ''}<button class="btn" data-exer="${k}">Exercises for this part</button><button class="btn" data-link="${ORGTOPIC[k]}">Videos and reading</button></div><div><h3>Tests that relate to it</h3><div class="acts">${watch.map(t => `<button class="chip" data-test="${t}">${TESTS[t].name}</button>`).join('')}</div></div>`);
 }
 
 /* ---- trend charts ---- */
@@ -1900,8 +2022,8 @@ function drawCharts() { document.querySelectorAll('.chart').forEach(drawChart); 
 function drawChart(box) {
   const key = box.dataset.chart, p = me(), pts = series(key, p, +box.dataset.days, Date.now()), W = Math.max(240, box.clientWidth), H = 176, bp = key === 'bp';
   const S = yScale(key, pts, p), L = 10 + Math.max(...S.ticks.map(t => trim(t).length)) * 7, R = W - (bp ? 48 : 14), T = 12, B = H - 24, a = pts[0].ms, b = pts.at(-1).ms;
-  const X = m => b === a ? (L + R) / 2 : L + 6 + (m - a) / (b - a) * (R - L - 12), Y = v => B - (v - S.a) / (S.b - S.a) * (B - T), ls = lines(key, pts), unit = key === 'wt' ? p.wu : TESTS[key].unit;
-  box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${esc(`${key === 'wt' ? 'Weight' : TESTS[key].full}, ${pts.length} results, latest ${showV(key, pts.at(-1).v)} ${unit}. Use the left and right arrow keys to read each one.`)}">
+  const X = m => b === a ? (L + R) / 2 : L + 6 + (m - a) / (b - a) * (R - L - 12), Y = v => B - (v - S.a) / (S.b - S.a) * (B - T), ls = lines(key, pts), unit = XK[key] ? XK[key][1](p) : TESTS[key].unit;
+  box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${esc(`${XK[key] ? XK[key][0] : TESTS[key].full}, ${pts.length} results, latest ${showV(key, pts.at(-1).v)} ${unit}. Use the left and right arrow keys to read each one.`)}">
     ${S.band && S.band[1] > S.band[0] ? `<rect x="${L}" y="${Y(S.band[1])}" width="${R - L}" height="${Y(S.band[0]) - Y(S.band[1])}" fill="var(--b0)" opacity=".2"/>` : ''}
     ${S.ticks.map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" stroke-width="1" opacity=".45"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end">${trim(t)}</text>`).join('')}
     ${S.marks.map(m => `<line x1="${L}" x2="${R}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--l0)" stroke-width="1.5" stroke-dasharray="5 4"/>`).join('')}
@@ -1909,7 +2031,7 @@ function drawChart(box) {
     ${ls.map(([nm, v], i) => `<polyline fill="none" stroke="var(--s${i + 1})" stroke-width="2" stroke-linejoin="round" points="${v.map((q, j) => `${X(pts[j].ms)},${Y(q)}`).join(' ')}"/>${v.map((q, j) => pts.length <= 40 || j === v.length - 1 ? `<circle cx="${X(pts[j].ms)}" cy="${Y(q)}" r="4" fill="var(--s${i + 1})" stroke="var(--card)" stroke-width="2"/>` : '').join('')}${nm ? `<text x="${R + 4}" y="${Y(v.at(-1)) + 4}">${nm}</text>` : ''}`).join('')}
     <text x="${L}" y="${H - 6}">${day3(pts[0].t)}</text>${b > a ? `<text x="${R}" y="${H - 6}" text-anchor="end">${day3(pts.at(-1).t)}</text>` : ''}</svg><div class="tip"></div>`;
   const svg = box.firstElementChild, tip = box.lastElementChild, hair = svg.querySelector('.x'); let at = pts.length - 1;
-  const put = i => { at = i; const q = pts[i], x = X(q.ms), lv = key === 'wt' ? null : rate(key, q.v, p); hair.setAttribute('x1', x); hair.setAttribute('x2', x); hair.setAttribute('visibility', 'visible');
+  const put = i => { at = i; const q = pts[i], x = X(q.ms), lv = XK[key] ? null : rate(key, q.v, p); hair.setAttribute('x1', x); hair.setAttribute('x2', x); hair.setAttribute('visibility', 'visible');
     tip.innerHTML = `<b>${showV(key, q.v)} ${unit}</b> ${lv ? pill(lv.level) : ''}<br>${when(q.t)}`; tip.style.display = 'block'; tip.style.left = Math.max(0, Math.min(box.clientWidth - tip.offsetWidth, x - tip.offsetWidth / 2)) + 'px'; };
   const hide = () => { tip.style.display = 'none'; hair.setAttribute('visibility', 'hidden'); };
   svg.onpointermove = svg.onpointerdown = e => { const x = (e.clientX - svg.getBoundingClientRect().left) * W / svg.getBoundingClientRect().width; let i = 0; pts.forEach((q, j) => { if (Math.abs(X(q.ms) - x) < Math.abs(X(pts[i].ms) - x)) i = j; }); put(i); };
@@ -1918,11 +2040,11 @@ function drawChart(box) {
 }
 function openTrends() {
   const p = me(); if (!p) return openProfile(true);
-  const keys = ['bp', 'wt', ...Object.keys(TESTS).filter(k => k !== 'bp')].map(k => [k, series(k, p, days, Date.now())]), many = keys.filter(x => x[1].length > 1), one = keys.filter(x => x[1].length === 1);
+  const keys = ['bp', ...Object.keys(XK), ...Object.keys(TESTS).filter(k => k !== 'bp')].map(k => [k, series(k, p, days, Date.now())]), many = keys.filter(x => x[1].length > 1), one = keys.filter(x => x[1].length === 1);
   open(`Trends: ${esc(p.name)}`, `<div class="seg" role="group" aria-label="Time shown">${[[30, '30 days'], [90, '90 days'], [365, '1 year'], [0, 'All']].map(([d, n]) => `<button class="btn ${d === days ? 'on' : ''}" aria-pressed="${d === days}" data-days="${d}">${n}</button>`).join('')}</div>
     <p>Green area = normal range. For blood pressure, the dashed lines are 120 and 80. Touch or hover a chart to read each result.</p>
-    ${many.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">${many.map(([k, pts]) => { const L = pts.at(-1); return `<div class="card"><div class="top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${k === 'wt' ? 'Weight' : TESTS[k].name}</b><span class="val" style="font-weight:800;font-size:19px">${showV(k, L.v)}</span><span>${k === 'wt' ? p.wu : TESTS[k].unit}</span>${k === 'wt' ? '' : pill(rate(k, L.v, p).level)}</div><p class="small"><b>Change:</b> ${change(k, pts)}</p>${chartBox(k, days)}${k === 'wt' ? '' : `<button class="btn" data-test="${k}">All results and advice</button>`}</div>`; }).join('')}</div>` : '<p><b>A chart needs at least 2 results in the time shown.</b> Add more results or choose a longer time.</p>'}
-    ${one.length ? `<p>Only one result so far: ${one.map(([k]) => k === 'wt' ? 'Weight' : TESTS[k].name).join(', ')}.</p>` : ''}`);
+    ${many.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">${many.map(([k, pts]) => { const L = pts.at(-1); return `<div class="card"><div class="top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${XK[k] ? XK[k][0] : TESTS[k].name}</b><span class="val" style="font-weight:800;font-size:19px">${showV(k, L.v)}</span><span>${XK[k] ? XK[k][1](p) : TESTS[k].unit}</span>${XK[k] ? '' : pill(rate(k, L.v, p).level)}</div><p class="small"><b>Change:</b> ${change(k, pts)}</p>${chartBox(k, days)}${XK[k] ? '' : `<button class="btn" data-test="${k}">All results and advice</button>`}</div>`; }).join('')}</div>` : '<p><b>A chart needs at least 2 results in the time shown.</b> Add more results or choose a longer time.</p>'}
+    ${one.length ? `<p>Only one result so far: ${one.map(([k]) => XK[k] ? XK[k][0] : TESTS[k].name).join(', ')}.</p>` : ''}`);
   drawCharts();
 }
 function openDoctor() {
@@ -1955,7 +2077,7 @@ function openEntry(kind, entry) {
   open(`${entry ? 'Edit' : 'Add'} ${kind === 'daily' ? 'daily log' : 'lab results'}: ${esc(p.name)}`, `<form id="entry" data-kind="${kind}" novalidate><div class="db" style="padding:0">
     <p>Fill in only what you have. The level shows as you type.</p>
     <div class="field"><label for="i-t">Date and time taken</label><input id="i-t" type="datetime-local" value="${entry ? entry.t : localNow()}"></div>
-    <div class="two">${kind === 'daily' || v.sys != null ? bp : ''}${keys.map(f).join('')}${kind === 'daily' || v.wt != null ? `<div class="field"><label for="i-wt">Weight (${p.wu})</label>${inp('wt').replace(/ (min|max)="\d+"/g, '')}<div class="hint" id="h-wt"></div></div>` : ''}${['ex', 'exs'].map(k => kind === 'daily' && (k === 'ex' || v[k] != null) ? `<div class="field"><label for="i-${k}">${k === 'ex' ? 'Walking or other aerobic exercise' : 'Strength exercise'} (minutes)</label>${inp(k)}</div>` : '').join('')}</div>
+    <div class="two">${kind === 'daily' || v.sys != null ? bp : ''}${keys.map(f).join('')}${kind === 'daily' || v.wt != null ? `<div class="field"><label for="i-wt">Weight (${p.wu})</label>${inp('wt').replace(/ (min|max)="\d+"/g, '')}<div class="hint" id="h-wt"></div></div>` : ''}${Object.entries({ ex: 'Walking or other aerobic exercise (minutes)', exs: 'Strength exercise (minutes)', legs: 'Leg exercise (sets)', chair: 'Chair stands in 30 seconds', calf: 'Calf size (cm)' }).map(([k, n]) => kind === 'daily' && k === 'ex' || v[k] != null ? `<div class="field"><label for="i-${k}">${n}</label>${inp(k)}</div>` : '').join('')}</div>
     ${more}
     <div class="field"><label for="i-note">Note (meal, medicine, how you feel)</label><input id="i-note" maxlength="300" value="${esc(entry ? entry.note : '')}"></div>
     <div class="err" id="err" role="alert"></div><div class="acts"><button class="btn main">Save</button></div></div></form>`);
@@ -2076,7 +2198,7 @@ function openHistory() {
   const p = me(); if (!p) return openProfile(true);
   const es = live(p);
   open(`History: ${esc(p.name)}`, es.length ? es.map(e => `<div class="box"><b>${when(e.t)}</b> &middot; ${e.kind === 'daily' ? 'Daily log' : 'Lab results'}
-    <div class="acts" style="margin:6px 0">${Object.keys(TESTS).map(k => [k, valueOf(k, e.vals)]).filter(x => x[1] != null).map(([k, v]) => `<span class="chip">${TESTS[k].name} ${show(k, v)} ${pill(rate(k, v, p).level)}</span>`).join('')}${e.vals.wt != null ? `<span class="chip">Weight ${trim((p.wu === 'kg' ? e.vals.wt / 2.20462 : e.vals.wt).toFixed(1))} ${p.wu}</span>` : ''}${e.vals.ex != null ? `<span class="chip">Exercise ${e.vals.ex} min</span>` : ''}${e.vals.exs != null ? `<span class="chip">Strength ${e.vals.exs} min</span>` : ''}</div>
+    <div class="acts" style="margin:6px 0">${Object.keys(TESTS).map(k => [k, valueOf(k, e.vals)]).filter(x => x[1] != null).map(([k, v]) => `<span class="chip">${TESTS[k].name} ${show(k, v)} ${pill(rate(k, v, p).level)}</span>`).join('')}${e.vals.wt != null ? `<span class="chip">Weight ${trim((p.wu === 'kg' ? e.vals.wt / 2.20462 : e.vals.wt).toFixed(1))} ${p.wu}</span>` : ''}${e.vals.ex != null ? `<span class="chip">Exercise ${e.vals.ex} min</span>` : ''}${e.vals.exs != null ? `<span class="chip">Strength ${e.vals.exs} min</span>` : ''}${e.vals.legs != null ? `<span class="chip">Leg sets ${e.vals.legs}</span>` : ''}${e.vals.chair != null ? `<span class="chip">Chair stands ${e.vals.chair}</span>` : ''}${e.vals.calf != null ? `<span class="chip">Calf ${calfText(e.vals.calf, p)}</span>` : ''}</div>
     ${e.note ? `<p>${esc(e.note)}</p>` : ''}<div class="acts"><button class="btn" data-edit="${esc(e.id)}">Edit</button><button class="btn danger" data-del="${esc(e.id)}">Delete</button></div></div>`).join('') : '<p>Nothing saved yet.</p>');
 }
 
@@ -2115,7 +2237,7 @@ function sample() {
   const p = { id: uid(), m: Date.now(), del: false, sample: true, name: 'Sam Sample', sex: 'M', birth: '1968-04-12', wu: 'lb', ht: 175.26, ask: '', flags: ['htn'], ranges: {}, entries: [
     e(day(92, '08:10'), 'lab', { gluF: 104, a1c: 5.8, k: 4.4, na: 140, cr: 1.1, bun: 16, hgb: 14.6, chol: 236, ldl: 155, hdl: 42, tg: 194 }),
     e(day(6, '08:05'), 'lab', { gluF: 112, a1c: 6.1, k: 5.6, mg: 1.6, na: 139, wbc: 7.2, bnp: 64, cr: 1.45, phos: 3.6, ca: 9.4, bun: 24, hgb: 14.2, chol: 224, ldl: 142, hdl: 44, tg: 178, alt: 32, ast: 27, bili: 0.7, alb: 4.3, tsh: 2.1, vitd: 17, b12: 420, ferr: 120, uacr: 18 }, 'Yearly check-up'),
-    e(day(45, '07:30'), 'daily', { sys: 134, dia: 84, wt: 188, gluF: 110 }), e(day(20, '07:30'), 'daily', { sys: 141, dia: 88, wt: 186.4, pulse: 80 }), e(day(5, '19:35'), 'daily', { sys: 136, dia: 85 }),
+    e(day(45, '07:30'), 'daily', { sys: 134, dia: 84, wt: 188, gluF: 110 }), e(day(40, '10:00'), 'daily', { chair: 11, calf: 36.2 }, 'Leg progress check'), e(day(8, '10:00'), 'daily', { chair: 13, calf: 36.6 }, 'Leg progress check'), e(day(20, '07:30'), 'daily', { sys: 141, dia: 88, wt: 186.4, pulse: 80 }), e(day(5, '19:35'), 'daily', { sys: 136, dia: 85 }),
     e(day(3, '07:30'), 'daily', { sys: 138, dia: 86, pulse: 74, wt: 184.2 }), e(day(1, '07:40'), 'daily', { sys: 146, dia: 91, pulse: 78, spo2: 97, gluF: 108, wt: 185 }, 'Slept badly')] };
   const med = (name, dose, times, left, per = 1) => ({ id: uid(), m: Date.now(), del: false, on: true, since: day(10, '00:00'), times, days: [0, 1, 2, 3, 4, 5, 6], name, dose, note: '', per, left, countAt: new Date(day(10, '00:00')).getTime() });
   p.meds = [med('Lisinopril', '10 mg', ['08:00'], 16), med('Fish oil', '1 softgel', ['08:00', '20:00'], 60)]; p.doses = [];
@@ -2403,7 +2525,7 @@ const flipAll = (box, btn, on, off) => { const a = $(box).classList.toggle('all'
 if (inApp(navigator.userAgent)) { $('inapp').hidden = false; $('addr').textContent = location.origin + location.pathname; }
 const ACT = { menu: () => flipAll('bar', 'menubtn', 'Fewer buttons', 'More'), allres: () => flipAll('summary', 'allbtn', 'Show fewer', `Show all ${$('summary').querySelectorAll('.chip').length}`),
   copyaddr: async () => { const b = document.querySelector('[data-act=copyaddr]'); try { await navigator.clipboard.writeText($('addr').textContent); b.textContent = 'Copied. Paste it into your browser.'; } catch { getSelection().selectAllChildren($('addr')); b.textContent = document.execCommand('copy') ? 'Copied. Paste it into your browser.' : 'Could not copy. Press and hold the address.'; } },
-  feet: openFeet, lessons: () => openLesson(), guide: () => openGuide(), gobody: () => { dlg.close(); $('body').scrollIntoView({ block: 'start' }); }, lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
+  feet: openFeet, legs: () => openLegs(), legcheck: openLegCheck, legtimer: legTimer, lessons: () => openLesson(), guide: () => openGuide(), gobody: () => { dlg.close(); $('body').scrollIntoView({ block: 'start' }); }, lab: () => openEntry('lab'), daily: () => openEntry('daily'), foods: () => openFoods(), exer: () => openExercise(), links: () => openLinks(), exalarm: () => { openAlarm(); $('a-type').value = 'move'; }, history: openHistory, trends: openTrends, doctor: openDoctor, meds: openMeds, newmed: () => openMed(), alarms: openAlarms, newalarm: () => openAlarm(),
   addtime: () => { if (document.querySelectorAll('[data-time]').length < 8) { $('times').insertAdjacentHTML('beforeend', timeBox('')); $('times').lastElementChild.querySelector('input').focus(); } },
   testring: () => { bell(); if (sound().voice) sayTimer = setTimeout(() => say(`${sayTime(new Date())} ${me().name}, time for your medicine.`, `${sayTime(new Date())} You have a reminder. Please look at the screen.`), 2000); }, restore: openRestore, impok: doImport, csvform: () => download(csvTemplate(), 'text/csv', `FOCUS_BodyLab_BlankForm_${fileStamp()}.csv`), sound: openSound, hush, saytime: () => { if (!loud()) { $('mutenote').textContent = 'Sound is off. Raise the volume or turn off Mute to hear it.'; return $('mutenote').scrollIntoView({ block: 'center' }); } const t = sayTime(new Date()); say(t, t); }, testsound: () => { hush(); chime(2); sayTimer = setTimeout(() => say('This is how loud and how fast I will speak.', 'This is how loud and how fast I will speak.'), 800); },
   allon: () => { setSound({ off: {} }); dlg.querySelectorAll('[data-snd^="t:"]').forEach(x => { x.checked = true; }); offCount(); }, alloff: () => { if (!confirm('Turn off the sound for every test, Critical ones too? Warnings will still show on the screen.')) return; setSound({ off: Object.fromEntries(Object.keys(TESTS).map(k => [k, true])) }); dlg.querySelectorAll('[data-snd^="t:"]').forEach(x => { x.checked = false; }); offCount(); }, notify: () => Notification.requestPermission().then(openAlarms), profile: () => openProfile(false), newprofile: () => openProfile(true), data: openData, sample, close: () => dlg.close(),
@@ -2412,12 +2534,12 @@ const ACT = { menu: () => flipAll('bar', 'menubtn', 'Fewer buttons', 'More'), al
   unsample: () => { if (!confirm('Remove the sample person and anything typed under it? People you added yourself stay.')) return; people().filter(p => p.sample).forEach(erase); D.cur = ''; save(); render(); dlg.close(); scrollTo(0, 0); },
   newappt: () => openAppt(), delprofile: () => { const p = me(); if (!confirm(`Delete ${p.name} and all ${live(p).length} entries from this browser? This cannot be undone.`)) return; erase(p); D.cur = ''; save(); render(); dlg.close(); } };
 document.addEventListener('click', e => {
-  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],[data-food],[data-exer],[data-logex],[data-link],[data-guide],[data-les],[data-lset],[data-say],[data-hear],[data-mutetest],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
+  const x = e.target.closest('[data-act],[data-test],[data-org],[data-rated],[data-edit],[data-del],[data-ring],[data-dose],[data-prn],[data-editmed],[data-editalarm],[data-toggle],[data-remove],[data-rmtime],[data-editappt],[data-food],[data-exer],[data-legs],[data-logex],[data-link],[data-guide],[data-les],[data-lset],[data-say],[data-hear],[data-mutetest],button[data-days]'); if (!x) return; const d = x.dataset, p = me();
   if (d.say) { if (sayBtn === x) return hush(); if (!loud()) return openSound(); return say(d.say, PRIVATE, x); }
   if (d.hear) { hush(); if (!loud()) { $('mutenote').textContent = 'Sound is off. Raise the volume or turn off Mute to hear it.'; return $('mutenote').scrollIntoView({ block: 'center' }); } const q = sampleHit(+d.hear); chime(+d.hear); sayTimer = setTimeout(() => say('Sample only. ' + spoken(q, sound().priv), PRIVATE), [0, 500, 800, 1900][+d.hear]); return; }
   if (d.mutetest) { const off = { ...sound().off }, k = d.mutetest; if (off[k]) delete off[k]; else off[k] = true; setSound({ off }); x.textContent = `Sound for this test: ${off[k] ? 'Off' : 'On'}`; return x.setAttribute('aria-pressed', !off[k]); }
   if (d.days) { days = +d.days; return openTrends(); }
-  if (d.food) return openFoods(d.food); if (d.exer) return openExercise(d.exer); if (d.logex) return openLogEx(d.logex); if (d.link) return openLinks(d.link); if (d.guide) return openGuide(+d.guide); if (d.les) return openLesson(d.les); if (d.lset) return lesSet(d.lset);
+  if (d.food) return openFoods(d.food); if (d.exer) return openExercise(d.exer); if (d.legs) return d.legs.startsWith('lv') ? setLegLevel(+d.legs[2], d.area) : openLegs(d.legs, !!x.closest('.lgrid') && innerWidth <= 560); if (d.logex) return openLogEx(d.logex); if (d.link) return openLinks(d.link); if (d.guide) return openGuide(+d.guide); if (d.les) return openLesson(d.les); if (d.lset) return lesSet(d.lset);
   if (d.rmtime != null) { x.closest('.timerow').remove(); return document.querySelector('[data-act=addtime]').focus(); }
   if (d.editappt) return openAppt(p.appts.find(q => q.id === d.editappt));
   if (d.ring) return answer(d.ring, d.k);
@@ -2434,13 +2556,13 @@ document.addEventListener('click', e => {
   else if (d.edit) { const en = p.entries.find(q => q.id === d.edit); openEntry(en.kind, en); }
   else if (d.del) { const en = p.entries.find(q => q.id === d.del); if (confirm(`Delete the entry from ${when(en.t)}? This cannot be undone.`)) { Object.assign(en, { del: true, m: Date.now(), vals: {}, note: '' }); save(); render(); openHistory(); } }
 });
-document.addEventListener('keydown', e => { const g = e.target.closest?.('g.org, g.feet'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dataset.org ? openOrgan(g.dataset.org) : openFeet(); } });
+document.addEventListener('keydown', e => { const g = e.target.closest?.('g.org, g.feet, g.leg'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dataset.org ? openOrgan(g.dataset.org) : g.dataset.legs ? openLegs(g.dataset.legs) : openFeet(); } });
 document.addEventListener('change', e => { if (e.target.id === 'p-wu') $('p-htf').innerHTML = heightField(e.target.value, readHeight()); if (e.target.id === 's-vol') { setSound({ vol: +e.target.value }); hush(); chime(2); talkNote(); } if (e.target.dataset.snd) sndChange(e.target); if (e.target.id === 'b-f') { const f = e.target.files[0]; $('b-pw').hidden = !f || isCSV(f); $('lerr').textContent = ''; } if (e.target.id === 'i-to') { imp.to = e.target.value; showPlan(); } });
 dlg.addEventListener('close', () => { if (!ringKeys) hush(); });
 try { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => { if (dlg.open && $('s-uri')?.disabled && voices().length) openSound(); }); } catch (e) { /* no voice here */ }   // voices load late in some browsers
 document.addEventListener('pointerdown', unlock); document.addEventListener('keydown', unlock);
 document.addEventListener('input', e => { if (e.target.id === 'i-t') tTouched = true; if (e.target.id === 's-vol') $('volp').textContent = Math.round(e.target.value * 100) + '%'; if (e.target.dataset.in) hints(); });
-document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, exf: saveEx, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad, csave: saveCSV })[e.target.id]?.(); });
+document.addEventListener('submit', e => { e.preventDefault(); ({ entry: () => saveEntry(e.target), prof: saveProfile, medf: saveMed, almf: saveAlarm, aptf: saveAppt, exf: saveEx, legf: saveLegCheck, calf: saveCalendar, docf: saveDoctor, bsave: doSave, bload: doLoad, csave: saveCSV })[e.target.id]?.(); });
 $('who').onchange = e => { D.cur = e.target.value; save(); render(); };
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { load(); render(); } });   // another tab saved
 const tick = () => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('en-US'); $('today').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); if (d.getSeconds() % 15 === 0) today(); checkRing(); talk(d); };

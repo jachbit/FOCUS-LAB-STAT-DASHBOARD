@@ -1,4 +1,4 @@
-# F.O.C.U.S.© Human Body Lab v2.3.0
+# F.O.C.U.S.© Human Body Lab v2.4.0
 
 Jachbit 2026. Lab results and vitals rated Normal, Borderline, High Risk or Critical and shown on an interactive body. **Educational only, not a diagnosis.** Adult ranges.
 
@@ -40,7 +40,7 @@ Browsers keep saved data per web address, not per project. Pages under the same 
 - Supplements: https://www.nccih.nih.gov/health/providers/digest/type-2-diabetes-and-dietary-supplements-science , https://nccih.nih.gov/health/fenugreek , https://www.nccih.nih.gov/health/in-the-news-berberine , https://www.nccih.nih.gov/health/red-yeast-rice , https://www.nccih.nih.gov/health/omega3-supplements-in-depth , https://ods.od.nih.gov/factsheets/Magnesium-Consumer/ , https://www.ecfr.gov/current/title-21/chapter-I/subchapter-B/part-101/subpart-E/section-101.81 (psyllium)
 
 ## Exercise, drinks, videos and reading (v1.6.0)
-- Exercise: 15 exercises with moving figures, by body part or by result; steps, how much, and an easier version. The figures stop with "Pause motion", which then shows both positions.
+- Exercise: 24 exercises (15, plus 9 for the legs in v2.4.0) with moving figures, by body part or by result; steps, how much, and an easier version. The figures stop with "Pause motion", which then shows both positions.
 - No exercises are shown for: any Critical result (except A1C, creatinine, BUN and triglycerides, which ask for a doctor's OK and gentle ones only); potassium, magnesium, sodium, calcium, oxygen or a fast pulse at High Risk; BP 180 or 110 and up, or very low; low sugar, or sugar over 300. A newer, safer reading opens the list again. The 110 is ours (stricter than the source's 120), and so is the choice of tests.
 - Gentle ones only, after a doctor's OK: heart failure, heart disease or stroke, pregnancy, lung disease, and High Risk hemoglobin, BNP, free T4, phosphorus, WBC, albumin, pulse or low TSH.
 - New Profile choices leave unsafe moves out, with the reason: falls or poor balance, joint or back problems, weak bones, nerve damage or foot sores, eye damage from diabetes.
@@ -168,3 +168,14 @@ Blood pressure: 2025 AHA/ACC categories; over 180 or over 120 is Critical (pregn
 
 ## Next phases
 Not approved yet: fitness data, optional cloud login.
+
+## Rebuild leg muscle (v2.4.0)
+- Opens from Exercise, the Muscles window, Your feet and the guide. Press Thighs, Hips and buttocks, Calves, or Feet and shins (or that part of the leg picture) to light it up and see its moves.
+- 9 new exercises: straight leg raise, pillow squeeze, mini squat, standing leg curl, bridge, side leg raise, seated heel raises, toe raises, towel curls. They pass the same health check as every other exercise.
+- Levels: 1 seated or lying, 1 set; 2 standing with support, 2 sets; 3 the harder version, 3 sets; each set 8 to 12 repetitions. Falls, nerve damage or foot sores, and anyone who needs a doctor's OK first stay at level 1. The split into levels, the sets per level and "12 easy repetitions in 2 sessions" are ours, built on 2 to 3 days a week, up to 3 sets of 8 to 12 and about 48 hours between sessions.
+- Leg week: sets are added up and leg days counted, for example `4 + 5 = 9 sets on 2 days; 2 / 3 days = 67%`. A leg day also counts as a strength day. The day after a leg day is a rest day.
+- Progress check: a 30-second timer for chair stands, and calf size. Chair stands are compared with the CDC table (ages 60 to 94, by sex); outside those ages only your own trend is shown. Calf size under 34 cm (men) or 33 cm (women) can be a sign of low muscle; swelling, body fat or a small frame can mislead it. Neither is rated as a lab level. Falls, nerve damage, joint or back problems, pregnancy, or a doctor's OK needed: the chair test is not offered.
+- Protein foods come from the Foods rules, so a kidney problem shows a warning in place of the list. No powders and no gram target.
+- "See your doctor first" list, and a warning about one calf that is suddenly swollen, painful, warm or red.
+- Sets, chair stands, calf size and the level are kept in the backup file and the CSV.
+- Sources: https://www.orthoinfo.org/en/recovery/knee-conditioning-program/ , https://www.orthoinfo.org/en/recovery/foot-and-ankle-conditioning-program/ , https://www.orthoinfo.org/en/recovery/hip-conditioning-program/ , https://www.nhs.uk/live-well/exercise/strength-exercises/ , https://medlineplus.gov/ency/article/003188.htm , https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-30Sec-508.pdf (read). Search summaries only: https://pubmed.ncbi.nlm.nih.gov/33742191 (calf size), https://www.unm.edu/~lkravitz/Article%20folder/NSCApositionstand.html (sets and days). General knowledge without a source checked here: pillow squeeze, bridge, toe raises, seated heel raises, the calf clot warning. Not reviewed by a clinician.
